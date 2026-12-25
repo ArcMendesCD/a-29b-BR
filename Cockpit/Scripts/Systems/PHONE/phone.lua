@@ -35,7 +35,7 @@ local function put_text(name, text)
     put(name, text)
 end
 
-local on = false
+local on = PHONE.TEST
 local app = PHONE_APP.HOME
 local home_sel = 1
 local range_index = 3
@@ -246,6 +246,7 @@ local function back()
 end
 
 function SetCommand(command, value)
+    if PHONE.TEST then print_message_to_user("Phone: button " .. command .. ", value " .. tostring(value)) end
     if value ~= 1 then return end
     if command == device_commands.PHONE_TOGGLE then
         on = not on
@@ -265,7 +266,9 @@ function SetCommand(command, value)
 end
 
 function update()
-    if on then show() end
+    if not on then return end
+    show()
+    put("PHONE_ON", 1)
 end
 
 function post_initialize()

@@ -4,7 +4,7 @@ dofile(LockOn_Options.script_path .. "Indicator/Indicator_defs.lua")
 dofile(LockOn_Options.script_path .. "PHONE/PHONE_defs.lua")
 dofile(LockOn_Options.script_path .. "CMFD/Indicator/MAP_draw.lua")
 
-SetCustomScale(PHONE.UNIT)
+SetScale(FOV)       -- half the width of the screen, set by sw in device_init.lua
 
 local RESOURCES = LockOn_Options.script_path .. "PHONE/Resources/"
 local FONT_NAME = "font_dejavu_lgc_sans_22_white"
@@ -33,7 +33,7 @@ root.controllers = {{"parameter_compare_with_number", 0, 1}}
 default_parent = root.name
 
 -- x, y: centre; u, v: corners in the texture
-local function add_picture(parent, material, x, y, w, h, u0, v0, u1, v1, clip)
+local function add_picture(parent, material, x, y, w, h, u0, v0, u1, v1)
     local e = CreateElement "ceTexPoly"
     e.name = create_guid_string()
     e.parent_element = parent
@@ -44,7 +44,8 @@ local function add_picture(parent, material, x, y, w, h, u0, v0, u1, v1, clip)
     e.indices = {0, 1, 2, 0, 2, 3}
     e.tex_coords = {{u0, v0}, {u1, v0}, {u1, v1}, {u0, v1}}
     e.level = DEFAULT_LEVEL
-    e.h_clip_relation = clip or h_clip_relations.COMPARE
+    e.h_clip_relation = h_clip_relations.COMPARE
+    e.blend_mode = blend_mode.IBM_REGULAR
     e.additive_alpha = false
     e.use_mipfilter = true
     e.collimated = false
@@ -67,9 +68,23 @@ local function add_param_text(parent, param, size, align, x, y, material)
     return text
 end
 
+-- Clip area first, as in the clock
+local area = CreateElement "ceMeshPoly"
+area.name = create_guid_string()
+area.parent_element = root.name
+area.material = MakeMaterial(nil, {0, 0, 0, 255})
+area.primitivetype = "triangles"
+area.vertices = {{-1.2, 2.3}, {1.2, 2.3}, {1.2, -3.1}, {-1.2, -3.1}}
+area.indices = {0, 1, 2, 0, 2, 3}
+area.level = DEFAULT_LEVEL
+area.h_clip_relation = h_clip_relations.REWRITE_LEVEL
+area.blend_mode = blend_mode.IBM_NO_WRITECOLOR
+area.collimated = false
+area.isvisible = true
+Add(area)
+
 -- Body and stalk: the picture is 2.4 x 5.4 units, with the centre of the screen 2.3 units below its top
-add_picture(root.name, MakeMaterial(RESOURCES .. "a29b_phone.png", {255, 255, 255, 255}), 0, 2.3 - 2.7, 2.4, 5.4, 0, 0, 1, 1,
-    h_clip_relations.REWRITE_LEVEL)
+add_picture(root.name, MakeMaterial(RESOURCES .. "a29b_phone.png", {255, 255, 255, 255}), 0, 2.3 - 2.7, 2.4, 5.4, 0, 0, 1, 1)
 
 add_param_text(root.name, "PHONE_CLOCK", SMALL, "LeftCenter", -0.92, 2.0, WHITE)
 addText(nil, "A-29B", SMALL, "RightCenter", {0.92, 2.0}, root.name, nil, nil, WHITE)

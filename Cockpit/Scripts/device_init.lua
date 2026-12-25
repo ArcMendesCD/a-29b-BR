@@ -79,9 +79,10 @@ indicators[#indicators + 1] = {"ccIndicator", LockOn_Options.script_path.."BFI/i
 indicators[#indicators + 1] = {"ccSimplestHUD", LockOn_Options.script_path.."HUD/Indicator/HUD_page_init.lua" , devices.HUD ,	{ {"PTR-HUD-CENTER", "PTR-HUD-DOWN", "PTR-HUD-RIGHT"},{},3}}
 indicators[#indicators + 1] = {"ccIndicator", LockOn_Options.script_path.."UFCP/UFCP_page_init.lua" , devices.UFCP ,	{ {"PTR-UFCP-CENTER", "PTR-UFCP-DOWN", "PTR-UFCP-RIGHT"},{},4}}
 indicators[#indicators + 1] = {"ccIndicator", LockOn_Options.script_path.."CLOCK/init.lua" , devices.CLOCK,{{"CENTER_CLK","DOWN_CLK","RIGHT_CLK"}, {}}}
--- Phone, left of the left CMFD. Position in m from the centre of that CMFD: sx_l forward, sy_l up, sz_l right
+-- Phone, left of the left CMFD. Position in m from the centre of that CMFD: sx_l forward, sy_l up, sz_l right.
+-- sw makes half the width 0.036 m (0.065 m in the CMFD)
 if PHONE_INSTALLED then
-    indicators[#indicators + 1] = {"ccIndicator", LockOn_Options.script_path.."PHONE/init.lua" , devices.PHONE,{{"CENTER_HDD001_PNT","DOWN_HDD001_PNT","RIGHT_HDD001_PNT"}, {sx_l = -0.23, sy_l = 0.118, sz_l = -0.053}}}
+    indicators[#indicators + 1] = {"ccIndicator", LockOn_Options.script_path.."PHONE/init.lua" , devices.PHONE,{{"CENTER_HDD001_PNT","DOWN_HDD001_PNT","RIGHT_HDD001_PNT"}, {sx_l = -0.23, sy_l = 0.118, sz_l = -0.053, sw = -0.029}}}
 end
 --indicators[#indicators + 1] = {"ccCamera", LockOn_Options.script_path.."FLIR/indicator.lua", devices.FLIR}
 --indicators[#indicators + 1] = {"ccCamera", LockOn_Options.script_path.."CMFD//Indicator/CMFD_HUD_Camera.lua", nil,	{{}}}

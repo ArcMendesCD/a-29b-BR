@@ -685,3 +685,9 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **Checked outside the game:** all Lua files compile, no repeated element names, every app run with Pipo's mission and drawn, no text that DCS could read as a number, position checked with a Blender render from two eye points.
 - **To check in DCS:** the mission loads (`Spawn Objects`; if not, `PHONE_INSTALLED = false` in `device_init.lua`), position and size, size of the text, runways and frequencies of real airfields, key conflicts.
 - **Not in this version:** 3D model and click to show, waypoint from the map, notepad, DCS's own moving map (`ccMovingMap` exists in `CockpitBase.dll`, but no mod or documentation shows how to use it).
+
+### 2026-12-25 — Phone not visible in DCS, test build; wrong preview in the Mission Editor
+
+- **First phone test (Pipo):** the phone did not appear. The DCS log shows the `PHONE` device running and no error from its files. Cause not known: the key may not arrive, or the screen may not be drawn.
+- **Test build:** `PHONE.TEST = true` in `PHONE_defs.lua` starts with the phone open and shows a message for each button. The page now uses the FOV scale with `sw = -0.029` instead of `SetCustomScale`, and a clip area like the one of the clock. **Set `TEST` to `false` before a release.**
+- **Mission Editor:** with the A-29B selected, the 3D preview and the paint scheme can stay on the previous aircraft (A-20G in the screenshot) until the first flight. Stations and fuel are already those of the A-29B, and the saved mission is correct. Cause not confirmed; nothing was changed. The archive received was cut and had no `dcs.log` (it was a crash in `libcef.dll`, no A-29B found in the readable part). Needed: the `dcs.log` of a session where it happens.

@@ -1,7 +1,7 @@
 -- Phone on a cockpit mount, by Pipo. Shared by Systems/PHONE/phone.lua, Systems/CMFD/map.lua and PHONE/page.lua.
 -- Screen units: 1 is half the width of the phone screen.
 PHONE = {
-    UNIT = 0.036,           -- m
+    TEST = true,            -- first tests in DCS: starts open and shows a message for each button
     ROWS = 17,              -- lines of text
     MAP_LINES = 160,        -- shared by all the circles of the map
     MAP_WAYPOINTS = 24,
