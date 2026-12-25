@@ -166,11 +166,12 @@ join(res.keyCommands,{
 {down = device_commands.CM_PROGRAM, name = _('Countermeasures Program Start/Stop'), category = _('Countermeasures'), value_down = 1.0, cockpit_device_id = devices.WEAPON_SYSTEM, features = {"Countermeasures"}},
 
 -- Phone
-{combos = {{key = 'P', reformers = {'LAlt'}}}, down = device_commands.PHONE_TOGGLE, name = _('Phone Show/Hide'), category = _('Phone'), value_down = 1.0, cockpit_device_id = devices.PHONE},
+{combos = {{key = 'P', reformers = {'LAlt'}}}, down = device_commands.PHONE_TOGGLE, name = _('Phone On/Off'), category = _('Phone'), value_down = 1.0, cockpit_device_id = devices.PHONE},
 {combos = {{key = 'Up', reformers = {'LAlt'}}}, down = device_commands.PHONE_UP, name = _('Phone Up'), category = _('Phone'), value_down = 1.0, cockpit_device_id = devices.PHONE},
 {combos = {{key = 'Down', reformers = {'LAlt'}}}, down = device_commands.PHONE_DOWN, name = _('Phone Down'), category = _('Phone'), value_down = 1.0, cockpit_device_id = devices.PHONE},
 {combos = {{key = 'Right', reformers = {'LAlt'}}}, down = device_commands.PHONE_SELECT, name = _('Phone Select'), category = _('Phone'), value_down = 1.0, cockpit_device_id = devices.PHONE},
 {combos = {{key = 'Left', reformers = {'LAlt'}}}, down = device_commands.PHONE_BACK, name = _('Phone Back'), category = _('Phone'), value_down = 1.0, cockpit_device_id = devices.PHONE},
+{combos = {{key = 'P', reformers = {'LAlt', 'LShift'}}}, down = device_commands.PHONE_STOW, name = _('Phone Remove/Install'), category = _('Phone'), value_down = 1.0, cockpit_device_id = devices.PHONE},
 
 -- UFCP 
 {									                                    down = device_commands.UFCP_0,                  up = device_commands.UFCP_0,                    name = _('UFCP 0'),			                                    category = {_('UFCP')},			            value_down =  1.0,      value_up =  0.0,                                               cockpit_device_id = devices.UFCP},

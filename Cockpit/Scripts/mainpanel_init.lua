@@ -48,6 +48,14 @@ Canopy.input   						= {0,1}
 Canopy.output  						= {0,1}
 Canopy.controller 					= controllers.base_gauge_CanopyPos
 
+-- Phone and its mount: hidden with 1
+dofile(LockOn_Options.script_path.."PHONE/PHONE_defs.lua")
+PhoneStowed                       	= CreateGauge("parameter")
+PhoneStowed.arg_number            	= 497
+PhoneStowed.parameter_name        	= "PHONE_STOWED"
+PhoneStowed.input                 	= {0.0, 1.0}
+PhoneStowed.output                	= {PHONE_INSTALLED and 0.0 or 1.0, 1.0}
+
 HideStick                       	= CreateGauge("parameter")
 HideStick.arg_number            	= 153
 HideStick.parameter_name        	= "HIDE_STICK"

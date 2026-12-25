@@ -1,5 +1,5 @@
 -- Phone on a cockpit mount, by Pipo. It has its own battery and works without electrical power.
--- Nothing is computed while it is hidden. The map of the SA page is drawn by Systems/CMFD/map.lua.
+-- Nothing is computed while its screen is off. The map of the SA page is drawn by Systems/CMFD/map.lua.
 dofile(LockOn_Options.script_path.."command_defs.lua")
 dofile(LockOn_Options.script_path.."PHONE/PHONE_defs.lua")
 dofile(LockOn_Options.script_path.."Systems/PHONE/content.lua")
@@ -36,23 +36,30 @@ local function put_text(name, text)
 end
 
 local on = PHONE.TEST
+local stowed = false         -- phone and mount taken out of the cockpit
 local app = PHONE_APP.HOME
 local home_sel = 1
 local range_index = 3
 local groups = {[PHONE_APP.CHECKLIST] = PHONE_CHECKLISTS, [PHONE_APP.WEAPONS] = PHONE_GUIDES}
 local TITLES = {[PHONE_APP.HOME] = "Home", [PHONE_APP.SA] = "Situation", [PHONE_APP.CHECKLIST] = "Checklist",
     [PHONE_APP.AIRFIELDS] = "Nearest airfields", [PHONE_APP.WEAPONS] = "Weapons guide"}
-local HINT_LIST, HINT_READ = "UP / DOWN    SELECT    BACK", "UP / DOWN    BACK"
 local place = {}            -- per app: selected line of the list, and page open with its line
+local shown = {first = 1, count = 0, list = false}      -- lines on the screen, for the touch zones
+local shown_page
 local done = {}             -- checklist items already ticked: done[group][item]
 local airfields, radios = {}, nil
 for id in pairs(TITLES) do place[id] = {list = 1, open = nil, line = 1} end
 
 local function clamp(value, low, high) return math.max(low, math.min(high, value)) end
 
--- lines: list of {text, value, style}. selected: line kept in sight, highlighted if show is true
+-- lines: list of {text, value, style}. selected: line kept in sight and highlighted if show is true, else the first line
 local function show_lines(lines, selected, show)
-    local first = clamp((selected or 1) - math.floor(PHONE.ROWS / 2), 1, math.max(1, #lines - PHONE.ROWS + 1))
+    selected = selected or 1
+    local page = app .. "/" .. tostring(place[app].open)
+    if page ~= shown_page then shown_page, shown.first = page, 1 end
+    local first = show and clamp(shown.first, selected - PHONE.ROWS + 1, selected) or selected
+    first = clamp(first, 1, math.max(1, #lines - PHONE.ROWS + 1))
+    shown.first, shown.count, shown.list = first, #lines, show and true or false
     for i = 1, PHONE.ROWS do
         local line = lines[first + i - 1]
         put_text("PHONE_ROW" .. i .. "_TEXT", line and line[1])
@@ -134,7 +141,7 @@ local function show_airfields(state)
             {"Time at this speed", speed > 20 and string.format("%.0f min", distance / speed / 60) or "-"}}
         for _, line in ipairs(airfield_details(field)) do lines[#lines + 1] = line end
         lines[#lines + 1] = {"Elevation", field.elevation and string.format("%.0f ft", field.elevation) or "-"}
-        return show_lines(lines)
+        return show_lines(lines, state.line)
     end
     for i = 1, math.min(#airfields, AIRFIELDS_LISTED) do
         local bearing, distance = bearing_distance(airfields[i])
@@ -179,7 +186,7 @@ end
 
 local function show()
     local state = place[app]
-    local title, hint = TITLES[app], HINT_LIST
+    local title = TITLES[app]
     put("PHONE_APP", app)
     put("PHONE_HOME_SEL", home_sel)
     local time = math.floor(get_absolute_model_time() / 60) % 1440
@@ -187,19 +194,13 @@ local function show()
     if app == PHONE_APP.HOME or app == PHONE_APP.SA then show_lines({}) end
     if app == PHONE_APP.SA then
         show_sa()
-        hint = "UP / DOWN range    BACK"
     elseif app == PHONE_APP.AIRFIELDS then
         show_airfields(state)
-        if state.open then hint = "BACK" end
     elseif groups[app] then
         show_groups(state)
-        if state.open then
-            title = groups[app][state.open][1]
-            hint = app == PHONE_APP.CHECKLIST and "SELECT to tick    BACK" or HINT_READ
-        end
+        if state.open then title = groups[app][state.open][1] end
     end
     put_text("PHONE_TITLE", title)
-    put_text("PHONE_HINT", hint)
 end
 
 ------------------------------------------------------------------ buttons
@@ -208,16 +209,18 @@ local function move(step)
     if app == PHONE_APP.HOME then
         home_sel = (home_sel - 1 + step) % 4 + 1
     elseif app == PHONE_APP.SA then
-        range_index = clamp(range_index - step, 1, #RANGES)
+        range_index = clamp(range_index - (step > 0 and 1 or -1), 1, #RANGES)
     elseif not state.open then
         local count = groups[app] and #groups[app] or math.min(#airfields, AIRFIELDS_LISTED)
-        if count > 0 then state.list = (state.list - 1 + step) % count + 1 end
-    elseif groups[app] then
-        state.line = clamp(state.line + step, 1, #groups[app][state.open][2])
+        if count > 0 then
+            state.list = math.abs(step) == 1 and (state.list - 1 + step) % count + 1 or clamp(state.list + step, 1, count)
+        end
+    else
+        state.line = clamp(state.line + step, 1, shown.list and shown.count or math.max(1, shown.count - PHONE.ROWS + 1))
     end
 end
 
-local function select()
+local function select(touched)
     local state = place[app]
     if app == PHONE_APP.HOME then
         app = home_sel          -- same order as PHONE_APP
@@ -231,7 +234,7 @@ local function select()
         local marks = done[state.open] or {}
         done[state.open] = marks
         marks[state.line] = not marks[state.line] and true or nil
-        if marks[state.line] then move(1) end
+        if marks[state.line] and not touched then move(1) end
     end
 end
 
@@ -245,10 +248,58 @@ local function back()
     end
 end
 
+-- zone: pairs (left, right) for each line, then BACK, HOME, UP and DOWN. Any touch wakes a dark screen
+local function touch(zone)
+    local bar = zone - 2 * PHONE.ROWS
+    if not on then
+        on = true
+    elseif bar == 1 then
+        if app ~= PHONE_APP.HOME then back() end
+    elseif bar == 2 then
+        app = PHONE_APP.HOME
+    elseif bar == 3 or bar == 4 then
+        move((bar == 3 and -1 or 1) * (app == PHONE_APP.HOME and 1 or PHONE.PAGE_STEP))
+    else
+        local row, column = math.floor((zone + 1) / 2), 2 - zone % 2
+        if app == PHONE_APP.HOME then       -- icons: lines 2 to 6 and 8 to 12
+            local line = row >= 2 and row <= 6 and 0 or row >= 8 and row <= 12 and 1
+            if line then
+                home_sel = line * 2 + column
+                select(true)
+            end
+        elseif app == PHONE_APP.SA then     -- the range is in line 2
+            if row <= 2 then range_index = range_index % #RANGES + 1 end
+        elseif shown.list and shown.first + row - 1 <= shown.count then
+            local state = place[app]
+            state[state.open and "line" or "list"] = shown.first + row - 1
+            select(true)
+        end
+    end
+end
+
+local function set_stowed(value)
+    stowed = value
+    if stowed then on = false end
+    put("PHONE_STOWED", stowed and 1 or 0)
+    local function hide(name)
+        local zone = get_clickable_element_reference(name)
+        if zone then zone:hide(stowed) end
+    end
+    hide("PNT_PHONE_POWER")
+    for i = 1, PHONE.TOUCH do hide("PNT_PHONE_" .. i) end
+end
+
+local TOUCH_FIRST = device_commands.PHONE_TOUCH_1
 function SetCommand(command, value)
     if PHONE.TEST then print_message_to_user("Phone: button " .. command .. ", value " .. tostring(value)) end
     if value ~= 1 then return end
-    if command == device_commands.PHONE_TOGGLE then
+    if command == device_commands.PHONE_STOW then
+        set_stowed(not stowed)
+    elseif stowed then
+        return
+    elseif command >= TOUCH_FIRST and command < TOUCH_FIRST + PHONE.TOUCH then
+        touch(command - TOUCH_FIRST + 1)
+    elseif command == device_commands.PHONE_TOGGLE then
         on = not on
     elseif not on then
         return
@@ -276,10 +327,12 @@ function post_initialize()
 end
 
 put("PHONE_ON", 0)
+put("PHONE_STOWED", 0)
 put("PHONE_RANGE", RANGES[range_index])
-for _, name in ipairs({"CLOCK", "TITLE", "HINT", "SA_RANGE", "SA_HEADING", "SA_DATA"}) do put_text("PHONE_" .. name, " ") end
+for _, name in ipairs({"CLOCK", "TITLE", "SA_RANGE", "SA_HEADING", "SA_DATA"}) do put_text("PHONE_" .. name, " ") end
 show_lines({})
 put("PHONE_APP", app)
-for _, name in ipairs({"TOGGLE", "UP", "DOWN", "SELECT", "BACK"}) do dev:listen_command(device_commands["PHONE_" .. name]) end
+for _, name in ipairs({"TOGGLE", "UP", "DOWN", "SELECT", "BACK", "STOW"}) do dev:listen_command(device_commands["PHONE_" .. name]) end
+for i = 1, PHONE.TOUCH do dev:listen_command(device_commands["PHONE_TOUCH_" .. i]) end
 
 need_to_be_closed = false

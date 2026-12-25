@@ -68,26 +68,16 @@ local function add_param_text(parent, param, size, align, x, y, material)
     return text
 end
 
--- Clip area first, as in the clock. It is drawn black in DCS, so it has the outline of the phone (textura.py)
+-- Clip area first, as in the clock. DCS draws it black: it is the screen inside the glass of the 3D body
 local outline, triangles = {{0, 0}}, {}
 for i, corner in ipairs({{1, 1}, {1, -1}, {-1, -1}, {-1, 1}}) do
     for step = 0, 6 do
         local a = math.rad((i - 1) * 90 + step * 15)
-        outline[#outline + 1] = {corner[1] * 0.915 + 0.2 * math.sin(a), corner[2] * 2.015 + 0.2 * math.cos(a)}
+        outline[#outline + 1] = {corner[1] * 0.84 + 0.18 * math.sin(a), corner[2] * 1.94 + 0.18 * math.cos(a)}
     end
 end
 for i = 1, #outline - 1 do
     for _, k in ipairs({0, i, i % (#outline - 1) + 1}) do triangles[#triangles + 1] = k end
-end
-local function add_part(x0, y0, x1, y1)
-    local n = #outline
-    for _, point in ipairs({{x0, y1}, {x1, y1}, {x1, y0}, {x0, y0}}) do outline[#outline + 1] = point end
-    for _, k in ipairs({0, 1, 2, 0, 2, 3}) do triangles[#triangles + 1] = n + k end
-end
-add_part(-0.155, -2.7, 0.155, -2.1)                 -- stalk
-for _, y in ipairs({-1.1, 1.0}) do                  -- clamps
-    add_part(-1.18, y - 0.21, -1.05, y + 0.21)
-    add_part(1.05, y - 0.21, 1.18, y + 0.21)
 end
 local area = CreateElement "ceMeshPoly"
 area.name = create_guid_string()
@@ -103,13 +93,20 @@ area.collimated = false
 area.isvisible = true
 Add(area)
 
--- Body and stalk: the picture is 2.4 x 5.4 units, with the centre of the screen 2.3 units below its top
-add_picture(root.name, MakeMaterial(RESOURCES .. "a29b_phone.png", {255, 255, 255, 255}), 0, 2.3 - 2.7, 2.4, 5.4, 0, 0, 1, 1)
+-- Background with the hole of the front camera
+add_picture(root.name, MakeMaterial(RESOURCES .. "a29b_phone.png", {255, 255, 255, 255}), 0, 0, 2.04, 4.24, 0, 0, 1, 1)
 
 add_param_text(root.name, "PHONE_CLOCK", SMALL, "LeftCenter", -0.92, 2.0, WHITE)
 addText(nil, "A-29B", SMALL, "RightCenter", {0.92, 2.0}, root.name, nil, nil, WHITE)
 add_param_text(root.name, "PHONE_TITLE", TITLE, "LeftCenter", -0.92, 1.76, WHITE)
-add_param_text(root.name, "PHONE_HINT", SMALL, "CenterCenter", 0, -1.98, FONTS[PHONE_STYLE.DIM])
+
+-- Bar below the lines: BACK, HOME, UP and DOWN
+local BAR = MakeMaterial(nil, {150, 160, 170, 255})
+local function add_symbol(x, vertices, indices) return addMesh(nil, vertices, indices, {x, -1.94}, "triangles", root.name, nil, BAR) end
+add_symbol(-0.75, {{-0.07, 0}, {0.05, 0.075}, {0.05, -0.075}}, {0, 1, 2})
+SetCircleMeshStartEnd(add_symbol(-0.25), 0.075, 0.05, 0, 360)
+add_symbol(0.25, {{0, 0.07}, {0.08, -0.05}, {-0.08, -0.05}}, {0, 1, 2})
+add_symbol(0.75, {{0, -0.07}, {-0.08, 0.05}, {0.08, 0.05}}, {0, 1, 2})
 
 -- Lines of text, used by all the apps
 local HIGHLIGHT = MakeMaterial(nil, {10, 38, 80, 255})

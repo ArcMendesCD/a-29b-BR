@@ -1,8 +1,15 @@
 -- Phone on a cockpit mount, by Pipo. Shared by Systems/PHONE/phone.lua, Systems/CMFD/map.lua and PHONE/page.lua.
--- Screen units: 1 is half the width of the phone screen.
+-- Screen units: 1 is half the distance between the sides of the touch area (0.036 m).
+-- The body, the screen connectors and the touch zones PNT_PHONE_* are in Cockpit_A-29B.EDM.
+
+-- If DCS stops loading the cockpit because of the phone, set PHONE_INSTALLED to false: it also hides the body.
+PHONE_INSTALLED = true
+
 PHONE = {
-    TEST = true,            -- first tests in DCS: starts open and shows a message for each button
-    ROWS = 17,              -- lines of text
+    TEST = false,           -- true for tests in DCS: starts switched on and shows a message for each button
+    ROWS = 17,              -- lines of text; each one is a pair of touch zones (left, right)
+    TOUCH = 38,             -- touch zones: 2 x 17 lines, then BACK, HOME, UP and DOWN
+    PAGE_STEP = 8,          -- lines moved by UP and DOWN of the screen
     MAP_LINES = 160,        -- shared by all the circles of the map
     MAP_WAYPOINTS = 24,
     MAP_AIRFIELDS = 10,

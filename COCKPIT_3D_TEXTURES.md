@@ -1167,3 +1167,16 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 - **Branch:** `pipo/systems-v1`, by Pipo. Not tested in DCS.
 - **Files:** `Shapes/a-29b.EDM`, `a-29b_lod1` to `a-29b_lod4`. New render item `PROP_BENT` on a new visibility node (argument 450, visible at 1). Node 120 (parked blades) is hidden by the same argument. Same material and textures as the parked blades.
 - Details, limits and test list: `FM_INVESTIGATION.md`, entry of the same date.
+
+### 2026-12-25 — Cockpit phone: 3D body, wall mount and touch screen (not yet confirmed in DCS)
+
+- **Goal:** replace the flat picture of the phone with a real 3D object that works with the mouse.
+- **`Cockpit_A-29B.EDM`:** one new mesh `PHONE` (17,780 triangles, `uint16` indices like the others) with phone, cradle, double ball arm and a base screwed to the fixed left wall; one new material `A29B_phone_v1` (copy of `A29B_cabin_v1`). All the nodes, connectors, lights and meshes that existed keep their bytes (checked one by one). Size 59.2 -> 60.1 MB.
+- **New connectors:** `CENTER/RIGHT/DOWN_PHONE_PNT` for the screen (half width 0.036 m), `PNT_PHONE_POWER` (side button) and `PNT_PHONE_1` to `38` (17 lines x 2 columns, then BACK, HOME, UP, DOWN).
+- **New draw argument 497:** 0 shows the phone and its mount, 1 hides them (gauge `PHONE_STOWED`).
+- **Position:** about 2 cm closer to the pilot than the flat version, on the same line of sight, turned 14 degrees to the pilot and tilted 14 degrees. From the normal eye position it covers no clickable control. Clearance to the cockpit parts is at least 8 mm, except the base, which touches the wall. Leaning to the left it covers part of the left CMFD.
+- **Textures:** `a29b_phone_v1*` (1024, BC7).
+- **Lua:** `PHONE/PHONE_defs.lua` (`PHONE_INSTALLED` switch, `TEST = false`), `PHONE/page.lua` (only the screen, bar with four symbols), `Systems/PHONE/phone.lua` (touch, page scrolling, removal), `clickabledata.lua`, `command_defs.lua` (new commands at the end), `mainpanel_init.lua`, `device_init.lua`, key `LAlt+LShift+P` (Phone Remove/Install).
+- **Behaviour:** the screen starts dark and nothing is computed until the phone is touched, the side button is clicked or `LAlt+P` is pressed.
+- **Checked outside DCS:** old and new EDM open in ModelViewer2 without errors, the 39 clickable elements have their connector, all the pages and touch zones by simulation, 25 to 40 microseconds per update with the screen on.
+- **To check in DCS:** loading, the screen aligned with the glass, clicks on each line, the reflections of the glass, and the removal key.
