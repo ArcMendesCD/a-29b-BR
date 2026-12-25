@@ -698,3 +698,10 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **Cause:** `HumanRadio` in `A-29B.lua` had no `modulation`. The editor requires it and stops halfway: stations and fuel are already those of the A-29B, but the 3D preview and the paint scheme stay on the previous aircraft (A-10, A-20G). The line was lost in the radio change of 2023 (`34bd524`). The 3D model and the liveries are not involved.
 - **Fix:** `modulation = MODULATION_AM` in `HumanRadio`, as in the A-10A, C-101, A-4E-C and UH-60L.
 - **To check in DCS (restart needed):** before any flight, place another aircraft and change its type to A-29B. The preview must change at once.
+
+### 2026-12-25 — Cockpit phone: visible in DCS, black background and washed-out colours corrected (not yet confirmed in DCS)
+
+- **Result in DCS (test build):** the phone is drawn, open, at the planned position to the left of the left CMFD. Two defects: a black rectangle around it, and colours much lighter than in the texture. It is a flat picture; there is no 3D body yet.
+- **Black rectangle:** it is the clip area of `PHONE/page.lua`, which DCS draws black. The area now has the outline of the phone, the stalk and the clamps instead of a rectangle.
+- **Colours:** the two textures and two colours of the page were darkened (curve of 1.7, estimated from one screenshot).
+- **To check in DCS:** no black around the phone, colours, the keys (LAlt+P and LAlt+arrows) and the four apps. `PHONE.TEST` is still `true` and must be `false` before a release.

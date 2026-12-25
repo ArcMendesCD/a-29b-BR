@@ -68,14 +68,34 @@ local function add_param_text(parent, param, size, align, x, y, material)
     return text
 end
 
--- Clip area first, as in the clock
+-- Clip area first, as in the clock. It is drawn black in DCS, so it has the outline of the phone (textura.py)
+local outline, triangles = {{0, 0}}, {}
+for i, corner in ipairs({{1, 1}, {1, -1}, {-1, -1}, {-1, 1}}) do
+    for step = 0, 6 do
+        local a = math.rad((i - 1) * 90 + step * 15)
+        outline[#outline + 1] = {corner[1] * 0.915 + 0.2 * math.sin(a), corner[2] * 2.015 + 0.2 * math.cos(a)}
+    end
+end
+for i = 1, #outline - 1 do
+    for _, k in ipairs({0, i, i % (#outline - 1) + 1}) do triangles[#triangles + 1] = k end
+end
+local function add_part(x0, y0, x1, y1)
+    local n = #outline
+    for _, point in ipairs({{x0, y1}, {x1, y1}, {x1, y0}, {x0, y0}}) do outline[#outline + 1] = point end
+    for _, k in ipairs({0, 1, 2, 0, 2, 3}) do triangles[#triangles + 1] = n + k end
+end
+add_part(-0.155, -2.7, 0.155, -2.1)                 -- stalk
+for _, y in ipairs({-1.1, 1.0}) do                  -- clamps
+    add_part(-1.18, y - 0.21, -1.05, y + 0.21)
+    add_part(1.05, y - 0.21, 1.18, y + 0.21)
+end
 local area = CreateElement "ceMeshPoly"
 area.name = create_guid_string()
 area.parent_element = root.name
 area.material = MakeMaterial(nil, {0, 0, 0, 255})
 area.primitivetype = "triangles"
-area.vertices = {{-1.2, 2.3}, {1.2, 2.3}, {1.2, -3.1}, {-1.2, -3.1}}
-area.indices = {0, 1, 2, 0, 2, 3}
+area.vertices = outline
+area.indices = triangles
 area.level = DEFAULT_LEVEL
 area.h_clip_relation = h_clip_relations.REWRITE_LEVEL
 area.blend_mode = blend_mode.IBM_NO_WRITECOLOR
@@ -92,7 +112,7 @@ add_param_text(root.name, "PHONE_TITLE", TITLE, "LeftCenter", -0.92, 1.76, WHITE
 add_param_text(root.name, "PHONE_HINT", SMALL, "CenterCenter", 0, -1.98, FONTS[PHONE_STYLE.DIM])
 
 -- Lines of text, used by all the apps
-local HIGHLIGHT = MakeMaterial(nil, {40, 95, 150, 255})
+local HIGHLIGHT = MakeMaterial(nil, {10, 38, 80, 255})
 for i = 1, PHONE.ROWS do
     local row, y = "PHONE_ROW" .. i, 1.48 - (i - 1) * 0.2
     local box = addFillBox(nil, 1.96, 0.19, "CenterCenter", {0, y}, root.name, nil, HIGHLIGHT)
@@ -124,7 +144,7 @@ end
 -- SA: map with the heading up
 local sa = add_app(PHONE_APP.SA)
 local center = addPlaceholder(nil, {0, PHONE.MAP_Y}, sa)
-local GREY = MakeMaterial(nil, {95, 110, 125, 255})
+local GREY = MakeMaterial(nil, {45, 58, 72, 255})
 local function add_ring(radius)
     local ring = addMesh(nil, nil, nil, {0, 0}, "triangles", center.name, nil, GREY)
     SetCircleMeshStartEnd(ring, radius + 0.006, radius - 0.006, 0, 360)
