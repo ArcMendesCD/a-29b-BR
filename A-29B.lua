@@ -259,6 +259,7 @@ A_29B =  {
 			editable     = true,
 			minFrequency     = 108.000,
 			maxFrequency     = 399.975,
+			modulation     = MODULATION_AM, -- required: without it the Mission Editor stops while changing the type
 			rangeFrequency = {
 				{min = 30.0,  max = 87.975},
 				{min = 108.0, max = 173.975},

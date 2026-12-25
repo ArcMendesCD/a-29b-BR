@@ -691,3 +691,10 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **First phone test (Pipo):** the phone did not appear. The DCS log shows the `PHONE` device running and no error from its files. Cause not known: the key may not arrive, or the screen may not be drawn.
 - **Test build:** `PHONE.TEST = true` in `PHONE_defs.lua` starts with the phone open and shows a message for each button. The page now uses the FOV scale with `sw = -0.029` instead of `SetCustomScale`, and a clip area like the one of the clock. **Set `TEST` to `false` before a release.**
 - **Mission Editor:** with the A-29B selected, the 3D preview and the paint scheme can stay on the previous aircraft (A-20G in the screenshot) until the first flight. Stations and fuel are already those of the A-29B, and the saved mission is correct. Cause not confirmed; nothing was changed. The archive received was cut and had no `dcs.log` (it was a crash in `libcef.dll`, no A-29B found in the readable part). Needed: the `dcs.log` of a session where it happens.
+
+### 2026-12-25 — Wrong aircraft in the Mission Editor preview: cause found and fixed (not yet confirmed in DCS)
+
+- **Log of Pipo's session, taken with the error on the screen:** `me_aircraft.lua:865: assertion failed!` in `setDefaultRadio`, called by `changeType` when the type is changed.
+- **Cause:** `HumanRadio` in `A-29B.lua` had no `modulation`. The editor requires it and stops halfway: stations and fuel are already those of the A-29B, but the 3D preview and the paint scheme stay on the previous aircraft (A-10, A-20G). The line was lost in the radio change of 2023 (`34bd524`). The 3D model and the liveries are not involved.
+- **Fix:** `modulation = MODULATION_AM` in `HumanRadio`, as in the A-10A, C-101, A-4E-C and UH-60L.
+- **To check in DCS (restart needed):** before any flight, place another aircraft and change its type to A-29B. The preview must change at once.
