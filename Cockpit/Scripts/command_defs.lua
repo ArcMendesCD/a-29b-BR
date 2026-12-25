@@ -599,6 +599,11 @@ device_commands =
     -- new commands go at the end: the numbers above are saved in the players' key bindings
     ALERTS_SET_VOICE                     = __counter(),
     CM_PROGRAM                           = __counter(),
+    PHONE_TOGGLE                         = __counter(),
+    PHONE_UP                             = __counter(),
+    PHONE_DOWN                           = __counter(),
+    PHONE_SELECT                         = __counter(),
+    PHONE_BACK                           = __counter(),
 }
 
 

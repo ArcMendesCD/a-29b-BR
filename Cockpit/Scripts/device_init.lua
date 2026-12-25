@@ -59,6 +59,12 @@ if RWR_INSTALLED then
     creators[devices.RWR]         = {"avSimpleRWR"           ,LockOn_Options.script_path.."Systems/rwr.lua"}
 end
 
+-- Phone on a cockpit mount. If DCS stops loading the cockpit because of it, set PHONE_INSTALLED to false.
+PHONE_INSTALLED = true
+if PHONE_INSTALLED then
+    creators[devices.PHONE]       = {"avLuaDevice"           ,LockOn_Options.script_path.."Systems/PHONE/phone.lua"}
+end
+
 creators[devices.AUTOSTART]       = {"avLuaDevice"           ,LockOn_Options.script_path.."Systems/autostart.lua"}
 
 -- creators[devices.MAP]		      = {"LR::avSimplestMap"    ,LockOn_Options.script_path.."Systems/map.lua"}
@@ -73,6 +79,10 @@ indicators[#indicators + 1] = {"ccIndicator", LockOn_Options.script_path.."BFI/i
 indicators[#indicators + 1] = {"ccSimplestHUD", LockOn_Options.script_path.."HUD/Indicator/HUD_page_init.lua" , devices.HUD ,	{ {"PTR-HUD-CENTER", "PTR-HUD-DOWN", "PTR-HUD-RIGHT"},{},3}}
 indicators[#indicators + 1] = {"ccIndicator", LockOn_Options.script_path.."UFCP/UFCP_page_init.lua" , devices.UFCP ,	{ {"PTR-UFCP-CENTER", "PTR-UFCP-DOWN", "PTR-UFCP-RIGHT"},{},4}}
 indicators[#indicators + 1] = {"ccIndicator", LockOn_Options.script_path.."CLOCK/init.lua" , devices.CLOCK,{{"CENTER_CLK","DOWN_CLK","RIGHT_CLK"}, {}}}
+-- Phone, left of the left CMFD. Position in m from the centre of that CMFD: sx_l forward, sy_l up, sz_l right
+if PHONE_INSTALLED then
+    indicators[#indicators + 1] = {"ccIndicator", LockOn_Options.script_path.."PHONE/init.lua" , devices.PHONE,{{"CENTER_HDD001_PNT","DOWN_HDD001_PNT","RIGHT_HDD001_PNT"}, {sx_l = -0.23, sy_l = 0.118, sz_l = -0.053}}}
+end
 --indicators[#indicators + 1] = {"ccCamera", LockOn_Options.script_path.."FLIR/indicator.lua", devices.FLIR}
 --indicators[#indicators + 1] = {"ccCamera", LockOn_Options.script_path.."CMFD//Indicator/CMFD_HUD_Camera.lua", nil,	{{}}}
 
