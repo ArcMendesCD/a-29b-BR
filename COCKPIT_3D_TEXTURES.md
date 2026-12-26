@@ -1199,3 +1199,10 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 - **Rod:** it turns in a ring on the top of the shelf; the ring is under the phone when it is stowed.
 - **Checked outside DCS:** no clickable control nor landing gear light covered from the normal eye position; old nodes and meshes with the same bytes; ModelViewer2 without errors; simulation of taking out, stowing, reversal and removal.
 - **To check in DCS:** the click on the phone lying down, the way out next to the SALVO box, and the touch zones after the movement.
+
+### 2026-12-25 — Cockpit phone: it went through the CMFD panel; new position and way (not yet confirmed in DCS)
+
+- **Reported by the user (preview image):** the right side of the phone lying on the shelf went into the side of the left CMFD panel. The entry above claimed about 2 mm of clearance; that was wrong. The check used sparse points of the phone and the edge of the panel passed between them. The overlap was about 8 mm, also during most of the slide.
+- **`Cockpit_A-29B.EDM`:** the phone lies about 1 cm further to the left. The side claws and the bottom foot of the holder were removed (only the magnetic plate at the back stays), because the space between the SALVO box and the panel is hardly wider than the phone. The phone now turns a little while it slides. The rod is attached lower on the back, so it no longer touches the leather flap in the use pose. 61 keys; argument 498 and connector names unchanged.
+- **New check:** the triangles of the phone and of the rod, read from the built EDM and moved by its keys, against the triangles of the cockpit: no contact in 119 positions. The same check finds the defect in the previous model. The ball neck inside its ring on the shelf is excluded. The smallest body clearance is about 0.4 mm (sampled, 201 positions), when it leaves the space and when it stands up.
+- **Also checked outside DCS:** no clickable control nor landing gear light covered from the normal eye position, stowed or in use; old nodes with the same bytes; ModelViewer2 without errors; Lua simulation.
