@@ -300,7 +300,7 @@ if PHONE_INSTALLED then
         return button
     end
     elements["PNT_PHONE_POWER"] = phone_button("Phone Take/Stow", device_commands.PHONE_TOGGLE)
-    elements["PNT_PHONE_STOWED"] = phone_button("Phone Take/Stow", device_commands.PHONE_TOGGLE)     -- fixed, in the recess
+    elements["PNT_PHONE_STOWED"] = phone_button("Phone Take/Stow", device_commands.PHONE_TOGGLE)     -- fixed, on the shelf
     local names = {[103] = "Phone Back", [104] = "Phone Home", [105] = "Phone Up", [106] = "Phone Down"}
     for i = 1, PHONE.TOUCH do
         elements["PNT_PHONE_" .. i] = phone_button(names[i] or "Phone Screen", device_commands["PHONE_TOUCH_" .. i])

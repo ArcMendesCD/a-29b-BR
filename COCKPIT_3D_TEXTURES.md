@@ -1190,3 +1190,12 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 - **Lua:** gauge `PHONE_OUT` in `mainpanel_init.lua`, movement of 0.8 s in `Systems/PHONE/phone.lua` (50 updates per second), `PHONE_TOUCH_1` to `106`. The screen lights up only when the phone arrives, and BACK on the home page stows it.
 - **Checked outside DCS:** no clickable control nor landing gear light covered from the normal eye position, stowed or in use; at least 3.5 mm of clearance along the whole movement; EDM opens in ModelViewer2 without errors; all 108 clickable elements have their connector; simulation of the movement, of a reversal half way, of the four apps and of the removal; about 0.04 microseconds per update while stowed.
 - **To check in DCS:** loading, the click on the stowed phone, the smoothness of the movement, the touch zones after the movement and the screen aligned with the glass.
+
+### 2026-12-25 — Cockpit phone: lying on the left shelf (not yet confirmed in DCS)
+
+- **Goal:** the user asked for the phone to lie on the console instead of standing in the recess.
+- **`Cockpit_A-29B.EDM`:** same nodes, argument (498) and connector names as the entry above; only the stowed pose, the way and the rod change. The phone lies flat, screen up, on the shelf at the left of the left CMFD, over its front edge by about 5 cm so that it is easier to see and to click.
+- **Way:** it rises about 3 cm, slides to the pilot between the SALVO box and the CMFD, and then stands up. 41 keys; `MOVE_TIME` is now 1.0 s. The smallest clearance is about 2 mm (sampled surfaces, 41 positions).
+- **Rod:** it turns in a ring on the top of the shelf; the ring is under the phone when it is stowed.
+- **Checked outside DCS:** no clickable control nor landing gear light covered from the normal eye position; old nodes and meshes with the same bytes; ModelViewer2 without errors; simulation of taking out, stowing, reversal and removal.
+- **To check in DCS:** the click on the phone lying down, the way out next to the SALVO box, and the touch zones after the movement.

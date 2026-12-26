@@ -55,7 +55,7 @@ PhoneStowed.arg_number            	= 497
 PhoneStowed.parameter_name        	= "PHONE_STOWED"
 PhoneStowed.input                 	= {0.0, 1.0}
 PhoneStowed.output                	= {PHONE_INSTALLED and 0.0 or 1.0, 1.0}
--- Phone: 0 in the recess at the left of the CMFD, 1 in front of the pilot
+-- Phone: 0 lying on the shelf at the left of the CMFD, 1 in front of the pilot
 PhoneOut                          	= CreateGauge("parameter")
 PhoneOut.arg_number               	= 498
 PhoneOut.parameter_name           	= "PHONE_OUT"

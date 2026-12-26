@@ -1,5 +1,5 @@
 -- Phone on a cockpit mount, by Pipo. It has its own battery and works without electrical power.
--- It stays in the recess at the left of the CMFD and comes out with a click. Nothing is computed while it is there. The map of the SA page is drawn by Systems/CMFD/map.lua.
+-- It lies on the shelf at the left of the CMFD and comes out with a click. Nothing is computed while it is there. The map of the SA page is drawn by Systems/CMFD/map.lua.
 dofile(LockOn_Options.script_path.."command_defs.lua")
 dofile(LockOn_Options.script_path.."PHONE/PHONE_defs.lua")
 dofile(LockOn_Options.script_path.."Systems/PHONE/content.lua")
@@ -37,7 +37,7 @@ local function put_text(name, text)
 end
 
 local on = PHONE.TEST       -- taken out by the pilot
-local out = 0               -- 0 in the recess, 1 in front of the pilot; the screen lights up only at 1
+local out = 0               -- 0 on the shelf, 1 in front of the pilot; the screen lights up only at 1
 local elapsed = 0
 local stowed = false         -- phone and mount taken out of the cockpit
 local app = PHONE_APP.HOME
@@ -251,7 +251,7 @@ local function back()
     end
 end
 
--- zone: six for each line, then BACK, HOME, UP and DOWN. Any touch takes the phone out of the recess
+-- zone: six for each line, then BACK, HOME, UP and DOWN. Any touch picks the phone up from the shelf
 local function touch(zone)
     local bar = zone - PHONE.COLUMNS * PHONE.ROWS
     if not on then
