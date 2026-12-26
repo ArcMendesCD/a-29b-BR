@@ -51,9 +51,11 @@ function get_doi()
     elseif doi == 2 then
         -- FWD R CMFD
         return CMFD_DVR_SOURCE_IDS.FWD_RCMFD
+    elseif doi == 3 then
+        return CMFD_DVR_SOURCE_IDS.AFT_LCMFD
+    elseif doi == 4 then
+        return CMFD_DVR_SOURCE_IDS.AFT_RCMFD
     end
-
-    -- Since there is no aft seat, the other CMFDs can't be DOI.
 end
 
 function update_dvr()

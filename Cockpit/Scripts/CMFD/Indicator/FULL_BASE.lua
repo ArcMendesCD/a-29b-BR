@@ -28,7 +28,8 @@ draw_argument_in_range
 
 local CMFDNumber=get_param_handle("CMFDNumber")
 CMFDNumber:set(CMFDNumber:get()+1)
-local CMFDNu = CMFDNumber:get()
+local CMFDNu = CMFDNumber:get()                    -- 1 and 2 in the front cockpit, 3 and 4 in the rear one
+local side = (CMFDNu - 1) % 2 + 1                   -- 1 left, 2 right
 
 
 dofile(LockOn_Options.script_path .. "CMFD/CMFD_defs.lua")
@@ -121,8 +122,36 @@ mesh_poly.indices           = {0,1, 1,2, 2,3, 3,4,  4,5, 5,6, 6,0}
 mesh_poly.isvisible         = true
 mesh_poly.element_params    = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFDDoi"}
 -- mesh_poly.controllers       = {{"parameter_compare_with_number", 0, 1}}
-mesh_poly.controllers       = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, CMFDNu}}
+mesh_poly.controllers       = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, side}}
 
+AddElementObject(mesh_poly)
+mesh_poly = nil
+
+-- Arrow down: the DOI is the CMFD of this side in the rear cockpit
+mesh_poly                   = CreateElement "ceMeshPoly"
+mesh_poly.parent_element    = page_root.name
+mesh_poly.init_pos          = {CMFD_FONT_UD4_X, -H2W_SCALE+HH}
+mesh_poly.material          = CMFD_MATERIAL_DEF
+mesh_poly.primitivetype     = "lines"
+mesh_poly.vertices          = { {-HH/6, 1.75*HH}, {HH/6, 1.75*HH}, {HH/6, 0.75*HH}, {HH/3, 0.75*HH}, {0, 0}, {-HH/3, 0.75*HH}, {-HH/6, 0.75*HH}}
+mesh_poly.indices           = {0,1, 1,2, 2,3, 3,4,  4,5, 5,6, 6,0}
+mesh_poly.isvisible         = true
+mesh_poly.element_params    = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFDDoi"}
+mesh_poly.controllers       = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, side + 2}}
+AddElementObject(mesh_poly)
+mesh_poly = nil
+
+-- Frame of the IND legend: the front and rear CMFDs of this side show their own pages
+mesh_poly                   = CreateElement "ceMeshPoly"
+mesh_poly.parent_element    = page_root.name
+mesh_poly.init_pos          = {CMFD_FONT_UD1_X, -H2W_SCALE + 1.5*HH}
+mesh_poly.material          = CMFD_MATERIAL_DEF
+mesh_poly.primitivetype     = "lines"
+mesh_poly.vertices          = { {0.11, HH}, {0.11,-HH}, {-0.11,-HH}, {-0.11, HH }}
+mesh_poly.indices           = {0,1, 1,2, 2,3, 3,0}
+mesh_poly.isvisible         = true
+mesh_poly.element_params    = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_IND"..side}
+mesh_poly.controllers       = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, 1}}
 AddElementObject(mesh_poly)
 mesh_poly = nil
 

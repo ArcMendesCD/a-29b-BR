@@ -1,4 +1,5 @@
 dofile(LockOn_Options.script_path.."command_defs.lua")
+dofile(LockOn_Options.script_path.."REAR/REAR_switches.lua")
 dofile(LockOn_Options.script_path.."functions.lua")
 dofile(LockOn_Options.script_path.."Systems/alarm_api.lua")
 dofile(LockOn_Options.script_path.."Systems/engine_api.lua")
@@ -19,11 +20,11 @@ local press_caution, xfer_caution = false, false
 
 function update()
     -- TRANSFER switch: 1 U-WING, 0 VENTRAL-AUTO, -1 OFF
-    local xfr_off = get_cockpit_draw_argument_value(803) < -0.5
+    local xfr_off = switch_value(803) < -0.5
     EFM_FUEL_XFR_OFF:set(xfr_off and 1 or 0)
 
     local running = get_engine_ng() > 0.5
-    local press = running and get_cockpit_draw_argument_value(801) < 0.5
+    local press = running and switch_value(801) < 0.5
     if press ~= press_caution then
         press_caution = press
         set_caution(CAUTION_ID.FUEL_PRESS, press and 1 or 0)
@@ -68,6 +69,8 @@ end
 
 
 startup_print("fuel: load end")
+install_rear_switches(dev)
+
 need_to_be_closed = false -- close lua state after initialization
 
 

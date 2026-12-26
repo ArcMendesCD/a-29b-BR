@@ -1,5 +1,6 @@
 
 dofile(LockOn_Options.script_path.."command_defs.lua")
+dofile(LockOn_Options.script_path.."REAR/REAR_switches.lua")
 dofile(LockOn_Options.script_path.."functions.lua")
 dofile(LockOn_Options.script_path.."Systems/alarm_api.lua")
 dofile(LockOn_Options.script_path.."Systems/engine_api.lua")
@@ -38,7 +39,17 @@ local ENGINE_STATE_IDS = {
 local ENGINE_state = ENGINE_STATE_IDS.CUTOFF
 
 local prev_throttle_pos = 0
-local throttle_clickable_ref
+local throttle_clickable_ref    -- front and rear throttle together
+
+local function throttle_reference()
+    local refs = {get_clickable_element_reference("PNT_911")}
+    dofile(LockOn_Options.script_path.."REAR/REAR_defs.lua")
+    if REAR_CLICKS_INSTALLED then refs[2] = get_clickable_element_reference("REAR_PNT_911") end
+    return {
+        hide   = function(_, hidden) for _, ref in ipairs(refs) do ref:hide(hidden) end end,
+        update = function() for _, ref in ipairs(refs) do ref:update() end end,
+    }
+end
 
 local fire_warning = 0
 local eng_limit_warning = false
@@ -89,7 +100,7 @@ end
 
 function post_initialize()
     startup_print("engine: postinit start")
-    throttle_clickable_ref = get_clickable_element_reference("PNT_911")
+    throttle_clickable_ref = throttle_reference()
     local birth = LockOn_Options.init_conditions.birth_place
 
     if birth=="GROUND_HOT" or birth=="AIR_HOT" then
@@ -154,8 +165,8 @@ end
 function engine_try_start()
     local bat_sw=get_cockpit_draw_argument_value(961) == 0
     local ign_sw=get_cockpit_draw_argument_value(922) >= 0
-    local fuelbld_sw=get_cockpit_draw_argument_value(871) <= 0
-    local fuelmainpump_sw=get_cockpit_draw_argument_value(801) > 0.5
+    local fuelbld_sw=switch_value(871) <= 0
+    local fuelmainpump_sw=switch_value(801) > 0.5
     local pmu_sw=get_cockpit_draw_argument_value(921) == 1
     
     if bat_sw and ign_sw and fuelbld_sw and fuelmainpump_sw and pmu_sw then
@@ -178,6 +189,8 @@ end
 
 
 startup_print("engine: load end")
+install_rear_switches(dev)
+
 need_to_be_closed = false -- close lua state after initialization
 
 -- iCommandEnginesStart 309

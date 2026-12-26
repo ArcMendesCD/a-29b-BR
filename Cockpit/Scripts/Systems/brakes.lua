@@ -1,4 +1,5 @@
 dofile(LockOn_Options.script_path.."command_defs.lua")
+dofile(LockOn_Options.script_path.."REAR/REAR_switches.lua")
 dofile(LockOn_Options.script_path.."Systems/electric_system_api.lua")
 
 local PANEL_ALARM_TEST = get_param_handle("PANEL_ALARM_TEST")
@@ -44,6 +45,8 @@ function SetCommand(command,value)
         end
     end
 end
+
+install_rear_switches(dev)
 
 need_to_be_closed = false
 

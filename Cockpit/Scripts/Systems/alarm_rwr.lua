@@ -66,7 +66,7 @@ function alarm_rwr_update(dt)
     left = left - dt
     if left <= 0 and (tone.time or not tone.snd:is_playing()) then
         tone.snd:stop()
-        tone.snd:update(nil, MIN_VOLUME + (1 - MIN_VOLUME) * get_cockpit_draw_argument_value(770), nil)
+        tone.snd:update(nil, MIN_VOLUME + (1 - MIN_VOLUME) * switch_value(770), nil)
         tone.snd:play_once()
         left = tone.time or 0.1
     end

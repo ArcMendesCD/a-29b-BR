@@ -63,7 +63,7 @@ end
 local function update_slew()
     local doi = get_param_handle("CMFDDoi"):get()
     -- The TDC release never arrives here if the DOI or the page changes meanwhile
-    if (slew_x ~= 0 or slew_y ~= 0) and not ((doi == 1 or doi == 2) and flir_shown(doi)) then
+    if (slew_x ~= 0 or slew_y ~= 0) and not (doi >= 1 and flir_shown(doi)) then
         slew_x, slew_y = 0, 0
     end
 
@@ -131,7 +131,7 @@ local function update_code()
         set_laser_code(string.format("%04.0f", request))
     end
 
-    if FLIR_LCODE_EDIT:get() == 1 and not (flir_shown(1) or flir_shown(2)) then code_edit(false) end
+    if FLIR_LCODE_EDIT:get() == 1 and not (flir_shown(1) or flir_shown(2) or flir_shown(3) or flir_shown(4)) then code_edit(false) end
     if code_blink > 0 then code_blink = code_blink - update_time_step end
     FLIR_LCODE_BLINK:set((code_blink > 0 and math.floor(code_blink * 8) % 2 == 1) and 1 or 0)
     -- Keep the brackets: DCS turns a param text like "1512" into a number, and drawing a number with "%s" crashes the game

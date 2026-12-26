@@ -673,3 +673,35 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **Checked outside the game:** all pages load, no repeated parent name, drawings of the three ADHSI views and of the HSD, 21 circles at once, tones in sequence.
 - **To check in DCS:** the three views, the HSD page back in its place, DEP/CTR, the lock tone and the WARNING button.
 - **Result:** all confirmed in DCS by Pipo on 2026-12-25 ("everything works"). Goes in `v1.5.0`.
+
+### 2026-12-25 — Phone on a cockpit mount, prototype (branch `pipo/phone`, not tested in DCS)
+
+- **Goal (Pipo's idea):** a phone beside the left CMFD, as real pilots use, shown only when wanted. This first version tests position, size and text without changing the cockpit EDM.
+- **Files:** `PHONE/` (screen, pictures), `Systems/PHONE/phone.lua` (logic), `Systems/PHONE/content.lua` (texts). New device `PHONE`, new `ccIndicator` on the connectors of the left CMFD with an offset in metres (`device_init.lua`).
+- **Keys:** `LAlt+P` show or hide, `LAlt+Up/Down` move, `LAlt+Right` select, `LAlt+Left` back. All can be bound to a joystick (category `Phone`).
+- **Apps:** `SA` (heading up map with the route, waypoints, nearest airfields and SAM rings, 5 to 160 NM, and the distance to the nearest ring), `Checklist` (9 lists with ticks), `Airfields` (up to 30, with bearing, distance, time, runways, tower frequencies and elevation), `Weapons` (short guides and limits).
+- **Shared map:** `CMFD/Indicator/MAP_draw.lua` now draws the map of the CMFDs and of the phone. The SA page is a third map in `Systems/CMFD/map.lua`. The five test drawings of the CMFD pages are identical before and after.
+- **Load:** hidden, the phone returns at once and draws nothing. The elements are still created when the cockpit loads.
+- **Checked outside the game:** all Lua files compile, no repeated element names, every app run with Pipo's mission and drawn, no text that DCS could read as a number, position checked with a Blender render from two eye points.
+- **To check in DCS:** the mission loads (`Spawn Objects`; if not, `PHONE_INSTALLED = false` in `device_init.lua`), position and size, size of the text, runways and frequencies of real airfields, key conflicts.
+- **Not in this version:** 3D model and click to show, waypoint from the map, notepad, DCS's own moving map (`ccMovingMap` exists in `CockpitBase.dll`, but no mod or documentation shows how to use it).
+
+### 2026-12-25 — Phone not visible in DCS, test build; wrong preview in the Mission Editor
+
+- **First phone test (Pipo):** the phone did not appear. The DCS log shows the `PHONE` device running and no error from its files. Cause not known: the key may not arrive, or the screen may not be drawn.
+- **Test build:** `PHONE.TEST = true` in `PHONE_defs.lua` starts with the phone open and shows a message for each button. The page now uses the FOV scale with `sw = -0.029` instead of `SetCustomScale`, and a clip area like the one of the clock. **Set `TEST` to `false` before a release.**
+- **Mission Editor:** with the A-29B selected, the 3D preview and the paint scheme can stay on the previous aircraft (A-20G in the screenshot) until the first flight. Stations and fuel are already those of the A-29B, and the saved mission is correct. Cause not confirmed; nothing was changed. The archive received was cut and had no `dcs.log` (it was a crash in `libcef.dll`, no A-29B found in the readable part). Needed: the `dcs.log` of a session where it happens.
+
+### 2026-12-25 — Wrong aircraft in the Mission Editor preview: cause found and fixed (not yet confirmed in DCS)
+
+- **Log of Pipo's session, taken with the error on the screen:** `me_aircraft.lua:865: assertion failed!` in `setDefaultRadio`, called by `changeType` when the type is changed.
+- **Cause:** `HumanRadio` in `A-29B.lua` had no `modulation`. The editor requires it and stops halfway: stations and fuel are already those of the A-29B, but the 3D preview and the paint scheme stay on the previous aircraft (A-10, A-20G). The line was lost in the radio change of 2023 (`34bd524`). The 3D model and the liveries are not involved.
+- **Fix:** `modulation = MODULATION_AM` in `HumanRadio`, as in the A-10A, C-101, A-4E-C and UH-60L.
+- **To check in DCS (restart needed):** before any flight, place another aircraft and change its type to A-29B. The preview must change at once.
+
+### 2026-12-25 — Cockpit phone: visible in DCS, black background and washed-out colours corrected (not yet confirmed in DCS)
+
+- **Result in DCS (test build):** the phone is drawn, open, at the planned position to the left of the left CMFD. Two defects: a black rectangle around it, and colours much lighter than in the texture. It is a flat picture; there is no 3D body yet.
+- **Black rectangle:** it is the clip area of `PHONE/page.lua`, which DCS draws black. The area now has the outline of the phone, the stalk and the clamps instead of a rectangle.
+- **Colours:** the two textures and two colours of the page were darkened (curve of 1.7, estimated from one screenshot).
+- **To check in DCS:** no black around the phone, colours, the keys (LAlt+P and LAlt+arrows) and the four apps. `PHONE.TEST` is still `true` and must be `false` before a release.

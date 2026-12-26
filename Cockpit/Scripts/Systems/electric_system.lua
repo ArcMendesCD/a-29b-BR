@@ -1,4 +1,5 @@
 dofile(LockOn_Options.script_path.."command_defs.lua")
+dofile(LockOn_Options.script_path.."REAR/REAR_switches.lua")
 dofile(LockOn_Options.script_path.."functions.lua")
 dofile(LockOn_Options.script_path.."Systems/electric_system_api.lua")
 dofile(LockOn_Options.script_path.."Systems/engine_api.lua")
@@ -423,15 +424,15 @@ function SetCommand(command,value)
             dev:DC_Battery_on(false)
         end
     elseif command == Keys.AviMdp1 then
-        dev:performClickableAction(device_commands.AviMdp1, (get_cockpit_draw_argument_value(841) + 1) % 2)
+        move_own_switch(dev, device_commands.AviMdp1, (own_switch_value(841) + 1) % 2)
     elseif command == Keys.AviMdp2 then
-        dev:performClickableAction(device_commands.AviMdp2, (get_cockpit_draw_argument_value(842) + 1) % 2)
+        move_own_switch(dev, device_commands.AviMdp2, (own_switch_value(842) + 1) % 2)
     elseif command == Keys.AviMst then
-        dev:performClickableAction(device_commands.AviMst, (get_cockpit_draw_argument_value(843) + 1) % 2)
+        move_own_switch(dev, device_commands.AviMst, (own_switch_value(843) + 1) % 2)
     elseif command == Keys.AviSms then
-        dev:performClickableAction(device_commands.AviSms, (get_cockpit_draw_argument_value(844) + 1) % 2)
+        move_own_switch(dev, device_commands.AviSms, (own_switch_value(844) + 1) % 2)
     elseif command == Keys.AviVuhf then
-        dev:performClickableAction(device_commands.AviVuhf, (get_cockpit_draw_argument_value(845) + 1) % 2)
+        move_own_switch(dev, device_commands.AviVuhf, (own_switch_value(845) + 1) % 2)
     elseif command == Keys.ElecBatt then
         dev:performClickableAction(device_commands.ElecBatt, get_cockpit_draw_argument_value(961) == 0 and -1 or 0)
     elseif command == Keys.ElecGen then
@@ -588,6 +589,8 @@ end
 
 
 startup_print("electric_system: load end")
+install_rear_switches(dev)
+
 need_to_be_closed = false -- close lua state after initialization
 
 

@@ -219,7 +219,7 @@ A_29B =  {
 					drop_canopy_name	=	0,
 					pos = 	{-1.4,	0.5,	0},
 					pilot_body_arg      = 472,
-					can_be_playable 	 = false,
+					can_be_playable 	 = true,
 					role 				 = "instructor",
 					role_display_name    = _("Instructor pilot"),
 					ejection_order      = 1,
@@ -259,6 +259,7 @@ A_29B =  {
 			editable     = true,
 			minFrequency     = 108.000,
 			maxFrequency     = 399.975,
+			modulation     = MODULATION_AM, -- required: without it the Mission Editor stops while changing the type
 			rangeFrequency = {
 				{min = 30.0,  max = 87.975},
 				{min = 108.0, max = 173.975},
@@ -823,7 +824,7 @@ A_29B =  {
 					 {id =  1, dispName = _("Instructor")},
 					 {id = -1, dispName = _("Ask Always")},
 					 {id = -2, dispName = _("Equally Responsible")}},
-			defValue  = 1,
+			defValue  = -1,
 			wCtrl     = 150
 		},
     },

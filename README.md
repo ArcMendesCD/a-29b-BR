@@ -58,7 +58,7 @@
 
 ## Summary of Improvements (by Pipo)
 
-> **Latest Release:** [`v1.5.0`](https://github.com/peniku/a-29b-BR/releases/tag/v1.5.0) — Download `A-29B-v1.5.0.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
+> **Latest Release:** [`v2.0.0`](https://github.com/peniku/a-29b-BR/releases/tag/v2.0.0) — Download `A-29B-v2.0.0.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
 >
 > **Quick guide:** [active display, FLIR and GBU-12 in CCRP](docs/GBU-12_FLIR_CCRP_GUIDE.md).
 
@@ -176,6 +176,10 @@
 | **`ADHSI` views:** split, attitude only or map only | `v1.5.0` |
 | **A wing breaks off above its G limit, and the propeller stays bent after a ground strike** | `v1.5.0` |
 | **Working mission editor failures** (engine, `HYDRO`, `AUTOPILOT`), external fuel transfer switch, `PFL`, `BIT` and UFCP pages | `v1.5.0` |
+| **Playable rear seat** with live displays and clickable controls | `v2.0.0` |
+| **Independent rear CMFDs**, with `IND` to repeat the front ones | `v2.0.0` |
+| **Switches of its own in each cockpit:** the aircraft obeys the last one moved | `v2.0.0` |
+| **Cockpit phone:** SA map, checklists, airfields, weapons guide, notepad and map waypoint | `v2.0.0` |
 
 ---
 
@@ -234,6 +238,19 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 [A-29 Super Tucano](https://forums.eagle.ru/topic/265017-a-29-super-tucano/)
 
 # Changelog
+
+## Version 2.0.0 (by Pipo) - 26 Dec 2026
+
+Full notes in [`RELEASE_NOTES_v2.0.0.md`](./release_notes/RELEASE_NOTES_v2.0.0.md).
+
+### Added
+- **Playable rear seat (`A-29B.lua`, `Views.lua`, `Cockpit/Scripts/REAR/`, `Systems/crew.lua`, `Cockpit/Shape/Cockpit_A-29B.EDM`)** with displays, clickable controls and keys to change seat and request control.
+- **Independent rear CMFDs (`Systems/cmfds.lua`, `REAR/CMFD_*.lua`)**, each with its own pages, brightness and FLIR picture.
+- **Switches of its own in each cockpit (`REAR/REAR_switches.lua`).** The start and electrical panels are only in front.
+- **Cockpit phone (`Cockpit/Scripts/PHONE/`, `Systems/PHONE/`)** with six apps.
+
+### Fixed
+- The Mission Editor kept showing the previous aircraft after the A-29B was selected (`A-29B.lua`).
 
 ## Version 1.5.0 (by Pipo) - 25 Dec 2026
 

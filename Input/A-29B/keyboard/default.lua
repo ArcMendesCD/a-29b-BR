@@ -6,6 +6,11 @@ local res = external_profile("Config/Input/Aircrafts/common_keyboard_binding.lua
 
 join(res.keyCommands,{
 
+-- Crew: seats and control of the aircraft
+{combos = {{key = '1', reformers = {'LAlt'}}}, down = iCommandViewCockpitChangeSeat, value_down = 1, name = _('Occupy Front Seat'),        category = _('Crew')},
+{combos = {{key = '2', reformers = {'LAlt'}}}, down = iCommandViewCockpitChangeSeat, value_down = 2, name = _('Occupy Rear Seat'),         category = _('Crew')},
+{combos = {{key = 'J'}}, down = iCommandNetCrewRequestControl,                 name = _('Request Aircraft Control'), category = _('Crew')},
+
 
 
 
@@ -164,6 +169,14 @@ join(res.keyCommands,{
 {combos = {{key = 'Delete'}},						                    down = iCommandPlaneDropFlareOnce,		                                                        name = _('Countermeasures Flares Dispense'),					category = _('Countermeasures') , features = {"Countermeasures"}},
 {combos = {{key = 'Insert'}},						                    down = iCommandPlaneDropChaffOnce,		                                                        name = _('Countermeasures Chaff Dispense'),						category = _('Countermeasures') , features = {"Countermeasures"}},
 {down = device_commands.CM_PROGRAM, name = _('Countermeasures Program Start/Stop'), category = _('Countermeasures'), value_down = 1.0, cockpit_device_id = devices.WEAPON_SYSTEM, features = {"Countermeasures"}},
+
+-- Phone
+{combos = {{key = 'P', reformers = {'LAlt'}}}, down = device_commands.PHONE_TOGGLE, name = _('Phone Take/Stow'), category = _('Phone'), value_down = 1.0, cockpit_device_id = devices.PHONE},
+{combos = {{key = 'Up', reformers = {'LAlt'}}}, down = device_commands.PHONE_UP, name = _('Phone Up'), category = _('Phone'), value_down = 1.0, cockpit_device_id = devices.PHONE},
+{combos = {{key = 'Down', reformers = {'LAlt'}}}, down = device_commands.PHONE_DOWN, name = _('Phone Down'), category = _('Phone'), value_down = 1.0, cockpit_device_id = devices.PHONE},
+{combos = {{key = 'Right', reformers = {'LAlt'}}}, down = device_commands.PHONE_SELECT, name = _('Phone Select'), category = _('Phone'), value_down = 1.0, cockpit_device_id = devices.PHONE},
+{combos = {{key = 'Left', reformers = {'LAlt'}}}, down = device_commands.PHONE_BACK, name = _('Phone Back'), category = _('Phone'), value_down = 1.0, cockpit_device_id = devices.PHONE},
+{combos = {{key = 'P', reformers = {'LAlt', 'LShift'}}}, down = device_commands.PHONE_STOW, name = _('Phone Remove/Install'), category = _('Phone'), value_down = 1.0, cockpit_device_id = devices.PHONE},
 
 -- UFCP 
 {									                                    down = device_commands.UFCP_0,                  up = device_commands.UFCP_0,                    name = _('UFCP 0'),			                                    category = {_('UFCP')},			            value_down =  1.0,      value_up =  0.0,                                               cockpit_device_id = devices.UFCP},

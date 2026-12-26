@@ -1,3 +1,5 @@
+dofile(LockOn_Options.script_path.."REAR/REAR_switches.lua")
+
 function get_elec_avionics_ok()
     return elec_avionics_ok:get()==1 and true or false
 end
@@ -28,7 +30,7 @@ function get_generator_on()
 end
 
 function get_avionics_on()
-    return get_cockpit_draw_argument_value(843) == 1
+    return switch_value(843) == 1
 end
 
 function get_acft_intc_on()
@@ -40,11 +42,11 @@ function get_ext_pwr_on()
 end
 
 function get_mdp1_on()
-    return get_cockpit_draw_argument_value(841) == 1
+    return switch_value(841) == 1
 end
 
 function get_mdp2_on()
-    return get_cockpit_draw_argument_value(842) == 1
+    return switch_value(842) == 1
 end
 
 function get_emer_ovrd()
@@ -52,7 +54,7 @@ function get_emer_ovrd()
 end
 
 function get_vuhf_guard_on()
-    return get_cockpit_draw_argument_value(845) == 1
+    return switch_value(845) == 1
 end
 
 

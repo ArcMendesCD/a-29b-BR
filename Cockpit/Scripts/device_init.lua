@@ -59,6 +59,15 @@ if RWR_INSTALLED then
     creators[devices.RWR]         = {"avSimpleRWR"           ,LockOn_Options.script_path.."Systems/rwr.lua"}
 end
 
+-- Phone on a cockpit mount. PHONE_INSTALLED is in PHONE_defs.lua
+dofile(LockOn_Options.script_path.."PHONE/PHONE_defs.lua")
+if PHONE_INSTALLED then
+    creators[devices.PHONE]       = {"avLuaDevice"           ,LockOn_Options.script_path.."Systems/PHONE/phone.lua"}
+end
+
+-- Seat of this player and crew events
+creators[devices.CREW]            = {"avLuaDevice"           ,LockOn_Options.script_path.."Systems/crew.lua"}
+
 creators[devices.AUTOSTART]       = {"avLuaDevice"           ,LockOn_Options.script_path.."Systems/autostart.lua"}
 
 -- creators[devices.MAP]		      = {"LR::avSimplestMap"    ,LockOn_Options.script_path.."Systems/map.lua"}
@@ -73,6 +82,22 @@ indicators[#indicators + 1] = {"ccIndicator", LockOn_Options.script_path.."BFI/i
 indicators[#indicators + 1] = {"ccSimplestHUD", LockOn_Options.script_path.."HUD/Indicator/HUD_page_init.lua" , devices.HUD ,	{ {"PTR-HUD-CENTER", "PTR-HUD-DOWN", "PTR-HUD-RIGHT"},{},3}}
 indicators[#indicators + 1] = {"ccIndicator", LockOn_Options.script_path.."UFCP/UFCP_page_init.lua" , devices.UFCP ,	{ {"PTR-UFCP-CENTER", "PTR-UFCP-DOWN", "PTR-UFCP-RIGHT"},{},4}}
 indicators[#indicators + 1] = {"ccIndicator", LockOn_Options.script_path.."CLOCK/init.lua" , devices.CLOCK,{{"CENTER_CLK","DOWN_CLK","RIGHT_CLK"}, {}}}
+-- Phone. Half of its touch width is the distance between the connectors CENTER and RIGHT, 0.036 m
+if PHONE_INSTALLED then
+    indicators[#indicators + 1] = {"ccIndicator", LockOn_Options.script_path.."PHONE/init.lua" , devices.PHONE,{{"CENTER_PHONE_PNT","DOWN_PHONE_PNT","RIGHT_PHONE_PNT"}, {}}}
+end
+-- Rear cockpit. The indicators come after the front ones, which count themselves (CMFDNumber).
+-- The last number of a ccSimplestMFD is its picture (render_target_n) and the param with its page (CMFDnFormat): avSimplest.dll
+-- draws the camera of the FLIR for that display while the page is the FLIR one. So the rear CMFDs are number 3 and 4.
+dofile(LockOn_Options.script_path.."REAR/REAR_defs.lua")
+if REAR_DISPLAYS_INSTALLED then
+    local rear = LockOn_Options.script_path.."REAR/"
+    indicators[#indicators + 1] = {"ccSimplestMFD", rear.."CMFD_Left_init.lua" , devices.CMFD,{{"REAR_CENTER_HDD001_PNT","REAR_DOWN_HDD001_PNT","REAR_RIGHT_HDD001_PNT"}, {},3}, {{"flir", devices.FLIR}}}
+    indicators[#indicators + 1] = {"ccSimplestMFD", rear.."CMFD_Right_init.lua" , devices.CMFD,{{"REAR_CENTER_HDD002_PNT","REAR_DOWN_HDD002_PNT","REAR_RIGHT_HDD002_PNT"}, {},4}, {{"flir", devices.FLIR}}}
+    indicators[#indicators + 1] = {"ccIndicator", rear.."BFI_init.lua" , nil,{{"REAR_CENTER_BFI_PNT","REAR_DOWN_BFI_PNT","REAR_RIGHT_BFI_PNT"}, {}}}
+    indicators[#indicators + 1] = {"ccIndicator", rear.."UFCP_init.lua" , devices.UFCP,{{"REAR_PTR-UFCP-CENTER","REAR_PTR-UFCP-DOWN","REAR_PTR-UFCP-RIGHT"}, {}}}
+    indicators[#indicators + 1] = {"ccIndicator", rear.."CLOCK_init.lua" , devices.CLOCK,{{"REAR_CENTER_CLK","REAR_DOWN_CLK","REAR_RIGHT_CLK"}, {}}}
+end
 --indicators[#indicators + 1] = {"ccCamera", LockOn_Options.script_path.."FLIR/indicator.lua", devices.FLIR}
 --indicators[#indicators + 1] = {"ccCamera", LockOn_Options.script_path.."CMFD//Indicator/CMFD_HUD_Camera.lua", nil,	{{}}}
 

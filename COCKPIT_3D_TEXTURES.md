@@ -1167,3 +1167,126 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 - **Branch:** `pipo/systems-v1`, by Pipo. Not tested in DCS.
 - **Files:** `Shapes/a-29b.EDM`, `a-29b_lod1` to `a-29b_lod4`. New render item `PROP_BENT` on a new visibility node (argument 450, visible at 1). Node 120 (parked blades) is hidden by the same argument. Same material and textures as the parked blades.
 - Details, limits and test list: `FM_INVESTIGATION.md`, entry of the same date.
+
+### 2026-12-25 — Cockpit phone: 3D body, wall mount and touch screen (not yet confirmed in DCS)
+
+- **Goal:** replace the flat picture of the phone with a real 3D object that works with the mouse.
+- **`Cockpit_A-29B.EDM`:** one new mesh `PHONE` (17,780 triangles, `uint16` indices like the others) with phone, cradle, double ball arm and a base screwed to the fixed left wall; one new material `A29B_phone_v1` (copy of `A29B_cabin_v1`). All the nodes, connectors, lights and meshes that existed keep their bytes (checked one by one). Size 59.2 -> 60.1 MB.
+- **New connectors:** `CENTER/RIGHT/DOWN_PHONE_PNT` for the screen (half width 0.036 m), `PNT_PHONE_POWER` (side button) and `PNT_PHONE_1` to `38` (17 lines x 2 columns, then BACK, HOME, UP, DOWN).
+- **New draw argument 497:** 0 shows the phone and its mount, 1 hides them (gauge `PHONE_STOWED`).
+- **Position:** about 2 cm closer to the pilot than the flat version, on the same line of sight, turned 14 degrees to the pilot and tilted 14 degrees. From the normal eye position it covers no clickable control. Clearance to the cockpit parts is at least 8 mm, except the base, which touches the wall. Leaning to the left it covers part of the left CMFD.
+- **Textures:** `a29b_phone_v1*` (1024, BC7).
+- **Lua:** `PHONE/PHONE_defs.lua` (`PHONE_INSTALLED` switch, `TEST = false`), `PHONE/page.lua` (only the screen, bar with four symbols), `Systems/PHONE/phone.lua` (touch, page scrolling, removal), `clickabledata.lua`, `command_defs.lua` (new commands at the end), `mainpanel_init.lua`, `device_init.lua`, key `LAlt+LShift+P` (Phone Remove/Install).
+- **Behaviour:** the screen starts dark and nothing is computed until the phone is touched, the side button is clicked or `LAlt+P` is pressed.
+- **Checked outside DCS:** old and new EDM open in ModelViewer2 without errors, the 39 clickable elements have their connector, all the pages and touch zones by simulation, 25 to 40 microseconds per update with the screen on.
+- **To check in DCS:** loading, the screen aligned with the glass, clicks on each line, the reflections of the glass, and the removal key.
+
+### 2026-12-25 — Cockpit phone: stowed in the left recess, comes out with a click (not yet confirmed in DCS)
+
+- **Result of the previous test:** the user confirmed the 3D phone and its position in DCS, and the Mission Editor preview fix. They asked for the phone to stay stowed at the left of the left CMFD and to come out only when clicked.
+- **`Cockpit_A-29B.EDM`** (built again from the file without the phone, 59.97 MB): three meshes, `PHONE BODY` (phone and cradle), `PHONE ROD` and `PHONE BASE`. The arm on the left wall is gone; a thin rod slides through a base on the front of the shelf, inside the recess. Old nodes, connectors, lights and meshes keep their bytes.
+- **New draw argument 498:** 0 stowed, 1 in front of the pilot (same position as before), 21 keys of position and rotation for the phone and for the rod. Argument 497 still removes everything (1).
+- **Connectors:** the touch zones and the side button move with the phone; there are now 6 x 17 zones and 4 for the bar (`PNT_PHONE_1` to `106`). `PNT_PHONE_STOWED` is fixed in the recess. The screen connectors are fixed at the position of use, where the screen lights up.
+- **Lua:** gauge `PHONE_OUT` in `mainpanel_init.lua`, movement of 0.8 s in `Systems/PHONE/phone.lua` (50 updates per second), `PHONE_TOUCH_1` to `106`. The screen lights up only when the phone arrives, and BACK on the home page stows it.
+- **Checked outside DCS:** no clickable control nor landing gear light covered from the normal eye position, stowed or in use; at least 3.5 mm of clearance along the whole movement; EDM opens in ModelViewer2 without errors; all 108 clickable elements have their connector; simulation of the movement, of a reversal half way, of the four apps and of the removal; about 0.04 microseconds per update while stowed.
+- **To check in DCS:** loading, the click on the stowed phone, the smoothness of the movement, the touch zones after the movement and the screen aligned with the glass.
+
+### 2026-12-25 — Cockpit phone: lying on the left shelf (not yet confirmed in DCS)
+
+- **Goal:** the user asked for the phone to lie on the console instead of standing in the recess.
+- **`Cockpit_A-29B.EDM`:** same nodes, argument (498) and connector names as the entry above; only the stowed pose, the way and the rod change. The phone lies flat, screen up, on the shelf at the left of the left CMFD, over its front edge by about 5 cm so that it is easier to see and to click.
+- **Way:** it rises about 3 cm, slides to the pilot between the SALVO box and the CMFD, and then stands up. 41 keys; `MOVE_TIME` is now 1.0 s. The smallest clearance is about 2 mm (sampled surfaces, 41 positions).
+- **Rod:** it turns in a ring on the top of the shelf; the ring is under the phone when it is stowed.
+- **Checked outside DCS:** no clickable control nor landing gear light covered from the normal eye position; old nodes and meshes with the same bytes; ModelViewer2 without errors; simulation of taking out, stowing, reversal and removal.
+- **To check in DCS:** the click on the phone lying down, the way out next to the SALVO box, and the touch zones after the movement.
+
+### 2026-12-25 — Cockpit phone: it went through the CMFD panel; new position and way (not yet confirmed in DCS)
+
+- **Reported by the user (preview image):** the right side of the phone lying on the shelf went into the side of the left CMFD panel. The entry above claimed about 2 mm of clearance; that was wrong. The check used sparse points of the phone and the edge of the panel passed between them. The overlap was about 8 mm, also during most of the slide.
+- **`Cockpit_A-29B.EDM`:** the phone lies about 1 cm further to the left. The side claws and the bottom foot of the holder were removed (only the magnetic plate at the back stays), because the space between the SALVO box and the panel is hardly wider than the phone. The phone now turns a little while it slides. The rod is attached lower on the back, so it no longer touches the leather flap in the use pose. 61 keys; argument 498 and connector names unchanged.
+- **New check:** the triangles of the phone and of the rod, read from the built EDM and moved by its keys, against the triangles of the cockpit: no contact in 119 positions. The same check finds the defect in the previous model. The ball neck inside its ring on the shelf is excluded. The smallest body clearance is about 0.4 mm (sampled, 201 positions), when it leaves the space and when it stands up.
+- **Also checked outside DCS:** no clickable control nor landing gear light covered from the normal eye position, stowed or in use; old nodes with the same bytes; ModelViewer2 without errors; Lua simulation.
+
+### 2026-12-25 — Cockpit phone: touches did nothing after the phone came out (fix not yet confirmed in DCS)
+
+- **Reported by the user in DCS:** the movement is approved ("great"), but no app reacts to the touches.
+- **Probable cause:** the touch zones are connectors that move with argument 498 (26 cm or more), but the clickable elements did not have `updatable = true`. The stock F-5E and F/A-18C set it for buttons on moving parts, such as the stick. Without it the zones stay where they were when the cockpit loaded, on the shelf. No Lua error of the phone in `dcs.log`.
+- **`Cockpit/Scripts/clickabledata.lua`:** `updatable = true` for the side button and the 106 touch zones; `PNT_PHONE_STOWED` is fixed and stays `false`.
+- **If it still fails:** check whether the hint "Phone Screen" appears with the mouse over the screen (position of the zones) and set `PHONE.TEST = true` (shows each command received).
+
+### 2026-12-25 — Cockpit phone: touch zones fixed in the use pose (not yet confirmed in DCS)
+
+- **Reported by the user in DCS:** `updatable = true` (entry above) did not solve it. A touch on "Checklist" put the phone back on the shelf: the click went through the screen to `PNT_PHONE_STOWED`, which is behind it.
+- **`Cockpit_A-29B.EDM`:** the connectors of the 106 touch zones and of the side button are now fixed in the use pose, like every other control of the cockpit, instead of moving with argument 498. Meshes, movement and names unchanged.
+- **`Systems/PHONE/phone.lua`:** `update_zones()` shows, with `hide()` of the clickable reference (already used for the throttle in `engine.lua`), the touch zones only while the phone is in front of the pilot, and the shelf zone only while it lies there.
+- **`command_defs.lua`:** new `PHONE_TAKE`, last in the list, used by the shelf zone. It only takes the phone out, so a click on it can never stow the phone.
+- **`clickabledata.lua`:** `updatable` removed.
+
+### 2026-12-25 — Cockpit phone: touches confirmed, text shape, notepad and map waypoint (last three not yet confirmed in DCS)
+
+- **Confirmed by the user in DCS:** the touch zones fixed in the use pose work.
+- **Reported by the user:** texts over each other and letters looking stretched. Measured on the screenshots: the letters were about 1.7 times wider than the font. `PHONE/page.lua` now uses a width of 0.296 x the height (it was 0.5) and slightly taller letters. A text that does not fit beside its value is cut with "..", using the widths of the font in `Systems/PHONE/content.lua`; none of the checklist or guide texts needs the cut.
+- **Notepad:** 9 lines and a keyboard on the screen. The notes last until the end of the mission; they are not written to disk.
+- **Map waypoint:** the map of the SA page with a cross in the centre. A touch brings that point to the centre; LEFT, RIGHT, UP, DOWN move it by small steps, OUT and IN change the range (1 to 160 NM), ME goes back to the aircraft. The button saves the point (position and terrain elevation) as the first free waypoint, or the one chosen with WP - and WP + (1 to 79; it says REPLACE if it exists). A second touch makes it the active waypoint. It uses the same entry as the WPT page of the UFCP (`CMFD_NAV_SET_*`).
+- **`Systems/CMFD/map.lua`:** the map of the phone can have another centre than the aircraft; publishes the first free waypoint.
+- **Checked outside DCS:** typing, touch to coordinates (error below 2 m), saving through the real `nav.lua`, waypoint shown on the map, active waypoint, numbers 1 to 79, no text that looks like a number.
+
+### 2026-12-26 — Cockpit phone: approved by the user in DCS
+
+- The user tested the version with the natural letter shape, the notepad and the map waypoint and approved it ("yes, it looks great"). Decision: keep.
+
+## Usable rear seat (December 26, 2026)
+
+- **Goal (Pipo):** sit in the rear seat, fly from it, hand over the control, with live displays and clickable controls. Branch `pipo/rear-seat`, on top of `pipo/phone` (both change `Cockpit_A-29B.EDM`).
+- **Seat:** `A-29B.lua` crew member 2 is now playable. `NetCrewControlPriority` defaults to "Ask Always" (it was "Instructor", which had no effect while the seat was locked).
+- **View:** `Views.lua` slot 2 moved from (-1.32, 0.794) to (-1.24, 0.432): the front eye point plus the offset of the rear model (-1.34, +0.138). The old point was 36 cm too high, outside the canopy.
+- **Keys:** `LAlt+1` front seat, `LAlt+2` rear seat, `J` request aircraft control. `1` and `2` alone are already the master modes. The same commands are available for the joystick, unassigned.
+- **3D (`Dev/rear_seat_v1/build.py`):** 200 connectors `REAR_*` (185 controls and 15 display points) and 404 nodes, no new mesh. Each connector hangs on the rear copy of the front node, so it moves with the part. Every original node, mesh and connector is byte-identical.
+- **Displays (`Cockpit/Scripts/REAR/`):** UFCP, backup instrument and clock **repeat** the front ones; the CMFDs have their own pages (next section). All load the same page files under one root element, drawn only for the player in the rear seat (`REAR_DISPLAYS_MODE`).
+  - The front CMFDs number themselves with the shared counter `CMFDNumber`; the rear pages use fixed numbers and do not touch it.
+  - One `page_subset` per display (issue 15). The rear backup instrument therefore draws its mask in metres.
+- **Clicks:** `clickabledata.lua` copies the front elements to the `REAR_PNT_*` connectors. `crew_member_access` (as in the AH-64D and CH-47F) keeps each seat on its own controls, otherwise the rear pilot could click the front panel through the rear one. Canopy and mirrors answer to both seats.
+- **Not in the rear cockpit:** HUD, HUD test and SBS switches, canopy handle, phone.
+- **Two players:** DCS offers Lua the crew events but no data channel; its synchronisation class (`avSyncable`) is C++ only. Nothing here synchronises switches, displays, weapons or waypoints. `Systems/crew.lua` writes `A-29B crew` lines to `dcs.log` (seat, events and, with two players, a state line every 10 s), so the logs of both players can be compared.
+- **If the cockpit stops loading:** set `REAR_DISPLAYS_INSTALLED = false` in `REAR/REAR_defs.lua`. `REAR_CLICKS_INSTALLED` does the same for the clicks.
+- **Checks outside DCS:** front and rear connectors match in every tested pose of all arguments; rear pages give the same elements as the front ones (3,495 for each CMFD), except the backup instrument mask; every clickable has its connector; Lua syntax; seat logic simulated. ModelViewer2: one of the first runs of the final file did not finish loading within 30 s, all later ones did.
+- **Status:** **Approved by Pipo in DCS** on December 26, 2026 (one player), for `v2.0.0`. Pending: control handover with two players. Rollback of the model: `Dev/rear_seat_v1/antes/`.
+
+## Independent rear CMFDs (December 26, 2026)
+
+- **Goal (Pipo):** the front pilot flies with the flight pages while the rear one has the FLIR on one display and the RWR (EW page) on the other.
+- **How it works:** the rear CMFDs are numbers 3 (left) and 4 (right). `Systems/cmfds.lua` keeps their own format, primary and secondary pages, menu, DCLT, ADHSI view and brightness, and publishes them in the params `CMFD3*` and `CMFD4*`. They start with FLIR / ADHSI on the left and EW / EICAS on the right.
+- **IND (OSS 20), as in the aircraft manual quoted in `cmfds.lua`:** works only in the rear cockpit, one per side, on by default. The legend is framed in both cockpits while it is on. Off: the rear CMFD repeats the front one of its side and its buttons work on it. On again: the rear pages come back. SWAP in the rear with IND on turns IND off on both sides.
+- **Buttons:** 64 new device commands `CMFD3OSS1` to `CMFD4ButtonBright`, at the end of the list. `cmfds.lua` translates them to the front ones, the only ones the pages know. (Power switch and movement of the buttons: separate since the section "Rear cockpit: fewer controls and levers of its own".)
+- **DOI and stick:** the DOI can be 3 or 4 (arrow down in both cockpits, as in the manual). The display management switch moves the DOI between the displays of the cockpit where the player sits (`CREW_SEAT`, from `crew.lua`). There is one DOI for the aircraft.
+- **FLIR picture:** reading `avSimplest.dll` showed that each `ccSimplestMFD` builds the param name `CMFD%dFormat` from its render target number and draws the camera when that param is the FLIR page (4). `CockpitBase.dll` accepts up to 32 render targets. So the rear CMFDs are `ccSimplestMFD` with numbers 3 and 4, each with its own picture. The earlier version of this branch pointed at the wrong front picture.
+- **Shared by both cockpits:** the FLIR turret, waypoints, weapons, laser code, and the settings inside a page (HSD and ADHSI range, SMS and NAV sub-pages). `MSMD RST` and the brightness reset act on the four displays.
+- **Frame rate:** nothing is published while the player sits in front, so the FLIR camera is not drawn for the rear displays. Behind, each display on the FLIR page draws its camera once more.
+- **Checks outside DCS (`Dev/rear_seat_v1/ind.lua`, `pages.lua`, `clicks.lua`):** all 28 OSS of each display leave the other cockpit unchanged, except DOI, SWAP, IND and the resets; IND, SWAP, DOI, turret slew from the rear, map and seat change behave as above; the rear pages draw the same elements as the front ones; the phone tests still pass.
+- **Status:** **Approved by Pipo in DCS** on December 26, 2026 (one player), for `v2.0.0`. Frame rate not measured. Two-player synchronisation is still unknown.
+
+## Research: the real rear cockpit (December 26, 2026)
+
+- **Goal (Pipo):** find which controls the real rear cockpit has, to remove from ours what does not exist. Nothing changed yet.
+- **Main source:** public domain USAF photo of the rear cockpit of an Afghan A-29B (YA-1402, March 5, 2015): https://www.acc.af.mil/News/Photos/igphoto/2001020544/ . It shows the panel only, not the consoles. Brazilian aircraft may differ.
+- **Seen in the photo:**
+  - **Three** CMFDs. The third one is at the top centre, where our model has the UFCP. It shows the HUD page: picture of the HUD camera, with the text of the UFCP under it.
+  - No UFCP keypad and no HUD.
+  - Standby instrument below the third CMFD, SALVO button below it on the left, a round instrument on the right (probably the clock).
+  - `MASS` / `ARM` panel below the left CMFD and `FUEL` panel below the right one. Two square lights above each side CMFD.
+  - The IND legend is framed, as in our pages.
+- **Indirect evidence:** USAF accident report of A-29B 13-2015 (March 6, 2017, pages 18 and 19 of the PDF), instructor in the rear seat: https://www.airandspaceforces.com/PDF/AircraftAccidentReports/Documents/2018/03062017_A29_MOODY.pdf . The instructor asks the front pilot to set the PMU back to manual and to squawk emergency, and the front pilot confirms both. This suits a PMU switch and a UFCP that exist only in front, but does not prove it. In our model PMU, ignition and start are on the same panel.
+- **Not found:** any public source on the consoles of the rear cockpit (start, electrical, lights, ice, air conditioning, trims, audio), nor a flight manual.
+
+## Rear cockpit: fewer controls and levers of its own (December 26, 2026)
+
+- **Decision (Pipo):** two CMFDs and no HUD behind, as in our model. Engine start, ignition and battery only in front. The levers of the two cockpits do not move each other, and the aircraft obeys the last one that was moved.
+- **Only in front now:** ENG panel (PMU, ignition, start), inertial separator, ELECTRICAL panel (battery, generator, external power, backup, emergency, interconnect), HUD test and SBS. Behind, the parts were removed from `Cockpit_A-29B.EDM` and a blank plate covers each place.
+- **Levers of their own:** 170 arguments of the rear parts are now the front ones + 1000 (header of the EDM: 1995 arguments). The list is in `REAR/REAR_switches.lua`. Each rear lever sends its own command (`REAR_SWITCH_1` to `200`, at the end of `command_defs.lua`).
+- **Last command:** `install_rear_switches(dev)`, at the end of each device script, hands the rear command to the device as the front one and notes in the param `SW_REAR_<argument>` which lever moved last. Systems that read a lever call `switch_value(argument)`. At mission start the rear levers copy the front ones.
+- **New system that reads a lever with a twin behind:** use `switch_value`, not `get_cockpit_draw_argument_value`.
+- **Still moving together:** stick, pedals, throttle, flaps, landing gear and the COM 1 and COM 2 volume knobs. The log of the test showed the front volume knobs at 0 and the rear ones at 0.7: `avSimplestRadio` sets one knob at the start. Both were linked again (762 and 763) after the test, only checked outside DCS.
+- **Keys:** MDP 1/2, avionics master, SMS, V/UHF, HUD brightness and jettison move the lever of the cockpit where the player sits. Keys bound straight to a panel button (UFCP, CMFD, clock) still move the front one.
+- **CMFD:** each rear display has its own power switch.
+- **Checks outside DCS (`Dev/rear_switch_v1`):** every lever of 17 devices tried from both cockpits, cold and hot start; clicks against the connectors of the EDM; movement of each rear part; earlier tests of the CMFDs, pages and phone; ModelViewer2 opens the model.
+- **Status:** **Approved by Pipo in DCS** on December 26, 2026 (one player), for `v2.0.0`. If a rear lever starts in the wrong position, the log line `A-29B crew: now in seat` lists the levers that differ. Two-player synchronisation is still unknown.

@@ -11,7 +11,7 @@ ViewSettings = {
 		Allow360rotation	   = false,
 	},	
 	[2] = {-- player slot 2
-		CockpitLocalPoint      = {-1.3200,0.794,0.000000},--Cockpit  = front,height 4.705000,1.336000,0.000000
+		CockpitLocalPoint      = {-1.2400,0.432,0.000000},-- front one moved by the offset of the rear cockpit model (-1.34, +0.138)
 		CameraViewAngleLimits  = {20.000000,160.000000},
 		CameraAngleRestriction = {false,90.000000,0.400000},
 		CameraAngleLimits      = {190.000000,-75.000000,115.000000},--Kopf drehen = links rechts,runter,hoch
