@@ -291,18 +291,17 @@ elements["PNT_436"] = default_button("AP Approach",												devices.AUTOPILOT
 elements["PNT_437"] = default_button("AP GS",													devices.AUTOPILOT, device_commands.AP_GS,  	 			437)
 elements["PNT_438"] = default_button("AP",													devices.AUTOPILOT, device_commands.AP_ON,  		 		438)
 
--- PHONE: side button, lines of the screen and the bar below them. They move with the phone (argument 498)
+-- PHONE: side button, lines of the screen and the bar below them. Their connectors are fixed in the use pose;
+-- phone.lua hides them while the phone is on the shelf
 dofile(LockOn_Options.script_path.."PHONE/PHONE_defs.lua")
 if PHONE_INSTALLED then
     local function phone_button(hint, command)
         local button = default_button(hint, devices.PHONE, command, nil)
         button.use_OBB = true
-        button.updatable = true         -- the connector moves: without this the zones stay on the shelf
         return button
     end
     elements["PNT_PHONE_POWER"] = phone_button("Phone Take/Stow", device_commands.PHONE_TOGGLE)
-    elements["PNT_PHONE_STOWED"] = phone_button("Phone Take/Stow", device_commands.PHONE_TOGGLE)     -- fixed, on the shelf
-    elements["PNT_PHONE_STOWED"].updatable = false
+    elements["PNT_PHONE_STOWED"] = phone_button("Phone Take", device_commands.PHONE_TAKE)     -- fixed, on the shelf
     local names = {[103] = "Phone Back", [104] = "Phone Home", [105] = "Phone Up", [106] = "Phone Down"}
     for i = 1, PHONE.TOUCH do
         elements["PNT_PHONE_" .. i] = phone_button(names[i] or "Phone Screen", device_commands["PHONE_TOUCH_" .. i])

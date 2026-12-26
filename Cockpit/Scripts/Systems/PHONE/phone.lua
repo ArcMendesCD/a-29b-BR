@@ -281,18 +281,28 @@ local function touch(zone)
     end
 end
 
+-- The touch zones do not move with the phone: they are in the use pose and exist only while it is there.
+-- The zone on the shelf exists only while the phone lies on it, or a touch would go through the screen to it.
+local zones_state
+local function update_zones()
+    local state = stowed and "none" or out == 1 and "use" or out == 0 and "shelf" or "none"
+    if state == zones_state then return end
+    zones_state = state
+    local function hide(name, value)
+        local zone = get_clickable_element_reference(name)
+        if zone then zone:hide(value) end
+    end
+    hide("PNT_PHONE_STOWED", state ~= "shelf")
+    hide("PNT_PHONE_POWER", state ~= "use")
+    for i = 1, PHONE.TOUCH do hide("PNT_PHONE_" .. i, state ~= "use") end
+end
+
 local function set_stowed(value)
     stowed = value
     if stowed then on, out = false, 0 end
     put("PHONE_OUT", out)
     put("PHONE_STOWED", stowed and 1 or 0)
-    local function hide(name)
-        local zone = get_clickable_element_reference(name)
-        if zone then zone:hide(stowed) end
-    end
-    hide("PNT_PHONE_POWER")
-    hide("PNT_PHONE_STOWED")
-    for i = 1, PHONE.TOUCH do hide("PNT_PHONE_" .. i) end
+    update_zones()
 end
 
 local TOUCH_FIRST = device_commands.PHONE_TOUCH_1
@@ -307,6 +317,8 @@ function SetCommand(command, value)
         if out == (on and 1 or 0) then touch(command - TOUCH_FIRST + 1) end        -- not while it moves
     elseif command == device_commands.PHONE_TOGGLE then
         on = not on
+    elseif command == device_commands.PHONE_TAKE then
+        on = true
     elseif not on then
         return
     elseif command == device_commands.PHONE_UP then
@@ -331,6 +343,7 @@ function update()
         put("PHONE_OUT", out * out * (3 - 2 * out))      -- slow at both ends
         elapsed = UPDATE_TIME
     end
+    update_zones()
     if not on or out < 1 then return end
     elapsed = elapsed + MOVE_STEP
     if elapsed < UPDATE_TIME then return end
@@ -350,7 +363,7 @@ put("PHONE_RANGE", RANGES[range_index])
 for _, name in ipairs({"CLOCK", "TITLE", "SA_RANGE", "SA_HEADING", "SA_DATA"}) do put_text("PHONE_" .. name, " ") end
 show_lines({})
 put("PHONE_APP", app)
-for _, name in ipairs({"TOGGLE", "UP", "DOWN", "SELECT", "BACK", "STOW"}) do dev:listen_command(device_commands["PHONE_" .. name]) end
+for _, name in ipairs({"TOGGLE", "UP", "DOWN", "SELECT", "BACK", "STOW", "TAKE"}) do dev:listen_command(device_commands["PHONE_" .. name]) end
 for i = 1, PHONE.TOUCH do dev:listen_command(device_commands["PHONE_TOUCH_" .. i]) end
 
 need_to_be_closed = false

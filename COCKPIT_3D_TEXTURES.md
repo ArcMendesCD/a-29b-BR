@@ -1213,3 +1213,11 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 - **Probable cause:** the touch zones are connectors that move with argument 498 (26 cm or more), but the clickable elements did not have `updatable = true`. The stock F-5E and F/A-18C set it for buttons on moving parts, such as the stick. Without it the zones stay where they were when the cockpit loaded, on the shelf. No Lua error of the phone in `dcs.log`.
 - **`Cockpit/Scripts/clickabledata.lua`:** `updatable = true` for the side button and the 106 touch zones; `PNT_PHONE_STOWED` is fixed and stays `false`.
 - **If it still fails:** check whether the hint "Phone Screen" appears with the mouse over the screen (position of the zones) and set `PHONE.TEST = true` (shows each command received).
+
+### 2026-12-25 — Cockpit phone: touch zones fixed in the use pose (not yet confirmed in DCS)
+
+- **Reported by the user in DCS:** `updatable = true` (entry above) did not solve it. A touch on "Checklist" put the phone back on the shelf: the click went through the screen to `PNT_PHONE_STOWED`, which is behind it.
+- **`Cockpit_A-29B.EDM`:** the connectors of the 106 touch zones and of the side button are now fixed in the use pose, like every other control of the cockpit, instead of moving with argument 498. Meshes, movement and names unchanged.
+- **`Systems/PHONE/phone.lua`:** `update_zones()` shows, with `hide()` of the clickable reference (already used for the throttle in `engine.lua`), the touch zones only while the phone is in front of the pilot, and the shelf zone only while it lies there.
+- **`command_defs.lua`:** new `PHONE_TAKE`, last in the list, used by the shelf zone. It only takes the phone out, so a click on it can never stow the phone.
+- **`clickabledata.lua`:** `updatable` removed.
