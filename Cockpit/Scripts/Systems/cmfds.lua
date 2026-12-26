@@ -248,6 +248,8 @@ function post_initialize()
     end
     dev:performClickableAction(device_commands.CMFD1ButtonOn,1)
     dev:performClickableAction(device_commands.CMFD2ButtonOn,1)
+    dev:performClickableAction(device_commands.CMFD3ButtonOn,1)
+    dev:performClickableAction(device_commands.CMFD4ButtonOn,1)
 
     post_initialize_menu1()
     post_initialize_menu2()
@@ -323,7 +325,7 @@ local rear_out = {}
 for i = 3, 4 do
     local front, left, right = CMFD[i - 2], FORMAT_DEFAULTS[i][1], FORMAT_DEFAULTS[i][2]
     CMFD[i] = {
-        Number = i, On = front["On"], SwOn = front["SwOn"],         -- one power switch for the two displays of a side
+        Number = i, On = front["On"], SwOn = own_value(1),
         DCLT = own_value(0), Primary = own_value(0), View = own_value(ADHSI_VIEW_IDS.SPLIT),
         Format = own_value(left), Sel = own_value(left), SelLeft = own_value(left), SelRight = own_value(right),
         SelLeftName = own_value(SUB_PAGE_NAME[left]), SelRightName = own_value(SUB_PAGE_NAME[right]),
@@ -348,6 +350,7 @@ function publish_rear()
         if shown then
             local state = display_state(i)
             for field in pairs(PUBLISHED) do rear_out[i][field]:set(state[field]:get()) end
+            rear_out[i].SwOn:set(CMFD[i]["SwOn"]:get())     -- its own switch, also when it repeats the front display
             rear_out[i].BRIGHT:set(2^(-10+cmfd_bright[i]*10))
         else
             rear_out[i].Format:set(SUB_PAGE_ID.BLANK)

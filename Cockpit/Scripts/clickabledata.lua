@@ -311,21 +311,36 @@ end
 -- REAR COCKPIT: same controls on the connectors REAR_PNT_*. Each seat only clicks on its own ones,
 -- otherwise the rear pilot would click on the front panel through the rear one.
 dofile(LockOn_Options.script_path.."REAR/REAR_defs.lua")
+dofile(LockOn_Options.script_path.."REAR/REAR_switches.lua")
 if REAR_CLICKS_INSTALLED then
     local both_seats = {PNT_129 = true, PNT_MIRROR_LEFT = true, PNT_MIRROR_RIGHT = true}    -- canopy and mirrors
-    local front_only = {PNT_481 = true, PNT_482 = true}     -- HUD switches, not on the rear panel
-    -- Buttons of the rear CMFDs, except the power switch: its lever is the same one in both cockpits
-    local cmfd_command = {}
+    -- Not on the rear panels: HUD test and SBS, engine start panel with the inertial separator, electrical panel
+    local front_only = {}
+    for _, number in ipairs({481, 482, 921, 922, 923, 924, 961, 962, 963, 964, 965, 966}) do front_only["PNT_"..number] = true end
+
+    -- Front command -> rear one, and arguments with a lever of their own at the rear
+    local rear_command, own_lever = {}, {}
+    for _, switch in ipairs(REAR_SWITCHES) do
+        own_lever[switch[1]] = true
+        if not REAR_SAME_COMMAND[switch[2]] then rear_command[device_commands[switch[2]]] = rear_switch_command(switch[2]) end
+    end
     for display = 1, 2 do
-        for i = 1, 28 do cmfd_command[device_commands["CMFD"..display.."OSS"..i]] = device_commands["CMFD"..(display + 2).."OSS"..i] end
-        for _, button in ipairs({"Gain", "Symb", "Bright"}) do
-            cmfd_command[device_commands["CMFD"..display.."Button"..button]] = device_commands["CMFD"..(display + 2).."Button"..button]
+        for i = 1, 28 do rear_command[device_commands["CMFD"..display.."OSS"..i]] = device_commands["CMFD"..(display + 2).."OSS"..i] end
+        for _, button in ipairs({"On", "Gain", "Symb", "Bright"}) do
+            rear_command[device_commands["CMFD"..display.."Button"..button]] = device_commands["CMFD"..(display + 2).."Button"..button]
         end
+        for i = 1, 32 do own_lever[450 + 50 * display + i] = true end
     end
     local function rear_commands(commands)
         if not commands then return nil end
         local list = {}
-        for i, command in pairs(commands) do list[i] = cmfd_command[command] or command end
+        for i, command in pairs(commands) do list[i] = rear_command[command] or command end
+        return list
+    end
+    local function rear_arguments(arguments)
+        if not arguments then return nil end
+        local list = {}
+        for i, argument in pairs(arguments) do list[i] = own_lever[argument] and argument + REAR_ARG or argument end
         return list
     end
     local front = {}
@@ -340,6 +355,7 @@ if REAR_CLICKS_INSTALLED then
                 copy.crew_member_access = {CREW_REAR}
                 copy.action = rear_commands(copy.action)
                 copy.stop_action = rear_commands(copy.stop_action)
+                copy.arg = rear_arguments(copy.arg)
                 elements["REAR_"..name] = copy
             end
         end

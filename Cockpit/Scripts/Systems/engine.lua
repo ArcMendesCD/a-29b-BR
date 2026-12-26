@@ -1,5 +1,6 @@
 
 dofile(LockOn_Options.script_path.."command_defs.lua")
+dofile(LockOn_Options.script_path.."REAR/REAR_switches.lua")
 dofile(LockOn_Options.script_path.."functions.lua")
 dofile(LockOn_Options.script_path.."Systems/alarm_api.lua")
 dofile(LockOn_Options.script_path.."Systems/engine_api.lua")
@@ -164,8 +165,8 @@ end
 function engine_try_start()
     local bat_sw=get_cockpit_draw_argument_value(961) == 0
     local ign_sw=get_cockpit_draw_argument_value(922) >= 0
-    local fuelbld_sw=get_cockpit_draw_argument_value(871) <= 0
-    local fuelmainpump_sw=get_cockpit_draw_argument_value(801) > 0.5
+    local fuelbld_sw=switch_value(871) <= 0
+    local fuelmainpump_sw=switch_value(801) > 0.5
     local pmu_sw=get_cockpit_draw_argument_value(921) == 1
     
     if bat_sw and ign_sw and fuelbld_sw and fuelmainpump_sw and pmu_sw then
@@ -188,6 +189,8 @@ end
 
 
 startup_print("engine: load end")
+install_rear_switches(dev)
+
 need_to_be_closed = false -- close lua state after initialization
 
 -- iCommandEnginesStart 309

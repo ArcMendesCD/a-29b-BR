@@ -150,7 +150,7 @@ function alarm_voice_update(dt, sensor_data, gear_warning)
         elseif (m.once or (m.active and m.wait <= 0)) and (not playing or m.order < playing.order) then
             if playing then playing.snd:stop() end
             m.snd:stop()
-            m.snd:update(nil, ALARM_MIN_VOLUME + (1 - ALARM_MIN_VOLUME) * get_cockpit_draw_argument_value(770), nil)
+            m.snd:update(nil, ALARM_MIN_VOLUME + (1 - ALARM_MIN_VOLUME) * switch_value(770), nil)
             m.snd:play_once()
             m.once = false
             m.wait = m.period or 0

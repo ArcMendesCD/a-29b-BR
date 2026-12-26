@@ -10,6 +10,7 @@
 -- Set mode          : CTRL advances the flashing digit, SEL goes to the next one.
 --                     After the last digit the clock restarts at the new HH:MM:00.
 dofile(LockOn_Options.script_path.."command_defs.lua")
+dofile(LockOn_Options.script_path.."REAR/REAR_switches.lua")
 dofile(LockOn_Options.script_path.."functions.lua")
 dofile(LockOn_Options.script_path.."Systems/electric_system_api.lua")
 
@@ -213,4 +214,6 @@ function update()
 end
 
 startup_print("clock: load end")
+install_rear_switches(dev)
+
 need_to_be_closed = false -- close lua state after initialization

@@ -614,6 +614,8 @@ for display = 3, 4 do
     for i = 1, 28 do device_commands["CMFD" .. display .. "OSS" .. i] = __counter() end
     for _, button in ipairs({"On", "Gain", "Symb", "Bright"}) do device_commands["CMFD" .. display .. "Button" .. button] = __counter() end
 end
+-- Levers of the rear cockpit: lines of REAR_SWITCHES in REAR/REAR_switches.lua, with room for new ones
+for i = 1, 200 do device_commands["REAR_SWITCH_" .. i] = __counter() end
 
 
 local start_command   = 3000

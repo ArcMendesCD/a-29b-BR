@@ -1,4 +1,5 @@
 dofile(LockOn_Options.script_path.."command_defs.lua")
+dofile(LockOn_Options.script_path.."REAR/REAR_switches.lua")
 dofile(LockOn_Options.script_path.."functions.lua")
 dofile(LockOn_Options.script_path.."HUD/HUD_ID_defs.lua")
 dofile(LockOn_Options.script_path.."Systems/electric_system_api.lua")
@@ -512,8 +513,8 @@ function update()
 
     local master_mode = get_avionics_master_mode()
     local hud_on = get_elec_avionics_ok() and 1 or 0
-    local hud_bright = 1-get_cockpit_draw_argument_value(483)
-    if get_cockpit_draw_argument_value(476) == -1 then hud_bright = hud_bright * 0.5 end
+    local hud_bright = 1-switch_value(483)
+    if switch_value(476) == -1 then hud_bright = hud_bright * 0.5 end
 
     if (get_avionics_master_mode_ag() or get_avionics_master_mode_aa()) and WPN_READY:get() == 1 then HUD_RDY:set(1) 
     elseif (get_avionics_master_mode_ag() or get_avionics_master_mode_aa()) and WPN_SIM_READY:get() == 1 then HUD_RDY:set(2)
@@ -792,18 +793,20 @@ function SetCommand(command,value)
             max_accel = 0
         end        
     elseif command == iCommandHUDBrightnessUp then
-        value = get_cockpit_draw_argument_value(483) - 0.05
+        value = own_switch_value(483) - 0.05
         if value > 1 then value = 1 end
-        dev:performClickableAction(device_commands.UFCP_HUD_BRIGHT, value, true)
+        move_own_switch(dev, device_commands.UFCP_HUD_BRIGHT, value)
     elseif command == iCommandHUDBrightnessDown then
-        value = get_cockpit_draw_argument_value(483) + 0.05
+        value = own_switch_value(483) + 0.05
         if value < 0 then value = 0 end
-        dev:performClickableAction(device_commands.UFCP_HUD_BRIGHT, value, true)
+        move_own_switch(dev, device_commands.UFCP_HUD_BRIGHT, value)
     end
 end
 
 
 startup_print("environ: load end")
+install_rear_switches(dev)
+
 need_to_be_closed = false -- close lua state after initialization
 
 

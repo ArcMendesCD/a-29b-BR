@@ -1,4 +1,5 @@
 dofile(LockOn_Options.script_path.."command_defs.lua")
+dofile(LockOn_Options.script_path.."REAR/REAR_switches.lua")
 dofile(LockOn_Options.script_path.."functions.lua")
 dofile(LockOn_Options.script_path.."devices.lua")
 dofile(LockOn_Options.script_path.."Systems/avionics_api.lua")
@@ -74,7 +75,7 @@ function is_com_frequency(frequency)
 end
 
 local function ufcp_on()
-    return get_elec_avionics_ok() and get_cockpit_draw_argument_value(480) > 0
+    return get_elec_avionics_ok() and switch_value(480) > 0
 end
 
 -- Clears the data being inserted.
@@ -343,7 +344,7 @@ end
 function update()
     load_dtc()
     
-    local ufcp_bright = get_cockpit_draw_argument_value(480)
+    local ufcp_bright = switch_value(480)
     update_egir()
 
     local radio1 = GetDevice(devices["VUHF1_RADIO"])
@@ -679,6 +680,8 @@ end
 
 
 startup_print("ufcs: load end")
+install_rear_switches(dev)
+
 need_to_be_closed = false -- close lua state after initialization
 
 

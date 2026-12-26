@@ -1,4 +1,5 @@
 dofile(LockOn_Options.script_path.."command_defs.lua")
+dofile(LockOn_Options.script_path.."REAR/REAR_switches.lua")
 dofile(LockOn_Options.script_path.."functions.lua")
 dofile(LockOn_Options.script_path.."Systems/avionics_api.lua")
 dofile(LockOn_Options.script_path.."Systems/alarm_api.lua")
@@ -95,7 +96,7 @@ function update()
     AVIONICS_TRIM_WINGLEFTRIGHT:set(avionics_trim_wingleftright)
     AVIONICS_TRIM_RUDDERLEFTRIGHT:set(avionics_trim_rudderleftright)
 
-    local value = get_cockpit_draw_argument_value(901)
+    local value = switch_value(901)
     if value == 1 then 
         dispatch_action(nil,iCommandPlaneTrimRight)
         dev:performClickableAction(iCommandPlaneTrimRight)
@@ -104,7 +105,7 @@ function update()
         dev:performClickableAction(iCommandPlaneTrimLeft)
     end
 
-    value = get_cockpit_draw_argument_value(902)
+    value = switch_value(902)
     if value == 1 then 
         dispatch_action(nil,iCommandPlaneTrimDown)
         dev:performClickableAction(iCommandPlaneTrimDown)
@@ -212,6 +213,8 @@ function SetCommand(command,value)
 end
 
 startup_print("avionics: load end")
+install_rear_switches(dev)
+
 need_to_be_closed = false -- close lua state after initialization
 
 

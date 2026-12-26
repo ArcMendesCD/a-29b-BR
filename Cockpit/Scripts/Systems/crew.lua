@@ -2,6 +2,7 @@
 -- The DCS log lines "A-29B crew" of both players show which systems follow each other in multiplayer.
 dofile(LockOn_Options.script_path.."devices.lua")
 dofile(LockOn_Options.script_path.."REAR/REAR_defs.lua")
+dofile(LockOn_Options.script_path.."REAR/REAR_switches.lua")
 
 local dev = GetSelf()
 local STEP = 0.2
@@ -40,7 +41,12 @@ local function check_seat()
     seat = now
     rear_displays:set((REAR_DISPLAYS_MODE == "always" or seat == CREW_REAR) and 1 or 0)
     crew_seat:set(seat)
-    say("now in seat "..tostring(seat))
+    local apart = {}
+    for _, switch in ipairs(REAR_SWITCHES) do
+        local front, rear = get_cockpit_draw_argument_value(switch[1]), get_cockpit_draw_argument_value(switch[1] + REAR_ARG)
+        if front and rear and math.abs(front - rear) > 0.01 then apart[#apart + 1] = string.format("%d=%.2f/%.2f", switch[1], front, rear) end
+    end
+    say("now in seat "..tostring(seat).." - switches front/rear apart: "..(#apart > 0 and table.concat(apart, " ") or "none"))
 end
 
 function post_initialize()

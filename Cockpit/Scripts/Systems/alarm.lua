@@ -1,4 +1,5 @@
 dofile(LockOn_Options.script_path.."command_defs.lua")
+dofile(LockOn_Options.script_path.."REAR/REAR_switches.lua")
 dofile(LockOn_Options.script_path.."functions.lua")
 -- dofile(LockOn_Options.script_path.."utils.lua")
 
@@ -246,5 +247,7 @@ function update_alerts()
   end
 
 end
+
+install_rear_switches(dev, {"UFCP_WARNRST"})     -- button of the UFCP
 
 need_to_be_closed = false -- close lua state after initialization

@@ -1,4 +1,5 @@
 dofile(LockOn_Options.script_path.."command_defs.lua")
+dofile(LockOn_Options.script_path.."REAR/REAR_switches.lua")
 dofile(LockOn_Options.script_path.."functions.lua")
 dofile(LockOn_Options.script_path.."Systems/electric_system_api.lua")
 dofile(LockOn_Options.script_path.."Systems/alarm_api.lua")
@@ -86,7 +87,7 @@ function update()
         pnlbacklight:set(pnlbacklightvalue)
         cslbacklight:set(cslbacklightvalue)
         chartlight:set(chartlightvalue)
-        if get_cockpit_draw_argument_value(946) == 1 then
+        if switch_value(946) == 1 then
             stormlight:set(0)
         else 
             stormlight:set(stormlightvalue)
@@ -102,5 +103,7 @@ end
 
 
 startup_print("intlights: load end")
+install_rear_switches(dev)
+
 need_to_be_closed = false -- close lua state after initialization
 

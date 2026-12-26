@@ -334,7 +334,7 @@ function update_eicas()
     local cabin_press = sensor_data.getBarometricAltitude()*3.28084
     
     -- Pressurised only with the canopy closed, the engine running (bleed air) and the air conditioner on
-    local pressurised = get_aircraft_draw_argument_value(38) == 0 and get_engine_on() and get_cockpit_draw_argument_value(832) > 0.5
+    local pressurised = get_aircraft_draw_argument_value(38) == 0 and get_engine_on() and switch_value(832) > 0.5
     if cabin_press > 7000 and pressurised then cabin_press = 7000 end
 
     if cabin_press < -7000 then cabin_press = -7000 end

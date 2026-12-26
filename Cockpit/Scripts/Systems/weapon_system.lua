@@ -1,6 +1,7 @@
 dofile(LockOn_Options.common_script_path.."devices_defs.lua")
 dofile(LockOn_Options.script_path.."devices.lua")
 dofile(LockOn_Options.script_path.."command_defs.lua")
+dofile(LockOn_Options.script_path.."REAR/REAR_switches.lua")
 dofile(LockOn_Options.script_path.."functions.lua")
 dofile(LockOn_Options.script_path.."utils.lua")
 dofile(LockOn_Options.script_path.."Systems/weapon_system_api.lua")
@@ -298,7 +299,7 @@ local sidewinder_status = WPN_SIDEWINDER_STATUS_IDS.STOPPED
 -- MISSILE knob of the audio panel. Full volume until the knob has been seen above zero once.
 local msl_knob_seen = false
 function missile_volume()
-    local knob = get_cockpit_draw_argument_value(768)
+    local knob = switch_value(768)
     if knob > 0.01 then msl_knob_seen = true end
     return msl_knob_seen and knob or 1
 end
@@ -1164,7 +1165,7 @@ function SetCommand(command,value)
     elseif command == device_commands.LateArm then
         WPN_LATEARM:set(value)
     elseif command == Keys.JettisonWeapons then
-        dev:performClickableAction(device_commands.Salvo, value, true)
+        move_own_switch(dev, device_commands.Salvo, value)
     elseif command == device_commands.Salvo then
         if value == 1 and not get_avionics_onground() then
             wpn_ej_timeout = 0.5;
@@ -1384,6 +1385,8 @@ function on_launch(var)
 end
 
 startup_print("weapon: load end")
+install_rear_switches(dev)
+
 need_to_be_closed = false -- close lua state after initialization
 
 
