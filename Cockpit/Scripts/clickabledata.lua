@@ -297,10 +297,12 @@ if PHONE_INSTALLED then
     local function phone_button(hint, command)
         local button = default_button(hint, devices.PHONE, command, nil)
         button.use_OBB = true
+        button.updatable = true         -- the connector moves: without this the zones stay on the shelf
         return button
     end
     elements["PNT_PHONE_POWER"] = phone_button("Phone Take/Stow", device_commands.PHONE_TOGGLE)
     elements["PNT_PHONE_STOWED"] = phone_button("Phone Take/Stow", device_commands.PHONE_TOGGLE)     -- fixed, on the shelf
+    elements["PNT_PHONE_STOWED"].updatable = false
     local names = {[103] = "Phone Back", [104] = "Phone Home", [105] = "Phone Up", [106] = "Phone Down"}
     for i = 1, PHONE.TOUCH do
         elements["PNT_PHONE_" .. i] = phone_button(names[i] or "Phone Screen", device_commands["PHONE_TOUCH_" .. i])

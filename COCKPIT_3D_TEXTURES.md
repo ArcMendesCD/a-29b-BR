@@ -1206,3 +1206,10 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 - **`Cockpit_A-29B.EDM`:** the phone lies about 1 cm further to the left. The side claws and the bottom foot of the holder were removed (only the magnetic plate at the back stays), because the space between the SALVO box and the panel is hardly wider than the phone. The phone now turns a little while it slides. The rod is attached lower on the back, so it no longer touches the leather flap in the use pose. 61 keys; argument 498 and connector names unchanged.
 - **New check:** the triangles of the phone and of the rod, read from the built EDM and moved by its keys, against the triangles of the cockpit: no contact in 119 positions. The same check finds the defect in the previous model. The ball neck inside its ring on the shelf is excluded. The smallest body clearance is about 0.4 mm (sampled, 201 positions), when it leaves the space and when it stands up.
 - **Also checked outside DCS:** no clickable control nor landing gear light covered from the normal eye position, stowed or in use; old nodes with the same bytes; ModelViewer2 without errors; Lua simulation.
+
+### 2026-12-25 — Cockpit phone: touches did nothing after the phone came out (fix not yet confirmed in DCS)
+
+- **Reported by the user in DCS:** the movement is approved ("great"), but no app reacts to the touches.
+- **Probable cause:** the touch zones are connectors that move with argument 498 (26 cm or more), but the clickable elements did not have `updatable = true`. The stock F-5E and F/A-18C set it for buttons on moving parts, such as the stick. Without it the zones stay where they were when the cockpit loaded, on the shelf. No Lua error of the phone in `dcs.log`.
+- **`Cockpit/Scripts/clickabledata.lua`:** `updatable = true` for the side button and the 106 touch zones; `PNT_PHONE_STOWED` is fixed and stays `false`.
+- **If it still fails:** check whether the hint "Phone Screen" appears with the mouse over the screen (position of the zones) and set `PHONE.TEST = true` (shows each command received).
