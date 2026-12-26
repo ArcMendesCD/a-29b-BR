@@ -7,8 +7,10 @@ PHONE_INSTALLED = true
 
 PHONE = {
     TEST = false,           -- true for tests in DCS: starts switched on and shows a message for each button
-    ROWS = 17,              -- lines of text; each one is a pair of touch zones (left, right)
-    TOUCH = 38,             -- touch zones: 2 x 17 lines, then BACK, HOME, UP and DOWN
+    ROWS = 17,              -- lines of text
+    COLUMNS = 6,            -- touch zones in each line
+    TOUCH = 106,            -- touch zones: 6 x 17 lines, then BACK, HOME, UP and DOWN
+    MOVE_TIME = 0.8,        -- s to come out of the recess or to go back
     PAGE_STEP = 8,          -- lines moved by UP and DOWN of the screen
     MAP_LINES = 160,        -- shared by all the circles of the map
     MAP_WAYPOINTS = 24,

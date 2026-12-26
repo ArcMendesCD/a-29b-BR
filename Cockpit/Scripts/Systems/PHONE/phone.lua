@@ -1,5 +1,5 @@
 -- Phone on a cockpit mount, by Pipo. It has its own battery and works without electrical power.
--- Nothing is computed while its screen is off. The map of the SA page is drawn by Systems/CMFD/map.lua.
+-- It stays in the recess at the left of the CMFD and comes out with a click. Nothing is computed while it is there. The map of the SA page is drawn by Systems/CMFD/map.lua.
 dofile(LockOn_Options.script_path.."command_defs.lua")
 dofile(LockOn_Options.script_path.."PHONE/PHONE_defs.lua")
 dofile(LockOn_Options.script_path.."Systems/PHONE/content.lua")
@@ -7,8 +7,9 @@ dofile(LockOn_Options.script_path.."Systems/PHONE/content.lua")
 local Terrain = require('terrain')
 
 local dev = GetSelf()
-local UPDATE_TIME = 0.1
-make_default_activity(UPDATE_TIME)
+local MOVE_STEP = 0.02           -- s between updates, for a smooth movement
+local UPDATE_TIME = 0.1          -- s between updates of the screen
+make_default_activity(MOVE_STEP)
 local sensor_data = get_base_data()
 
 local NM = 0.000539957
@@ -35,7 +36,9 @@ local function put_text(name, text)
     put(name, text)
 end
 
-local on = PHONE.TEST
+local on = PHONE.TEST       -- taken out by the pilot
+local out = 0               -- 0 in the recess, 1 in front of the pilot; the screen lights up only at 1
+local elapsed = 0
 local stowed = false         -- phone and mount taken out of the cockpit
 local app = PHONE_APP.HOME
 local home_sel = 1
@@ -248,9 +251,9 @@ local function back()
     end
 end
 
--- zone: pairs (left, right) for each line, then BACK, HOME, UP and DOWN. Any touch wakes a dark screen
+-- zone: six for each line, then BACK, HOME, UP and DOWN. Any touch takes the phone out of the recess
 local function touch(zone)
-    local bar = zone - 2 * PHONE.ROWS
+    local bar = zone - PHONE.COLUMNS * PHONE.ROWS
     if not on then
         on = true
     elseif bar == 1 then
@@ -260,7 +263,8 @@ local function touch(zone)
     elseif bar == 3 or bar == 4 then
         move((bar == 3 and -1 or 1) * (app == PHONE_APP.HOME and 1 or PHONE.PAGE_STEP))
     else
-        local row, column = math.floor((zone + 1) / 2), 2 - zone % 2
+        local row = math.floor((zone - 1) / PHONE.COLUMNS) + 1
+        local column = (zone - 1) % PHONE.COLUMNS < PHONE.COLUMNS / 2 and 1 or 2        -- half of the screen
         if app == PHONE_APP.HOME then       -- icons: lines 2 to 6 and 8 to 12
             local line = row >= 2 and row <= 6 and 0 or row >= 8 and row <= 12 and 1
             if line then
@@ -279,13 +283,15 @@ end
 
 local function set_stowed(value)
     stowed = value
-    if stowed then on = false end
+    if stowed then on, out = false, 0 end
+    put("PHONE_OUT", out)
     put("PHONE_STOWED", stowed and 1 or 0)
     local function hide(name)
         local zone = get_clickable_element_reference(name)
         if zone then zone:hide(stowed) end
     end
     hide("PNT_PHONE_POWER")
+    hide("PNT_PHONE_STOWED")
     for i = 1, PHONE.TOUCH do hide("PNT_PHONE_" .. i) end
 end
 
@@ -298,7 +304,7 @@ function SetCommand(command, value)
     elseif stowed then
         return
     elseif command >= TOUCH_FIRST and command < TOUCH_FIRST + PHONE.TOUCH then
-        touch(command - TOUCH_FIRST + 1)
+        if out == (on and 1 or 0) then touch(command - TOUCH_FIRST + 1) end        -- not while it moves
     elseif command == device_commands.PHONE_TOGGLE then
         on = not on
     elseif not on then
@@ -312,13 +318,24 @@ function SetCommand(command, value)
     elseif command == device_commands.PHONE_BACK then
         back()
     end
-    if on then show() end           -- before it appears, so no old page is seen
-    put("PHONE_ON", on and 1 or 0)
+    local lit = on and out == 1
+    if lit then show() end
+    put("PHONE_ON", lit and 1 or 0)
 end
 
 function update()
-    if not on then return end
-    show()
+    local target = on and 1 or 0
+    if out ~= target then
+        local step = MOVE_STEP / PHONE.MOVE_TIME
+        out = clamp(out + (on and step or -step), 0, 1)
+        put("PHONE_OUT", out * out * (3 - 2 * out))      -- slow at both ends
+        elapsed = UPDATE_TIME
+    end
+    if not on or out < 1 then return end
+    elapsed = elapsed + MOVE_STEP
+    if elapsed < UPDATE_TIME then return end
+    elapsed = 0
+    show()                  -- before it appears, so no old page is seen
     put("PHONE_ON", 1)
 end
 
@@ -328,6 +345,7 @@ end
 
 put("PHONE_ON", 0)
 put("PHONE_STOWED", 0)
+put("PHONE_OUT", 0)
 put("PHONE_RANGE", RANGES[range_index])
 for _, name in ipairs({"CLOCK", "TITLE", "SA_RANGE", "SA_HEADING", "SA_DATA"}) do put_text("PHONE_" .. name, " ") end
 show_lines({})

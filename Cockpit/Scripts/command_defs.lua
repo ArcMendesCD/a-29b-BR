@@ -607,7 +607,7 @@ device_commands =
     PHONE_STOW                           = __counter(),
 }
 -- Touch zones of the phone screen: PHONE.TOUCH in PHONE/PHONE_defs.lua
-for i = 1, 38 do device_commands["PHONE_TOUCH_" .. i] = __counter() end
+for i = 1, 106 do device_commands["PHONE_TOUCH_" .. i] = __counter() end
 
 
 local start_command   = 3000

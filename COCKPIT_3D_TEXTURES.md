@@ -1180,3 +1180,13 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 - **Behaviour:** the screen starts dark and nothing is computed until the phone is touched, the side button is clicked or `LAlt+P` is pressed.
 - **Checked outside DCS:** old and new EDM open in ModelViewer2 without errors, the 39 clickable elements have their connector, all the pages and touch zones by simulation, 25 to 40 microseconds per update with the screen on.
 - **To check in DCS:** loading, the screen aligned with the glass, clicks on each line, the reflections of the glass, and the removal key.
+
+### 2026-12-25 — Cockpit phone: stowed in the left recess, comes out with a click (not yet confirmed in DCS)
+
+- **Result of the previous test:** the user confirmed the 3D phone and its position in DCS, and the Mission Editor preview fix. They asked for the phone to stay stowed at the left of the left CMFD and to come out only when clicked.
+- **`Cockpit_A-29B.EDM`** (built again from the file without the phone, 59.97 MB): three meshes, `PHONE BODY` (phone and cradle), `PHONE ROD` and `PHONE BASE`. The arm on the left wall is gone; a thin rod slides through a base on the front of the shelf, inside the recess. Old nodes, connectors, lights and meshes keep their bytes.
+- **New draw argument 498:** 0 stowed, 1 in front of the pilot (same position as before), 21 keys of position and rotation for the phone and for the rod. Argument 497 still removes everything (1).
+- **Connectors:** the touch zones and the side button move with the phone; there are now 6 x 17 zones and 4 for the bar (`PNT_PHONE_1` to `106`). `PNT_PHONE_STOWED` is fixed in the recess. The screen connectors are fixed at the position of use, where the screen lights up.
+- **Lua:** gauge `PHONE_OUT` in `mainpanel_init.lua`, movement of 0.8 s in `Systems/PHONE/phone.lua` (50 updates per second), `PHONE_TOUCH_1` to `106`. The screen lights up only when the phone arrives, and BACK on the home page stows it.
+- **Checked outside DCS:** no clickable control nor landing gear light covered from the normal eye position, stowed or in use; at least 3.5 mm of clearance along the whole movement; EDM opens in ModelViewer2 without errors; all 108 clickable elements have their connector; simulation of the movement, of a reversal half way, of the four apps and of the removal; about 0.04 microseconds per update while stowed.
+- **To check in DCS:** loading, the click on the stowed phone, the smoothness of the movement, the touch zones after the movement and the screen aligned with the glass.

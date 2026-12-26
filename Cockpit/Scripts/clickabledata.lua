@@ -291,7 +291,7 @@ elements["PNT_436"] = default_button("AP Approach",												devices.AUTOPILOT
 elements["PNT_437"] = default_button("AP GS",													devices.AUTOPILOT, device_commands.AP_GS,  	 			437)
 elements["PNT_438"] = default_button("AP",													devices.AUTOPILOT, device_commands.AP_ON,  		 		438)
 
--- PHONE: side button, lines of the screen and the bar below them. No draw arguments: nothing moves
+-- PHONE: side button, lines of the screen and the bar below them. They move with the phone (argument 498)
 dofile(LockOn_Options.script_path.."PHONE/PHONE_defs.lua")
 if PHONE_INSTALLED then
     local function phone_button(hint, command)
@@ -299,8 +299,9 @@ if PHONE_INSTALLED then
         button.use_OBB = true
         return button
     end
-    elements["PNT_PHONE_POWER"] = phone_button("Phone On/Off", device_commands.PHONE_TOGGLE)
-    local names = {[35] = "Phone Back", [36] = "Phone Home", [37] = "Phone Up", [38] = "Phone Down"}
+    elements["PNT_PHONE_POWER"] = phone_button("Phone Take/Stow", device_commands.PHONE_TOGGLE)
+    elements["PNT_PHONE_STOWED"] = phone_button("Phone Take/Stow", device_commands.PHONE_TOGGLE)     -- fixed, in the recess
+    local names = {[103] = "Phone Back", [104] = "Phone Home", [105] = "Phone Up", [106] = "Phone Down"}
     for i = 1, PHONE.TOUCH do
         elements["PNT_PHONE_" .. i] = phone_button(names[i] or "Phone Screen", device_commands["PHONE_TOUCH_" .. i])
     end
