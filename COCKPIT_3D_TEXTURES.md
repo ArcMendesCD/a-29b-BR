@@ -1230,3 +1230,7 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 - **Map waypoint:** the map of the SA page with a cross in the centre. A touch brings that point to the centre; LEFT, RIGHT, UP, DOWN move it by small steps, OUT and IN change the range (1 to 160 NM), ME goes back to the aircraft. The button saves the point (position and terrain elevation) as the first free waypoint, or the one chosen with WP - and WP + (1 to 79; it says REPLACE if it exists). A second touch makes it the active waypoint. It uses the same entry as the WPT page of the UFCP (`CMFD_NAV_SET_*`).
 - **`Systems/CMFD/map.lua`:** the map of the phone can have another centre than the aircraft; publishes the first free waypoint.
 - **Checked outside DCS:** typing, touch to coordinates (error below 2 m), saving through the real `nav.lua`, waypoint shown on the map, active waypoint, numbers 1 to 79, no text that looks like a number.
+
+### 2026-12-26 — Cockpit phone: approved by the user in DCS
+
+- The user tested the version with the natural letter shape, the notepad and the map waypoint and approved it ("yes, it looks great"). Decision: keep.
