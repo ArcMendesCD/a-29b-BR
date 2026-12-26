@@ -1264,3 +1264,16 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 - **Frame rate:** nothing is published while the player sits in front, so the FLIR camera is not drawn for the rear displays. Behind, each display on the FLIR page draws its camera once more.
 - **Checks outside DCS (`Dev/rear_seat_v1/ind.lua`, `pages.lua`, `clicks.lua`):** all 28 OSS of each display leave the other cockpit unchanged, except DOI, SWAP, IND and the resets; IND, SWAP, DOI, turret slew from the rear, map and seat change behave as above; the rear pages draw the same elements as the front ones; the phone tests still pass.
 - **Status:** installed, **not tested in DCS**. Pending: `Spawn Objects` with four `ccSimplestMFD`, FLIR picture in the rear with the front on another page, frame rate. Two-player synchronisation is still unknown.
+
+## Research: the real rear cockpit (December 26, 2026)
+
+- **Goal (Pipo):** find which controls the real rear cockpit has, to remove from ours what does not exist. Nothing changed yet.
+- **Main source:** public domain USAF photo of the rear cockpit of an Afghan A-29B (YA-1402, March 5, 2015): https://www.acc.af.mil/News/Photos/igphoto/2001020544/ . It shows the panel only, not the consoles. Brazilian aircraft may differ.
+- **Seen in the photo:**
+  - **Three** CMFDs. The third one is at the top centre, where our model has the UFCP. It shows the HUD page: picture of the HUD camera, with the text of the UFCP under it.
+  - No UFCP keypad and no HUD.
+  - Standby instrument below the third CMFD, SALVO button below it on the left, a round instrument on the right (probably the clock).
+  - `MASS` / `ARM` panel below the left CMFD and `FUEL` panel below the right one. Two square lights above each side CMFD.
+  - The IND legend is framed, as in our pages.
+- **Indirect evidence:** USAF accident report of A-29B 13-2015 (March 6, 2017, pages 18 and 19 of the PDF), instructor in the rear seat: https://www.airandspaceforces.com/PDF/AircraftAccidentReports/Documents/2018/03062017_A29_MOODY.pdf . The instructor asks the front pilot to set the PMU back to manual and to squawk emergency, and the front pilot confirms both. This suits a PMU switch and a UFCP that exist only in front, but does not prove it. In our model PMU, ignition and start are on the same panel.
+- **Not found:** any public source on the consoles of the rear cockpit (start, electrical, lights, ice, air conditioning, trims, audio), nor a flight manual.
