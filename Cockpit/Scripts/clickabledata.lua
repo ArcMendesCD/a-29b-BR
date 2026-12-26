@@ -322,7 +322,7 @@ if REAR_CLICKS_INSTALLED then
     local rear_command, own_lever = {}, {}
     for _, switch in ipairs(REAR_SWITCHES) do
         own_lever[switch[1]] = true
-        if not REAR_SAME_COMMAND[switch[2]] then rear_command[device_commands[switch[2]]] = rear_switch_command(switch[2]) end
+        rear_command[device_commands[switch[2]]] = rear_switch_command(switch[2])
     end
     for display = 1, 2 do
         for i = 1, 28 do rear_command[device_commands["CMFD"..display.."OSS"..i]] = device_commands["CMFD"..(display + 2).."OSS"..i] end

@@ -1250,7 +1250,7 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 - **Two players:** DCS offers Lua the crew events but no data channel; its synchronisation class (`avSyncable`) is C++ only. Nothing here synchronises switches, displays, weapons or waypoints. `Systems/crew.lua` writes `A-29B crew` lines to `dcs.log` (seat, events and, with two players, a state line every 10 s), so the logs of both players can be compared.
 - **If the cockpit stops loading:** set `REAR_DISPLAYS_INSTALLED = false` in `REAR/REAR_defs.lua`. `REAR_CLICKS_INSTALLED` does the same for the clicks.
 - **Checks outside DCS:** front and rear connectors match in every tested pose of all arguments; rear pages give the same elements as the front ones (3,495 for each CMFD), except the backup instrument mask; every clickable has its connector; Lua syntax; seat logic simulated. ModelViewer2: one of the first runs of the final file did not finish loading within 30 s, all later ones did.
-- **Status:** installed, **not tested in DCS**. Pending: seat change, rear eye point, displays, clicks, frame rate in both seats, `Spawn Objects`, and control handover with two players. Rollback of the model: `Dev/rear_seat_v1/antes/`.
+- **Status:** **Approved by Pipo in DCS** on December 26, 2026 (one player), for `v2.0.0`. Pending: control handover with two players. Rollback of the model: `Dev/rear_seat_v1/antes/`.
 
 ## Independent rear CMFDs (December 26, 2026)
 
@@ -1263,7 +1263,7 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 - **Shared by both cockpits:** the FLIR turret, waypoints, weapons, laser code, and the settings inside a page (HSD and ADHSI range, SMS and NAV sub-pages). `MSMD RST` and the brightness reset act on the four displays.
 - **Frame rate:** nothing is published while the player sits in front, so the FLIR camera is not drawn for the rear displays. Behind, each display on the FLIR page draws its camera once more.
 - **Checks outside DCS (`Dev/rear_seat_v1/ind.lua`, `pages.lua`, `clicks.lua`):** all 28 OSS of each display leave the other cockpit unchanged, except DOI, SWAP, IND and the resets; IND, SWAP, DOI, turret slew from the rear, map and seat change behave as above; the rear pages draw the same elements as the front ones; the phone tests still pass.
-- **Status:** installed, **not tested in DCS**. Pending: `Spawn Objects` with four `ccSimplestMFD`, FLIR picture in the rear with the front on another page, frame rate. Two-player synchronisation is still unknown.
+- **Status:** **Approved by Pipo in DCS** on December 26, 2026 (one player), for `v2.0.0`. Frame rate not measured. Two-player synchronisation is still unknown.
 
 ## Research: the real rear cockpit (December 26, 2026)
 
@@ -1282,11 +1282,11 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 
 - **Decision (Pipo):** two CMFDs and no HUD behind, as in our model. Engine start, ignition and battery only in front. The levers of the two cockpits do not move each other, and the aircraft obeys the last one that was moved.
 - **Only in front now:** ENG panel (PMU, ignition, start), inertial separator, ELECTRICAL panel (battery, generator, external power, backup, emergency, interconnect), HUD test and SBS. Behind, the parts were removed from `Cockpit_A-29B.EDM` and a blank plate covers each place.
-- **Levers of their own:** 172 arguments of the rear parts are now the front ones + 1000 (header of the EDM: 1995 arguments). The list is in `REAR/REAR_switches.lua`. Each rear lever sends its own command (`REAR_SWITCH_1` to `200`, at the end of `command_defs.lua`).
+- **Levers of their own:** 170 arguments of the rear parts are now the front ones + 1000 (header of the EDM: 1995 arguments). The list is in `REAR/REAR_switches.lua`. Each rear lever sends its own command (`REAR_SWITCH_1` to `200`, at the end of `command_defs.lua`).
 - **Last command:** `install_rear_switches(dev)`, at the end of each device script, hands the rear command to the device as the front one and notes in the param `SW_REAR_<argument>` which lever moved last. Systems that read a lever call `switch_value(argument)`. At mission start the rear levers copy the front ones.
 - **New system that reads a lever with a twin behind:** use `switch_value`, not `get_cockpit_draw_argument_value`.
-- **Still moving together:** stick, pedals, throttle, flaps and landing gear.
+- **Still moving together:** stick, pedals, throttle, flaps, landing gear and the COM 1 and COM 2 volume knobs. The log of the test showed the front volume knobs at 0 and the rear ones at 0.7: `avSimplestRadio` sets one knob at the start. Both were linked again (762 and 763) after the test, only checked outside DCS.
 - **Keys:** MDP 1/2, avionics master, SMS, V/UHF, HUD brightness and jettison move the lever of the cockpit where the player sits. Keys bound straight to a panel button (UFCP, CMFD, clock) still move the front one.
 - **CMFD:** each rear display has its own power switch.
 - **Checks outside DCS (`Dev/rear_switch_v1`):** every lever of 17 devices tried from both cockpits, cold and hot start; clicks against the connectors of the EDM; movement of each rear part; earlier tests of the CMFDs, pages and phone; ModelViewer2 opens the model.
-- **Status:** installed, **not tested in DCS**. If a rear lever starts in the wrong position, the log line `A-29B crew: now in seat` lists the levers that differ. Two-player synchronisation is still unknown.
+- **Status:** **Approved by Pipo in DCS** on December 26, 2026 (one player), for `v2.0.0`. If a rear lever starts in the wrong position, the log line `A-29B crew: now in seat` lists the levers that differ. Two-player synchronisation is still unknown.

@@ -2,7 +2,8 @@
 -- The rear lever uses the cockpit argument of the front one + REAR_ARG and its own command, device_commands.REAR_SWITCH_<line
 -- of the table>. The device receives it as the front command, and the param SW_REAR_<argument> tells which
 -- lever moved last: 1 = the rear one.
--- Not here: canopy, stick, throttle, flaps and gear (one lever moves with the other) and the CMFDs (own commands in cmfds.lua).
+-- Not here: canopy, stick, throttle, flaps and gear (one lever moves with the other), the CMFDs (own commands in cmfds.lua)
+-- and the COM 1 and COM 2 volume knobs (762, 763): avSimplestRadio only knows one command and sets one knob at the start.
 -- Same arguments as in Cockpit_A-29B.EDM. New lines only at the end: the order gives the command numbers.
 REAR_ARG = 1000
 REAR_SWITCHES = {
@@ -16,7 +17,7 @@ REAR_SWITCHES = {
     {831, "EnvTemp"}, {832, "EnvAC"}, {833, "EnvECS"}, {834, "EnvRecFan"},
     {822, "LndGearBeep"}, {823, "LndGearOvr"}, {801, "FuelMain"}, {802, "FuelAux"}, {803, "FuelXfr"}, {791, "EmerParkBrake"},
     {781, "Mass"}, {782, "LateArm"}, {811, "Salvo"}, {741, "EltOn"}, {742, "PicNavMan"}, {743, "PicNavSlave"},
-    {761, "AudioNormal"}, {762, "AUDIO_COM1_VOL"}, {763, "AUDIO_COM2_VOL"}, {764, "AUDIO_COM3_VOL"}, {765, "AUDIO_COM4_VOL"},
+    {761, "AudioNormal"}, {764, "AUDIO_COM3_VOL"}, {765, "AUDIO_COM4_VOL"},
     {766, "AUDIO_ADF_VOL"}, {767, "AUDIO_NAV_VOL"}, {768, "AUDIO_MSL_VOL"}, {769, "AUDIO_MKR_VOL"}, {770, "AUDIO_VOL"}, {771, "AUDIO_VOX"},
     {756, "ASICage"}, {755, "ASIAdjust"}, {491, "ClockSel"}, {492, "ClockCtrl"},
     {451, "UFCP_COM1"}, {452, "UFCP_COM2"}, {453, "UFCP_NAVAIDS"}, {454, "UFCP_A_G"}, {455, "UFCP_NAV"}, {456, "UFCP_A_A"},
@@ -29,8 +30,6 @@ REAR_SWITCHES = {
     {441, "WARNING_PRESS"}, {442, "CAUTION_PRESS"},
     {431, "AP_RP"}, {432, "AP_HDG"}, {433, "AP_ALT"}, {435, "AP_NAV"}, {436, "AP_APR"}, {437, "AP_GS"}, {438, "AP_ON"},
 }
--- avSimplestRadio only knows the number of the front command: these two rear knobs send that one
-REAR_SAME_COMMAND = {AUDIO_COM1_VOL = true, AUDIO_COM2_VOL = true}
 
 local line = {}
 for i, switch in ipairs(REAR_SWITCHES) do line[switch[2]] = i end
@@ -85,10 +84,8 @@ function install_rear_switches(device, heard)
     for _, switch in ipairs(REAR_SWITCHES) do
         local command = device_commands[switch[2]]
         argument_of[command] = switch[1]
-        if not REAR_SAME_COMMAND[switch[2]] then
-            local rear = rear_switch_command(switch[2])
-            twin[command], front[rear] = rear, command
-        end
+        local rear = rear_switch_command(switch[2])
+        twin[command], front[rear] = rear, command
     end
     for _, name in ipairs(heard or {}) do device:listen_command(rear_switch_command(name)) end
 
@@ -105,7 +102,7 @@ function install_rear_switches(device, heard)
         end
         local argument = argument_of[command]
         if argument then
-            if start_positions and twin[command] then start_positions[command] = value end
+            if start_positions then start_positions[command] = value end
             rear_moved_last(argument):set(0)
         end
         return set_command(command, value)
