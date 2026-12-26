@@ -1,4 +1,4 @@
--- Rear CMFD, Right side: repeats the front one
+-- Rear CMFD, Right side: number 4, with its own pages
 dofile(LockOn_Options.script_path.."CMFD/CMFD_init_COMMON.lua")
 
 purposes     = {render_purpose.GENERAL}

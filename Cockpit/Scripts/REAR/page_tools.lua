@@ -2,9 +2,9 @@
 
 local saved
 
--- cmfd: 1 for the left CMFD, 2 for the right one, nil for the other displays
+-- cmfd: 3 for the left CMFD, 4 for the right one, nil for the other displays
 function rear_page_begin(cmfd)
-    saved = {Add = Add, get_param_handle = get_param_handle, GetRenderTarget = GetRenderTarget}
+    saved = {Add = Add, get_param_handle = get_param_handle}
     if cmfd then
         -- The front CMFDs count themselves with CMFDNumber: the rear ones must not take part in it
         local number = {get = function() return cmfd end, set = function() end}
@@ -12,8 +12,6 @@ function rear_page_begin(cmfd)
             if name == "CMFDNumber" then return number end
             return saved.get_param_handle(name)
         end
-        -- FLIR picture of the front CMFD on the same side, so the camera is not drawn again
-        GetRenderTarget = function() return cmfd end
     end
 
     local root = CreateElement "ceSimple"
@@ -31,5 +29,5 @@ function rear_page_begin(cmfd)
 end
 
 function rear_page_end()
-    Add, get_param_handle, GetRenderTarget = saved.Add, saved.get_param_handle, saved.GetRenderTarget
+    Add, get_param_handle = saved.Add, saved.get_param_handle
 end

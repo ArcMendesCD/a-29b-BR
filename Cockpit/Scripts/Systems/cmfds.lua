@@ -105,6 +105,8 @@ dev:listen_command(device_commands.CMFD1ButtonGain)
 dev:listen_command(device_commands.CMFD1ButtonSymb)
 dev:listen_command(device_commands.CMFD1ButtonBright)
 
+for command = device_commands.CMFD3OSS1, device_commands.CMFD4ButtonBright do dev:listen_command(command) end
+
 dev:listen_command(Keys.DisplayMngt)
 
 
@@ -177,9 +179,14 @@ CMFD2_BRIGHT:set(1)
 
 local DMSLeftElapsed = -1
 local DMSRightElapsed = -1
-local cmfd_bright = {}
-cmfd_bright[1] = 1
-cmfd_bright[2] = 1
+local cmfd_bright = {1, 1, 1, 1}
+local CREW_SEAT = get_param_handle("CREW_SEAT")       -- crew.lua
+local publish_rear
+
+-- The display management switch moves the DOI between the displays of the cockpit where the player sits
+local function seat_display(side)
+    return CREW_SEAT:get() == 1 and side + 2 or side
+end
 
 local function load_dtc()
     pcall(cmfd_nav_load_dtc)
@@ -214,17 +221,18 @@ function update()
 
     CMFD1_BRIGHT:set(2^(-10+cmfd_bright[1]*10))
     CMFD2_BRIGHT:set(2^(-10+cmfd_bright[2]*10))
+    publish_rear()
     
     if DMSLeftElapsed > 0 then
         DMSLeftElapsed = DMSLeftElapsed - update_time_step
     elseif DMSLeftElapsed > -1 then
-        CMFDDoi:set(1)
+        CMFDDoi:set(seat_display(1))
         DMSLeftElapsed = -1
     end
     if DMSRightElapsed > 0 then
         DMSRightElapsed = DMSRightElapsed - update_time_step
     elseif DMSRightElapsed > -1 then
-        CMFDDoi:set(2)
+        CMFDDoi:set(seat_display(2))
         DMSRightElapsed = -1
     end
 end
@@ -288,12 +296,65 @@ CMFD[2]["SelRightName"]    = CMFD2SelRightName
 CMFD[2]["Sel"]             = CMFD2Sel
 CMFD[2]["On"]              = CMFD2On
 CMFD[2]["SwOn"]            = CMFD2SwOn
+for i = 1, 2 do CMFD[i]["View"] = get_param_handle("CMFD" .. i .. "_ADHSI_VIEW") end
 
 -- MENU 2: MSMD RST and SG RST
 local FORMAT_DEFAULTS = {
     {SUB_PAGE_ID.ADHSI, SUB_PAGE_ID.SMS},
     {SUB_PAGE_ID.EICAS, SUB_PAGE_ID.NAV},
+    {SUB_PAGE_ID.FLIR, SUB_PAGE_ID.ADHSI},      -- rear, left
+    {SUB_PAGE_ID.EW, SUB_PAGE_ID.EICAS},        -- rear, right
 }
+
+-- Rear CMFDs (3 left, 4 right), by Pipo. Each one keeps its own pages here. With IND on (OSS 20) it shows them;
+-- with IND off it repeats the front CMFD of its side, and its buttons work on that one.
+-- What the display draws goes to the params CMFD3* and CMFD4*. The camera of the FLIR follows CMFDnFormat (avSimplest.dll),
+-- so nothing is published while nobody looks at the rear displays.
+local REAR_DISPLAYS = get_param_handle("REAR_DISPLAYS")      -- crew.lua
+local IND = {get_param_handle("CMFD_IND1"), get_param_handle("CMFD_IND2")}
+local PUBLISHED = {DCLT = "DCLT", Primary = "Primary", Format = "Format", Sel = "Sel", SelLeft = "SelLeft", SelRight = "SelRight",
+    SelLeftName = "SelLeftName", SelRightName = "SelRightName", On = "On", SwOn = "SwOn", View = "_ADHSI_VIEW"}
+
+local function own_value(value)
+    return {get = function() return value end, set = function(_, new) value = new end}
+end
+
+local rear_out = {}
+for i = 3, 4 do
+    local front, left, right = CMFD[i - 2], FORMAT_DEFAULTS[i][1], FORMAT_DEFAULTS[i][2]
+    CMFD[i] = {
+        Number = i, On = front["On"], SwOn = front["SwOn"],         -- one power switch for the two displays of a side
+        DCLT = own_value(0), Primary = own_value(0), View = own_value(ADHSI_VIEW_IDS.SPLIT),
+        Format = own_value(left), Sel = own_value(left), SelLeft = own_value(left), SelRight = own_value(right),
+        SelLeftName = own_value(SUB_PAGE_NAME[left]), SelRightName = own_value(SUB_PAGE_NAME[right]),
+    }
+    IND[i - 2]:set(1)
+    rear_out[i] = {BRIGHT = get_param_handle("CMFD" .. i .. "_BRIGHT")}
+    for field, name in pairs(PUBLISHED) do rear_out[i][field] = get_param_handle("CMFD" .. i .. name) end
+    rear_out[i].SelLeftName:set(SUB_PAGE_NAME[left])
+    rear_out[i].SelRightName:set(SUB_PAGE_NAME[right])
+    rear_out[i].Format:set(SUB_PAGE_ID.BLANK)
+end
+
+-- State used by a display: its own, or the one of the front display it repeats
+local function display_state(number)
+    if number > 2 and IND[number - 2]:get() == 0 then return CMFD[number - 2] end
+    return CMFD[number]
+end
+
+function publish_rear()
+    local shown = REAR_DISPLAYS:get() == 1
+    for i = 3, 4 do
+        if shown then
+            local state = display_state(i)
+            for field in pairs(PUBLISHED) do rear_out[i][field]:set(state[field]:get()) end
+            rear_out[i].BRIGHT:set(2^(-10+cmfd_bright[i]*10))
+        else
+            rear_out[i].Format:set(SUB_PAGE_ID.BLANK)
+        end
+    end
+end
+
 function cmfd_reset_formats()
     for i, default in ipairs(FORMAT_DEFAULTS) do
         CMFD[i]["Primary"]:set(0)
@@ -308,7 +369,7 @@ function cmfd_reset_formats()
 end
 
 function cmfd_reset_brightness()
-    cmfd_bright[1], cmfd_bright[2] = 1, 1
+    for i = 1, 4 do cmfd_bright[i] = 1 end
 end
 
 function SetCommand(command,value)
@@ -317,6 +378,10 @@ function SetCommand(command,value)
         cmfdnumber=1
     elseif command >= device_commands.CMFD2OSS1 and command <= device_commands.CMFD2ButtonBright then 
         cmfdnumber=2
+    elseif command >= device_commands.CMFD3OSS1 and command <= device_commands.CMFD4ButtonBright then
+        -- The pages only know the buttons of the front displays
+        cmfdnumber = command < device_commands.CMFD4OSS1 and 3 or 4
+        command = command - device_commands["CMFD" .. cmfdnumber .. "OSS1"] + device_commands["CMFD" .. (cmfdnumber - 2) .. "OSS1"]
     end
 
     if command == device_commands.CMFD1OSS1 and value == -100 then -- Salvo Pressed
@@ -337,7 +402,9 @@ function SetCommand(command,value)
         elseif value == 3 then -- Left
             if DMSLeftElapsed > 0 then
                 DMSLeftElapsed = -1
-                if CMFD1Primary:get() == 1 then 
+                if seat_display(1) == 3 then
+                    SetCommand(device_commands[display_state(3)["Primary"]:get() == 1 and "CMFD3OSS19" or "CMFD3OSS16"], 1)
+                elseif CMFD1Primary:get() == 1 then 
                     dev:performClickableAction(device_commands.CMFD1OSS19, 1)
                 else
                     dev:performClickableAction(device_commands.CMFD1OSS16, 1)
@@ -348,7 +415,9 @@ function SetCommand(command,value)
         elseif value == 4 then -- Right
             if DMSRightElapsed > 0 then
                 DMSRightElapsed = -1
-                if CMFD2Primary:get() == 1 then 
+                if seat_display(2) == 4 then
+                    SetCommand(device_commands[display_state(4)["Primary"]:get() == 1 and "CMFD4OSS19" or "CMFD4OSS16"], 1)
+                elseif CMFD2Primary:get() == 1 then 
                     dev:performClickableAction(device_commands.CMFD2OSS19, 1)
                 else
                     dev:performClickableAction(device_commands.CMFD2OSS16, 1)
@@ -371,6 +440,7 @@ function SetCommand(command,value)
         cmfdnumber = CMFDDoi:get()
     end
     if CMFD[cmfdnumber] == nil then return end   -- HUD is the DOI
+    local CMFD = {[cmfdnumber] = display_state(cmfdnumber)}
     if CMFD[cmfdnumber]["On"]:get() == 0 then return end
 
     if CMFD[cmfdnumber]["Format"]:get() == SUB_PAGE_ID.MENU1 then SetCommandMenu1(command,value, CMFD[cmfdnumber]) 
@@ -449,7 +519,7 @@ function SetCommand(command,value)
             -- Pressionando-se o OSS adjacente à legenda do formato primário (vídeo inverso), seleciona-se o formato MENU. Selecionando-se um outro formato a partir do formato MENU, este passa a ser o novo formato primário.
             -- Os displays primário e secundário apresentados ao ligar o sistema aviônico são determinados pelo modo principal selecionado ou da programação carregada por meio do DTC.
         elseif command == device_commands.CMFD1OSS17 or command == device_commands.CMFD2OSS17 then
-            CMFDDoi:set(cmfdnumber)
+            CMFDDoi:set(cmfdnumber)     -- 3 and 4: rear CMFDs
             -- OSS 17 (DOI) – Tem a função de indicar se o respectivo CMFD é o display de interesse (Display Of Interest – DOI) selecionado.
             -- A seleção do DOI é feita pressionando-se o OSS 17 do respectivo CMFD ou movendo-se para a esquerda ou para a direita no Interruptor de Gerenciamento dos Displays no manche.
             -- O CMFD selecionado como DOI é aquele que estiver habilitado no momento para ser controlado pelos interruptores da função HOTAS.
@@ -463,6 +533,11 @@ function SetCommand(command,value)
             -- Ao pressionar o OSS 18, o formato que esta sendo apresentado no CMFD esquerdo passa a ser apresentado no CMFD direito e vice-versa.
             -- Pode-se efetuar a troca (SWAP) entre os displays primário e secundário de um mesmo CMFD através de dois movimentos para a esquerda no Interruptor de Gerenciamento dos Displays (DMS) no punho do manche para o CMFD da esquerda. Analogamente pode-se fazer a mesma troca no CMFD da direita.
             -- A função de troca (SWAP) continua disponível mesmo que o CMFD direito não esteja instalado.
+            if cmfdnumber > 2 and (IND[1]:get() == 1 or IND[2]:get() == 1) then
+                IND[1]:set(0)
+                IND[2]:set(0)
+                return
+            end
             if CMFD1Primary:get() == 0 then
                 selected1 = CMFD1SelLeft
                 name1 = CMFD1SelLeftName
@@ -494,6 +569,7 @@ function SetCommand(command,value)
             -- Quando a legenda IND é apresentada sem moldura (função desativada), os CMFDs dianteiro e traseiro do mesmo lado apresentam obrigatoriamente o mesmo formato.
             -- Durante a operação com a função IND ativada, a edição de dados em um dos CMFDs edita os mesmos dados no outro CMFD (exemplo: modificação do ponto FYT).
             -- Pressionando-se o OSS 18 (SWAP) nos CMFDs da nacele traseira estando com a função IND ativada em um ou ambos os CMFD, a função IND é desativada em todos os CMFDs. Caso a função SWAP seja acionada na nacele dianteira, não provoca a desativação da função IND.
+            if cmfdnumber > 2 then IND[cmfdnumber - 2]:set(1 - IND[cmfdnumber - 2]:get()) end
             -- Uma troca de modo principal não afeta quando a função IND está ativada. O modo principal afeta os CMFDs da nacele dianteira e todos os outros CMFDs que estiverem no modo de CMFD repetidor.
         end
     end

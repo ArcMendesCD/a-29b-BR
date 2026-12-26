@@ -86,13 +86,14 @@ indicators[#indicators + 1] = {"ccIndicator", LockOn_Options.script_path.."CLOCK
 if PHONE_INSTALLED then
     indicators[#indicators + 1] = {"ccIndicator", LockOn_Options.script_path.."PHONE/init.lua" , devices.PHONE,{{"CENTER_PHONE_PNT","DOWN_PHONE_PNT","RIGHT_PHONE_PNT"}, {}}}
 end
--- Rear cockpit: repeats the front displays. They come after the front ones, which count themselves (CMFDNumber).
--- ccSimplestIndicator has the drawing functions of the CMFD pages, but no camera of its own
+-- Rear cockpit. The indicators come after the front ones, which count themselves (CMFDNumber).
+-- The last number of a ccSimplestMFD is its picture (render_target_n) and the param with its page (CMFDnFormat): avSimplest.dll
+-- draws the camera of the FLIR for that display while the page is the FLIR one. So the rear CMFDs are number 3 and 4.
 dofile(LockOn_Options.script_path.."REAR/REAR_defs.lua")
 if REAR_DISPLAYS_INSTALLED then
     local rear = LockOn_Options.script_path.."REAR/"
-    indicators[#indicators + 1] = {"ccSimplestIndicator", rear.."CMFD_Left_init.lua" , devices.CMFD,{{"REAR_CENTER_HDD001_PNT","REAR_DOWN_HDD001_PNT","REAR_RIGHT_HDD001_PNT"}, {}}}
-    indicators[#indicators + 1] = {"ccSimplestIndicator", rear.."CMFD_Right_init.lua" , devices.CMFD,{{"REAR_CENTER_HDD002_PNT","REAR_DOWN_HDD002_PNT","REAR_RIGHT_HDD002_PNT"}, {}}}
+    indicators[#indicators + 1] = {"ccSimplestMFD", rear.."CMFD_Left_init.lua" , devices.CMFD,{{"REAR_CENTER_HDD001_PNT","REAR_DOWN_HDD001_PNT","REAR_RIGHT_HDD001_PNT"}, {},3}, {{"flir", devices.FLIR}}}
+    indicators[#indicators + 1] = {"ccSimplestMFD", rear.."CMFD_Right_init.lua" , devices.CMFD,{{"REAR_CENTER_HDD002_PNT","REAR_DOWN_HDD002_PNT","REAR_RIGHT_HDD002_PNT"}, {},4}, {{"flir", devices.FLIR}}}
     indicators[#indicators + 1] = {"ccIndicator", rear.."BFI_init.lua" , nil,{{"REAR_CENTER_BFI_PNT","REAR_DOWN_BFI_PNT","REAR_RIGHT_BFI_PNT"}, {}}}
     indicators[#indicators + 1] = {"ccIndicator", rear.."UFCP_init.lua" , devices.UFCP,{{"REAR_PTR-UFCP-CENTER","REAR_PTR-UFCP-DOWN","REAR_PTR-UFCP-RIGHT"}, {}}}
     indicators[#indicators + 1] = {"ccIndicator", rear.."CLOCK_init.lua" , devices.CLOCK,{{"REAR_CENTER_CLK","REAR_DOWN_CLK","REAR_RIGHT_CLK"}, {}}}

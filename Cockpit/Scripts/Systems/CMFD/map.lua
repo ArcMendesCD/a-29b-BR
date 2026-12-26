@@ -292,7 +292,7 @@ end
 function post_initialize_map()
     threats = load_mission_threats()
     get_param_handle("CMFD_MAP_ZERO"):set(0)
-    for i = 1, 2 do
+    for i = 1, 4 do        -- 3 and 4: rear CMFDs
         local prefix = "CMFD" .. i
         displays[i] = {
             get_map = cmfd_map,
@@ -309,7 +309,7 @@ function post_initialize_map()
     end
 
     route = get_mission_route() or {}
-    displays[3] = {
+    local phone = {
         get_map = phone_map,
         used = PHONE.MAP_LINES,
         ON = get_param_handle("PHONE_MAP_ON"),
@@ -320,8 +320,9 @@ function post_initialize_map()
         waypoints = handles("PHONE_MAP_WP", PHONE.MAP_WAYPOINTS, {"ON", "NUMBER", "DIST", "BRG"}),
         airfields = handles("PHONE_MAP_AF", PHONE.MAP_AIRFIELDS, {"ON", "NAME", "DIST", "BRG"}),
     }
+    displays[#displays + 1] = phone
     for _, display in ipairs(displays) do
         for _, circle in ipairs(display.circles) do circle.NAME:set("-") end
     end
-    for _, airfield in ipairs(displays[3].airfields) do airfield.NAME:set("-") end
+    for _, airfield in ipairs(phone.airfields) do airfield.NAME:set("-") end
 end

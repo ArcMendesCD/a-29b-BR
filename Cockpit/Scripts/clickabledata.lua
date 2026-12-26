@@ -314,6 +314,20 @@ dofile(LockOn_Options.script_path.."REAR/REAR_defs.lua")
 if REAR_CLICKS_INSTALLED then
     local both_seats = {PNT_129 = true, PNT_MIRROR_LEFT = true, PNT_MIRROR_RIGHT = true}    -- canopy and mirrors
     local front_only = {PNT_481 = true, PNT_482 = true}     -- HUD switches, not on the rear panel
+    -- Buttons of the rear CMFDs, except the power switch: its lever is the same one in both cockpits
+    local cmfd_command = {}
+    for display = 1, 2 do
+        for i = 1, 28 do cmfd_command[device_commands["CMFD"..display.."OSS"..i]] = device_commands["CMFD"..(display + 2).."OSS"..i] end
+        for _, button in ipairs({"Gain", "Symb", "Bright"}) do
+            cmfd_command[device_commands["CMFD"..display.."Button"..button]] = device_commands["CMFD"..(display + 2).."Button"..button]
+        end
+    end
+    local function rear_commands(commands)
+        if not commands then return nil end
+        local list = {}
+        for i, command in pairs(commands) do list[i] = cmfd_command[command] or command end
+        return list
+    end
     local front = {}
     for name in pairs(elements) do front[#front + 1] = name end
     for _, name in ipairs(front) do
@@ -324,6 +338,8 @@ if REAR_CLICKS_INSTALLED then
                 local copy = {}
                 for key, value in pairs(element) do copy[key] = value end
                 copy.crew_member_access = {CREW_REAR}
+                copy.action = rear_commands(copy.action)
+                copy.stop_action = rear_commands(copy.stop_action)
                 elements["REAR_"..name] = copy
             end
         end

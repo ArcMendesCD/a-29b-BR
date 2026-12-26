@@ -10,6 +10,7 @@ make_default_activity(STEP)
 local LOG_PERIOD = 10       -- s between two state lines, only with two players on board
 
 local rear_displays = get_param_handle("REAR_DISPLAYS")
+local crew_seat = get_param_handle("CREW_SEAT")      -- read by cmfds.lua
 local seat, log_time, together
 
 local function say(text)
@@ -18,7 +19,7 @@ end
 
 -- Arguments of the cockpit model, and values shown on the displays
 local ARGUMENTS = {{"battery", 961}, {"generator", 962}, {"gear", 821}, {"flaps", 912}, {"throttle", 911}, {"mass", 781}, {"late_arm", 782}}
-local VALUES = {"CMFD1Format", "CMFD2Format", "CMFDDoi", "CMFD1_BRIGHT", "FLIR_STATUS", "WPN_AG_QTY", "UFCP_BRIGHT", "DC"}
+local VALUES = {"CMFD1Format", "CMFD2Format", "CMFD3Format", "CMFD4Format", "CMFD_IND1", "CMFD_IND2", "CMFDDoi", "CMFD1_BRIGHT", "FLIR_STATUS", "WPN_AG_QTY", "UFCP_BRIGHT", "DC"}
 local handles = {}
 for i, name in ipairs(VALUES) do handles[i] = get_param_handle(name) end
 
@@ -38,6 +39,7 @@ local function check_seat()
     if now == seat then return end
     seat = now
     rear_displays:set((REAR_DISPLAYS_MODE == "always" or seat == CREW_REAR) and 1 or 0)
+    crew_seat:set(seat)
     say("now in seat "..tostring(seat))
 end
 

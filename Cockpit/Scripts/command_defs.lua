@@ -609,6 +609,11 @@ device_commands =
 -- Touch zones of the phone screen: PHONE.TOUCH in PHONE/PHONE_defs.lua
 for i = 1, 106 do device_commands["PHONE_TOUCH_" .. i] = __counter() end
 device_commands.PHONE_TAKE = __counter()        -- click on the phone lying on the shelf
+-- Rear CMFDs, 3 left and 4 right: same order as CMFD1OSS1 to CMFD1ButtonBright
+for display = 3, 4 do
+    for i = 1, 28 do device_commands["CMFD" .. display .. "OSS" .. i] = __counter() end
+    for _, button in ipairs({"On", "Gain", "Symb", "Bright"}) do device_commands["CMFD" .. display .. "Button" .. button] = __counter() end
+end
 
 
 local start_command   = 3000
