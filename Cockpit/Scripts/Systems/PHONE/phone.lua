@@ -15,7 +15,9 @@ local sensor_data = get_base_data()
 local NM = 0.000539957
 local M_FT = 3.28084
 local MPS_KT = 1.943844
-local RANGES = {5, 10, 20, 40, 80, 160}             -- NM
+local RANGES = {1, 2, 5, 10, 20, 40, 80, 160}       -- NM; 1 and 2 only to place a waypoint
+local SA_FIRST_RANGE = 3
+local LAST_WAYPOINT = 79                            -- 80 to 89 are the MARK points, 90 to 99 the airfields
 local AIRFIELDS_LISTED = 30
 local VHF_MIN, VHF_MAX, UHF_MIN, UHF_MAX = 118e6, 156e6, 225e6, 400e6
 
@@ -42,10 +44,14 @@ local elapsed = 0
 local stowed = false         -- phone and mount taken out of the cockpit
 local app = PHONE_APP.HOME
 local home_sel = 1
-local range_index = 3
+local range_index = 5
+local notes, note_line = {}, 1
+for i = 1, PHONE.NOTES do notes[i] = "" end
+local wpt = {}              -- x, y: centre of the map (nil: our position); number: chosen by the pilot; saved, steer: last one
 local groups = {[PHONE_APP.CHECKLIST] = PHONE_CHECKLISTS, [PHONE_APP.WEAPONS] = PHONE_GUIDES}
 local TITLES = {[PHONE_APP.HOME] = "Home", [PHONE_APP.SA] = "Situation", [PHONE_APP.CHECKLIST] = "Checklist",
-    [PHONE_APP.AIRFIELDS] = "Nearest airfields", [PHONE_APP.WEAPONS] = "Weapons guide"}
+    [PHONE_APP.AIRFIELDS] = "Nearest airfields", [PHONE_APP.WEAPONS] = "Weapons guide",
+    [PHONE_APP.NOTES] = "Notepad", [PHONE_APP.WAYPOINT] = "Map waypoint"}
 local place = {}            -- per app: selected line of the list, and page open with its line
 local shown = {first = 1, count = 0, list = false}      -- lines on the screen, for the touch zones
 local shown_page
@@ -54,6 +60,20 @@ local airfields, radios = {}, nil
 for id in pairs(TITLES) do place[id] = {list = 1, open = nil, line = 1} end
 
 local function clamp(value, low, high) return math.max(low, math.min(high, value)) end
+
+local function text_width(text)
+    local width = 0
+    for i = 1, #text do width = width + (PHONE_TEXT_WIDTHS[text:byte(i) - 31] or 100) end
+    return width / 100
+end
+
+-- Cuts the text that would run over its value
+local function fit(text, value)
+    local space = PHONE.TEXT_WIDTH - (value and value ~= "" and text_width(value) + 0.4 or 0)
+    if text_width(text) <= space then return text end
+    while #text > 0 and text_width(text) > space - 0.7 do text = text:sub(1, -2) end
+    return text .. ".."
+end
 
 -- lines: list of {text, value, style}. selected: line kept in sight and highlighted if show is true, else the first line
 local function show_lines(lines, selected, show)
@@ -65,7 +85,7 @@ local function show_lines(lines, selected, show)
     shown.first, shown.count, shown.list = first, #lines, show and true or false
     for i = 1, PHONE.ROWS do
         local line = lines[first + i - 1]
-        put_text("PHONE_ROW" .. i .. "_TEXT", line and line[1])
+        put_text("PHONE_ROW" .. i .. "_TEXT", line and fit(line[1], line[2]))
         put_text("PHONE_ROW" .. i .. "_VALUE", line and line[2])
         put("PHONE_ROW" .. i .. "_STYLE", line and (line[3] or PHONE_STYLE.NORMAL) or 0)
     end
@@ -148,7 +168,7 @@ local function show_airfields(state)
     end
     for i = 1, math.min(#airfields, AIRFIELDS_LISTED) do
         local bearing, distance = bearing_distance(airfields[i])
-        lines[i] = {airfields[i].name:sub(1, 18), string.format("%03.0f  %3.0f NM", bearing, distance * NM)}
+        lines[i] = {airfields[i].name, string.format("%03.0f  %3.0f NM", bearing, distance * NM)}
     end
     show_lines(lines, state.list, true)
 end
@@ -187,6 +207,125 @@ local function show_sa()
         sensor_data.getBarometricAltitude() * M_FT))
 end
 
+------------------------------------------------------------------ notepad
+-- Every line starts with "- ": text that looks like a number would crash the drawing
+local function show_notes()
+    local lines = {}
+    for i, text in ipairs(notes) do lines[i] = {"- " .. text .. (i == note_line and "_" or "")} end
+    show_lines(lines, note_line, true)
+end
+
+local function press_key(key)
+    local text = notes[note_line]
+    if key == "NEXT" then
+        note_line = note_line % PHONE.NOTES + 1
+    elseif key == "DEL" then
+        if text == "" then note_line = math.max(1, note_line - 1) else notes[note_line] = text:sub(1, -2) end
+    else
+        text = text .. (key == "SPACE" and " " or key)
+        if text_width("- " .. text .. "_") <= PHONE.TEXT_WIDTH then notes[note_line] = text end
+    end
+end
+
+------------------------------------------------------------------ waypoint from the map
+-- The cross is always in the centre: a touch on the map brings that point to the centre
+local NAV = {}
+for _, name in ipairs({"INDEX", "LAT", "LON", "ELV", "TIME"}) do NAV[name] = get_param_handle("CMFD_NAV_SET_" .. name) end
+local NAV_FYT_SET = get_param_handle("CMFD_NAV_FYT_SET")
+local UFCP_WPT_NUM_LAST = get_param_handle("UFCP_WPT_NUM_LAST")
+local HEADING = get_param_handle("AVIONICS_HDG")
+local WPT_FREE = get_param_handle("PHONE_WPT_FREE")         -- first free waypoint, from Systems/CMFD/map.lua
+local WPT_USED = get_param_handle("PHONE_WPT_USED")         -- 1: PHONE_WPT_NUMBER exists
+
+local function map_center()
+    if wpt.x then return wpt.x, wpt.y end
+    return position()
+end
+
+-- right, up: screen units of the page
+local function pan(right, up)
+    local x, y = map_center()
+    local heading, scale = math.rad(HEADING:get()), RANGES[range_index] / NM / PHONE.MAP_RADIUS
+    wpt.x = x + (up * math.cos(heading) - right * math.sin(heading)) * scale
+    wpt.y = y + (up * math.sin(heading) + right * math.cos(heading)) * scale
+    if wpt.saved then wpt.saved, wpt.steer, wpt.number = nil, nil, nil end
+end
+
+local function wpt_number()
+    return wpt.saved or wpt.number or clamp(WPT_FREE:get(), 1, LAST_WAYPOINT)
+end
+
+local function change_number(step)
+    wpt.number = (wpt_number() - 1 + step) % LAST_WAYPOINT + 1
+    wpt.saved, wpt.steer = nil, nil
+end
+
+local function degrees(value, positive, negative, digits)
+    local minutes = math.floor(math.abs(value) * 60000 + 0.5)
+    return string.format("%s %0" .. digits .. "d %06.3f", value < 0 and negative or positive,
+        math.floor(minutes / 60000), minutes % 60000 / 1000)
+end
+
+local function save_waypoint()
+    local number = wpt_number()
+    if wpt.saved then
+        NAV_FYT_SET:set(number)
+        wpt.steer = true
+    elseif NAV.INDEX:get() < 0 then         -- same entry as the WPT page of the UFCP
+        local x, y = map_center()
+        local lat, lon = Terrain.convertMetersToLatLon(x, y)
+        NAV.LAT:set(lat)
+        NAV.LON:set(lon)
+        NAV.ELV:set(Terrain.GetHeight(x, y) * M_FT)
+        NAV.TIME:set(0)
+        NAV.INDEX:set(number)
+        UFCP_WPT_NUM_LAST:set(-1)           -- the UFCP reads it again
+        wpt.saved, wpt.x, wpt.y = number, x, y
+    end
+end
+
+local function show_waypoint()
+    local x, y = map_center()
+    local own_x, own_y = position()
+    local dx, dy = x - own_x, y - own_y
+    local heading, scale = math.rad(HEADING:get()), NM / RANGES[range_index] * PHONE.MAP_RADIUS
+    local right, up = (dx * math.sin(heading) - dy * math.cos(heading)) * scale, -(dx * math.cos(heading) + dy * math.sin(heading)) * scale
+    put("PHONE_OWN_X", right)
+    put("PHONE_OWN_Y", up)
+    put("PHONE_OWN_ON", right * right + up * up < PHONE.MAP_EDGE ^ 2 and 1 or 0)
+    put("PHONE_RANGE", RANGES[range_index])
+    put("PHONE_MAP_X", x)
+    put("PHONE_MAP_Z", y)
+    local lat, lon = Terrain.convertMetersToLatLon(x, y)
+    put_text("PHONE_WPT_POS", degrees(lat, "N", "S", 2) .. "   " .. degrees(lon, "E", "W", 3))
+    put_text("PHONE_WPT_FROM", string.format("BRG %03.0f   %.1f NM", math.floor(math.deg(math.atan2(dy, dx)) + 0.5) % 360,
+        math.sqrt(dx * dx + dy * dy) * NM))
+    put_text("PHONE_WPT_INFO", string.format("ELEV %.0f ft   Range %d NM", Terrain.GetHeight(x, y) * M_FT, RANGES[range_index]))
+    local number = wpt_number()
+    put("PHONE_WPT_NUMBER", number)
+    put_text("PHONE_WPT_ACTION", (wpt.steer and "ACTIVE " or wpt.saved and "GO TO " or WPT_USED:get() == 1 and "REPLACE " or "SAVE ")
+        .. string.format("WP %02d", number))
+end
+
+local WPT_ACTIONS = {
+    ["LEFT"] = function() pan(-0.05, 0) end, ["RIGHT"] = function() pan(0.05, 0) end,
+    ["UP"] = function() pan(0, 0.05) end, ["DOWN"] = function() pan(0, -0.05) end,
+    ["OUT"] = function() range_index = math.min(range_index + 1, #RANGES) end,
+    ["IN"] = function() range_index = math.max(range_index - 1, 1) end,
+    ["WP -"] = function() change_number(-1) end, ["WP +"] = function() change_number(1) end,
+    ["SAVE"] = save_waypoint, ["ME"] = function() wpt = {number = not wpt.saved and wpt.number or nil} end,
+}
+
+local function touch_waypoint(row, column)
+    if row >= 14 then
+        for _, button in ipairs(PHONE_WPT_BUTTONS[row <= 15 and 1 or 2]) do
+            if column >= button[2] and column <= button[3] then WPT_ACTIONS[button[1]]() end
+        end
+    elseif row >= 4 then                    -- same places as the zones of the 3D model
+        pan((column - 3.5) * 0.34, 1.48 - (row - 1) * 0.2 - PHONE.MAP_Y)
+    end
+end
+
 local function show()
     local state = place[app]
     local title = TITLES[app]
@@ -194,9 +333,19 @@ local function show()
     put("PHONE_HOME_SEL", home_sel)
     local time = math.floor(get_absolute_model_time() / 60) % 1440
     put_text("PHONE_CLOCK", string.format("%02d:%02d", math.floor(time / 60), time % 60))
-    if app == PHONE_APP.HOME or app == PHONE_APP.SA then show_lines({}) end
+    local map = app == PHONE_APP.SA or app == PHONE_APP.WAYPOINT
+    put("PHONE_MAP_SHOWN", map and 1 or 0)
+    if app == PHONE_APP.HOME or map then show_lines({}) end
     if app == PHONE_APP.SA then
+        range_index = math.max(range_index, SA_FIRST_RANGE)
+        put("PHONE_OWN_X", 0)
+        put("PHONE_OWN_Y", 0)
+        put("PHONE_OWN_ON", 1)
         show_sa()
+    elseif app == PHONE_APP.WAYPOINT then
+        show_waypoint()
+    elseif app == PHONE_APP.NOTES then
+        show_notes()
     elseif app == PHONE_APP.AIRFIELDS then
         show_airfields(state)
     elseif groups[app] then
@@ -210,9 +359,11 @@ end
 local function move(step)
     local state = place[app]
     if app == PHONE_APP.HOME then
-        home_sel = (home_sel - 1 + step) % 4 + 1
-    elseif app == PHONE_APP.SA then
-        range_index = clamp(range_index - (step > 0 and 1 or -1), 1, #RANGES)
+        home_sel = (home_sel - 1 + step) % PHONE_APP.WAYPOINT + 1
+    elseif app == PHONE_APP.SA or app == PHONE_APP.WAYPOINT then
+        range_index = clamp(range_index - (step > 0 and 1 or -1), app == PHONE_APP.SA and SA_FIRST_RANGE or 1, #RANGES)
+    elseif app == PHONE_APP.NOTES then
+        note_line = clamp(note_line + (step > 0 and 1 or -1), 1, PHONE.NOTES)
     elseif not state.open then
         local count = groups[app] and #groups[app] or math.min(#airfields, AIRFIELDS_LISTED)
         if count > 0 then
@@ -231,6 +382,10 @@ local function select(touched)
             sort_airfields()
             place[app] = {list = 1, line = 1}
         end
+    elseif app == PHONE_APP.NOTES then
+        press_key("NEXT")
+    elseif app == PHONE_APP.WAYPOINT then
+        save_waypoint()
     elseif app ~= PHONE_APP.SA and not state.open then
         if groups[app] or airfields[state.list] then state.open, state.line = state.list, 1 end
     elseif app == PHONE_APP.CHECKLIST then
@@ -264,15 +419,19 @@ local function touch(zone)
         move((bar == 3 and -1 or 1) * (app == PHONE_APP.HOME and 1 or PHONE.PAGE_STEP))
     else
         local row = math.floor((zone - 1) / PHONE.COLUMNS) + 1
-        local column = (zone - 1) % PHONE.COLUMNS < PHONE.COLUMNS / 2 and 1 or 2        -- half of the screen
-        if app == PHONE_APP.HOME then       -- icons: lines 2 to 6 and 8 to 12
-            local line = row >= 2 and row <= 6 and 0 or row >= 8 and row <= 12 and 1
-            if line then
-                home_sel = line * 2 + column
+        local column = (zone - 1) % PHONE.COLUMNS + 1
+        if app == PHONE_APP.HOME then       -- icons and their names: lines 1 to 5, 6 to 11 and 12 to 16
+            if row <= 16 then
+                home_sel = (row <= 5 and 0 or row <= 11 and 2 or 4) + (column <= PHONE.COLUMNS / 2 and 1 or 2)
                 select(true)
             end
+        elseif app == PHONE_APP.NOTES then
+            local key = PHONE_KEYS[(row - PHONE.KEYS_ROW) * PHONE.COLUMNS + column]
+            if row <= PHONE.NOTES then note_line = row elseif row >= PHONE.KEYS_ROW and key then press_key(key) end
+        elseif app == PHONE_APP.WAYPOINT then
+            touch_waypoint(row, column)
         elseif app == PHONE_APP.SA then     -- the range is in line 2
-            if row <= 2 then range_index = range_index % #RANGES + 1 end
+            if row <= 2 then range_index = range_index < #RANGES and range_index + 1 or SA_FIRST_RANGE end
         elseif shown.list and shown.first + row - 1 <= shown.count then
             local state = place[app]
             state[state.open and "line" or "list"] = shown.first + row - 1
@@ -360,9 +519,12 @@ put("PHONE_ON", 0)
 put("PHONE_STOWED", 0)
 put("PHONE_OUT", 0)
 put("PHONE_RANGE", RANGES[range_index])
-for _, name in ipairs({"CLOCK", "TITLE", "SA_RANGE", "SA_HEADING", "SA_DATA"}) do put_text("PHONE_" .. name, " ") end
+for _, name in ipairs({"CLOCK", "TITLE", "SA_RANGE", "SA_HEADING", "SA_DATA", "WPT_POS", "WPT_FROM", "WPT_INFO", "WPT_ACTION"}) do put_text("PHONE_" .. name, " ") end
 show_lines({})
 put("PHONE_APP", app)
+put("PHONE_MAP_SHOWN", 0)
+put("PHONE_OWN_ON", 0)
+put("PHONE_WPT_NUMBER", 1)
 for _, name in ipairs({"TOGGLE", "UP", "DOWN", "SELECT", "BACK", "STOW", "TAKE"}) do dev:listen_command(device_commands["PHONE_" .. name]) end
 for i = 1, PHONE.TOUCH do dev:listen_command(device_commands["PHONE_TOUCH_" .. i]) end
 

@@ -1,5 +1,5 @@
 -- Texts of the phone. {text, value}. A line without value is a heading in the guides.
--- Up to about 30 characters per line, counting both parts.
+-- A text that does not fit beside its value is cut with "..": see PHONE_TEXT_WIDTHS.
 PHONE_CHECKLISTS = {
     {"Before start", {
         {"Parking brake", "SET"}, {"Throttle", "CUTOFF"}, {"Battery", "ON"}, {"Generator", "ON"},
@@ -19,7 +19,7 @@ PHONE_CHECKLISTS = {
         {"Climb speed", "150-170 KT"}, {"Torque", "95 % MAX"},
     }},
     {"Attack", {
-        {"Fuel and bingo", "CHECK"}, {"RWR", "ON"}, {"A/G or A/A mode", "SET"}, {"Weapon on SMS page", "SELECT"},
+        {"Fuel and bingo", "CHECK"}, {"RWR", "ON"}, {"A/G or A/A mode", "SET"}, {"SMS weapon", "SELECT"},
         {"Laser code", "CHECK"}, {"Late arm", "ON"}, {"Master arm", "LIVE"},
     }},
     {"Approach and landing", {
@@ -31,7 +31,7 @@ PHONE_CHECKLISTS = {
         {"Throttle", "CUTOFF"}, {"Fuel main pump", "OFF"}, {"Battery", "OFF"},
     }},
     {"Emergency: engine out", {
-        {"Glide speed", "HOLD"}, {"Stores", "JETTISON"}, {"Fuel main pump", "CHECK AUTO"}, {"Restart", "TRY ONCE"},
+        {"Glide speed", "HOLD"}, {"Stores", "JETTISON"}, {"Fuel main pump", "AUTO"}, {"Restart", "TRY ONCE"},
         {"Nearest airfield", "SEE APP"}, {"Not possible", "EJECT"},
     }},
     {"Emergency: hydraulic", {
@@ -69,4 +69,12 @@ PHONE_GUIDES = {
         {"MORE THAN 300 KG"}, {"G limit", "+5.5 / -2.5"}, {"Wing breaks", "+7.4 / -3.3"},
         {"SPEED"}, {"Gear and flaps", "150 KT"}, {"Alarm", "340 KT"}, {"Wing breaks", "385 KT"},
     }},
+}
+
+-- Width of the characters 32 to 126 of the font, in hundredths of its height
+PHONE_TEXT_WIDTHS = {
+    32, 40, 46, 84, 64, 95, 78, 27, 39, 39, 50, 84, 32, 36, 32, 34, 64, 64, 64, 64, 64, 64, 64, 64,
+    64, 64, 34, 34, 84, 84, 84, 53, 100, 68, 69, 70, 77, 63, 58, 77, 75, 29, 29, 66, 56, 86, 75, 79,
+    60, 79, 69, 63, 61, 73, 68, 99, 69, 61, 69, 39, 34, 39, 84, 50, 50, 61, 63, 55, 63, 62, 35, 63,
+    63, 28, 28, 58, 28, 97, 63, 61, 63, 63, 41, 52, 39, 63, 59, 82, 59, 59, 52, 64, 34, 64, 84,
 }

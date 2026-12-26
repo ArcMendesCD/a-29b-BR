@@ -1221,3 +1221,12 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 - **`Systems/PHONE/phone.lua`:** `update_zones()` shows, with `hide()` of the clickable reference (already used for the throttle in `engine.lua`), the touch zones only while the phone is in front of the pilot, and the shelf zone only while it lies there.
 - **`command_defs.lua`:** new `PHONE_TAKE`, last in the list, used by the shelf zone. It only takes the phone out, so a click on it can never stow the phone.
 - **`clickabledata.lua`:** `updatable` removed.
+
+### 2026-12-25 — Cockpit phone: touches confirmed, text shape, notepad and map waypoint (last three not yet confirmed in DCS)
+
+- **Confirmed by the user in DCS:** the touch zones fixed in the use pose work.
+- **Reported by the user:** texts over each other and letters looking stretched. Measured on the screenshots: the letters were about 1.7 times wider than the font. `PHONE/page.lua` now uses a width of 0.296 x the height (it was 0.5) and slightly taller letters. A text that does not fit beside its value is cut with "..", using the widths of the font in `Systems/PHONE/content.lua`; none of the checklist or guide texts needs the cut.
+- **Notepad:** 9 lines and a keyboard on the screen. The notes last until the end of the mission; they are not written to disk.
+- **Map waypoint:** the map of the SA page with a cross in the centre. A touch brings that point to the centre; LEFT, RIGHT, UP, DOWN move it by small steps, OUT and IN change the range (1 to 160 NM), ME goes back to the aircraft. The button saves the point (position and terrain elevation) as the first free waypoint, or the one chosen with WP - and WP + (1 to 79; it says REPLACE if it exists). A second touch makes it the active waypoint. It uses the same entry as the WPT page of the UFCP (`CMFD_NAV_SET_*`).
+- **`Systems/CMFD/map.lua`:** the map of the phone can have another centre than the aircraft; publishes the first free waypoint.
+- **Checked outside DCS:** typing, touch to coordinates (error below 2 m), saving through the real `nav.lua`, waypoint shown on the map, active waypoint, numbers 1 to 79, no text that looks like a number.

@@ -16,8 +16,19 @@ PHONE = {
     MAP_WAYPOINTS = 24,
     MAP_AIRFIELDS = 10,
     MAP_ROUTE = 24,         -- legs of the route
+    TEXT_WIDTH = 15.6,      -- space for one line of text, in heights of the font
+    NOTES = 9,              -- lines of the notepad; the keyboard uses lines 11 to 17
+    KEYS_ROW = 11,
     MAP_Y = -0.2, MAP_RADIUS = 0.88, MAP_EDGE = 0.96,
 }
 
-PHONE_APP = {HOME = 0, SA = 1, CHECKLIST = 2, AIRFIELDS = 3, WEAPONS = 4}
+PHONE_APP = {HOME = 0, SA = 1, CHECKLIST = 2, AIRFIELDS = 3, WEAPONS = 4, NOTES = 5, WAYPOINT = 6}
+PHONE_KEYS = {}             -- six in each line
+for key in ("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-/"):gmatch(".") do PHONE_KEYS[#PHONE_KEYS + 1] = key end
+for _, key in ipairs({"SPACE", "DEL", "NEXT"}) do PHONE_KEYS[#PHONE_KEYS + 1] = key end
+-- Map waypoint: buttons in lines 14-15 and 16-17. {text, first column, last column}
+PHONE_WPT_BUTTONS = {
+    {{"LEFT", 1, 1}, {"RIGHT", 2, 2}, {"UP", 3, 3}, {"DOWN", 4, 4}, {"OUT", 5, 5}, {"IN", 6, 6}},
+    {{"WP -", 1, 1}, {"SAVE", 2, 4}, {"WP +", 5, 5}, {"ME", 6, 6}},
+}
 PHONE_STYLE = {NORMAL = 1, DIM = 2, GREEN = 3, HEADING = 4}

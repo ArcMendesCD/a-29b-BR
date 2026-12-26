@@ -21,6 +21,12 @@ local CMFD_NAV_FYT = get_param_handle("CMFD_NAV_FYT")
 local PHONE_ON = get_param_handle("PHONE_ON")
 local PHONE_APP_SHOWN = get_param_handle("PHONE_APP")
 local PHONE_RANGE = get_param_handle("PHONE_RANGE")
+local PHONE_MAP_X = get_param_handle("PHONE_MAP_X")          -- centre of the map of the waypoint app
+local PHONE_MAP_Z = get_param_handle("PHONE_MAP_Z")
+local PHONE_WPT_NUMBER = get_param_handle("PHONE_WPT_NUMBER")
+local PHONE_WPT_USED = get_param_handle("PHONE_WPT_USED")
+local PHONE_WPT_FREE = get_param_handle("PHONE_WPT_FREE")
+PHONE_WPT_FREE:set(1)
 local PHONE_THREAT = get_param_handle("PHONE_SA_THREAT")
 PHONE_THREAT:set(" ")
 
@@ -43,8 +49,17 @@ end
 local function bearing(x, y) return math.deg(math.atan2(y, x)) % 360 end
 
 local function phone_map()
-    if PHONE_ON:get() ~= 1 or PHONE_APP_SHOWN:get() ~= PHONE_APP.SA then return nil end
-    return {y = PHONE.MAP_Y, radius = PHONE.MAP_RADIUS, edge = PHONE.MAP_EDGE, range = PHONE_RANGE:get(), areas = true, waypoints = true}
+    local app = PHONE_APP_SHOWN:get()
+    if PHONE_ON:get() ~= 1 or app ~= PHONE_APP.SA and app ~= PHONE_APP.WAYPOINT then return nil end
+    local x, z
+    if app == PHONE_APP.WAYPOINT then
+        x, z = PHONE_MAP_X:get(), PHONE_MAP_Z:get()
+        local free = 1
+        while free < 79 and nav_fyt_list[free + 1] do free = free + 1 end       -- 80 to 89 are the MARK points
+        PHONE_WPT_FREE:set(free)
+        PHONE_WPT_USED:set(nav_fyt_list[PHONE_WPT_NUMBER:get() + 1] and 1 or 0)
+    end
+    return {x = x, z = z, y = PHONE.MAP_Y, radius = PHONE.MAP_RADIUS, edge = PHONE.MAP_EDGE, range = PHONE_RANGE:get(), areas = true, waypoints = true}
 end
 
 -- What this CMFD shows. y: centre of the map; radius: compass rose; edge: limit of the map;
@@ -262,11 +277,12 @@ function update_map()
             circles = circles or find_circles(own_x, own_y)
             local scale = NM / map.range * map.radius
             display.Y:set(map.y)
-            draw_circles(display, map, circles, own_x, own_y, scale)
-            draw_waypoints(display, map, own_x, own_y, scale)
+            local x, y = map.x or own_x, map.z or own_y
+            draw_circles(display, map, circles, x, y, scale)
+            draw_waypoints(display, map, x, y, scale)
             if display.airfields then
-                draw_airfields(display, map, own_x, own_y, scale)
-                draw_route(display, map, own_x, own_y, scale)
+                draw_airfields(display, map, x, y, scale)
+                draw_route(display, map, x, y, scale)
                 warn_threat()
             end
         end

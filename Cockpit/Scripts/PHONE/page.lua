@@ -8,9 +8,9 @@ SetScale(FOV)       -- half the width of the screen, set by sw in device_init.lu
 
 local RESOURCES = LockOn_Options.script_path .. "PHONE/Resources/"
 local FONT_NAME = "font_dejavu_lgc_sans_22_white"
-local TEXT = {0.0038, 0.5 * 0.0038, 0, 0}
-local TITLE = {0.0052, 0.5 * 0.0052, 0, 0}
-local SMALL = {0.0030, 0.5 * 0.0030, 0, 0}
+-- Width of 0.3 x the height: natural shape of this font, measured in DCS (0.5 looked stretched)
+local function size(height) return {height, 0.296 * height, 0, 0} end
+local TEXT, TITLE, SMALL, KEY_TEXT = size(0.0048), size(0.0062), size(0.0038), size(0.0034)
 
 DEFAULT_LEVEL = 8
 stroke_thickness = 1.5
@@ -128,19 +128,22 @@ end
 -- Home
 local home = add_app(PHONE_APP.HOME)
 local ICONS = MakeMaterial(RESOURCES .. "a29b_phone_icons.png", {255, 255, 255, 255})
-for i, name in ipairs({"SA", "Checklist", "Airfields", "Weapons"}) do
+for i, name in ipairs({"SA", "Checklist", "Airfields", "Weapons", "Notepad", "Waypoint"}) do
     local col, line = (i - 1) % 2, math.floor((i - 1) / 2)
-    local x, y = -0.47 + col * 0.94, 0.9 - line * 1.15
-    local frame = addFillBox(nil, 0.78, 0.78, "CenterCenter", {x, y}, home, nil, MakeMaterial(nil, {90, 200, 255, 255}))
+    local x, y = -0.47 + col * 0.94, 1.05 - line * 1.05
+    local frame = addFillBox(nil, 0.70, 0.70, "CenterCenter", {x, y}, home, nil, MakeMaterial(nil, {90, 200, 255, 255}))
     frame.element_params = {"PHONE_HOME_SEL"}
     frame.controllers = {{"parameter_compare_with_number", 0, i}}
-    add_picture(home, ICONS, x, y, 0.72, 0.72, col / 2, line / 2, (col + 1) / 2, (line + 1) / 2)
-    addText(nil, name, TEXT, "CenterCenter", {x, y - 0.48}, home, nil, nil, WHITE)
+    add_picture(home, ICONS, x, y, 0.64, 0.64, col / 2, line / 3, (col + 1) / 2, (line + 1) / 3)
+    addText(nil, name, TEXT, "CenterCenter", {x, y - 0.43}, home, nil, nil, WHITE)
 end
 
--- SA: map with the heading up
+-- Map with the heading up, for the SA and the waypoint
 local sa = add_app(PHONE_APP.SA)
-local center = addPlaceholder(nil, {0, PHONE.MAP_Y}, sa)
+local map = addPlaceholder(nil, {0, 0}, root.name)
+map.element_params = {"PHONE_MAP_SHOWN"}
+map.controllers = {{"parameter_compare_with_number", 0, 1}}
+local center = addPlaceholder(nil, {0, PHONE.MAP_Y}, map.name)
 local GREY = MakeMaterial(nil, {45, 58, 72, 255})
 local function add_ring(radius)
     local ring = addMesh(nil, nil, nil, {0, 0}, "triangles", center.name, nil, GREY)
@@ -160,9 +163,43 @@ draw_map("PHONE", center.name, {
     airfields = PHONE.MAP_AIRFIELDS, route = PHONE.MAP_ROUTE, text = SMALL, width = 0.012,
     red = font(255, 90, 80), magenta = font(255, 130, 250), cyan = CYAN,
 })
-addMesh(nil, {{0, 0.09}, {0.07, -0.08}, {0, -0.04}, {-0.07, -0.08}}, {0, 1, 2, 0, 2, 3}, {0, 0}, "triangles", center.name, nil,
+local own = addMesh(nil, {{0, 0.09}, {0.07, -0.08}, {0, -0.04}, {-0.07, -0.08}}, {0, 1, 2, 0, 2, 3}, {0, 0}, "triangles", center.name, nil,
     MakeMaterial(nil, {255, 255, 255, 255}))
+own.element_params = {"PHONE_OWN_ON", "PHONE_OWN_X", "PHONE_OWN_Y"}
+own.controllers = {{"parameter_compare_with_number", 0, 1}, {"move_left_right_using_parameter", 1, GetScale()},
+    {"move_up_down_using_parameter", 2, GetScale()}}
 add_param_text(sa, "PHONE_SA_RANGE", TEXT, "LeftCenter", -0.92, 1.3, CYAN)
 add_param_text(sa, "PHONE_SA_HEADING", TEXT, "CenterCenter", 0, 0.92, WHITE)
 add_param_text(sa, "PHONE_SA_DATA", TEXT, "LeftCenter", -0.92, -1.35, WHITE)
 add_param_text(sa, "PHONE_SA_THREAT", TEXT, "LeftCenter", -0.92, -1.58, font(255, 90, 80))
+
+-- Touch keys: x, y of the centre
+local KEY = MakeMaterial(nil, {28, 40, 56, 255})
+local function add_key(parent, x, y, w, h, label, font_size)
+    addFillBox(nil, w, h, "CenterCenter", {x, y}, parent, nil, KEY)
+    if label then addText(nil, label, font_size, "CenterCenter", {x, y}, parent, nil, nil, WHITE) end
+end
+
+-- Notepad: the text uses the lines above
+local notes = add_app(PHONE_APP.NOTES)
+for i, key in ipairs(PHONE_KEYS) do
+    local column, line = (i - 1) % PHONE.COLUMNS, math.floor((i - 1) / PHONE.COLUMNS)
+    add_key(notes, (column - 2.5) * 0.32, 1.48 - (PHONE.KEYS_ROW - 1 + line) * 0.2, 0.30, 0.18, key, #key > 1 and KEY_TEXT or TEXT)
+end
+
+-- Waypoint from the map: the cross marks the point
+local waypoint = add_app(PHONE_APP.WAYPOINT)
+local CROSS = MakeMaterial(nil, {255, 210, 60, 255})
+for _, box in ipairs({{0.12, 0, 0.12, 0.014}, {-0.12, 0, 0.12, 0.014}, {0, 0.12, 0.014, 0.12}, {0, -0.12, 0.014, 0.12}, {0, 0, 0.02, 0.02}}) do
+    addFillBox(nil, box[3], box[4], "CenterCenter", {box[1], PHONE.MAP_Y + box[2]}, waypoint, nil, CROSS)
+end
+add_param_text(waypoint, "PHONE_WPT_POS", TEXT, "LeftCenter", -0.92, 1.5, WHITE)
+add_param_text(waypoint, "PHONE_WPT_FROM", TEXT, "LeftCenter", -0.92, 1.3, CYAN)
+add_param_text(waypoint, "PHONE_WPT_INFO", TEXT, "LeftCenter", -0.92, 1.1, CYAN)
+for line, buttons in ipairs(PHONE_WPT_BUTTONS) do
+    for _, button in ipairs(buttons) do
+        local x, y = ((button[2] + button[3]) / 2 - 3.5) * 0.32, line == 1 and -1.26 or -1.6
+        add_key(waypoint, x, y, (button[3] - button[2] + 1) * 0.32 - 0.02, 0.3, button[1] ~= "SAVE" and button[1], KEY_TEXT)
+        if button[1] == "SAVE" then add_param_text(waypoint, "PHONE_WPT_ACTION", TEXT, "CenterCenter", x, y, WHITE) end
+    end
+end
