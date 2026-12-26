@@ -303,8 +303,8 @@ local function show_waypoint()
     put_text("PHONE_WPT_INFO", string.format("ELEV %.0f ft   Range %d NM", Terrain.GetHeight(x, y) * M_FT, RANGES[range_index]))
     local number = wpt_number()
     put("PHONE_WPT_NUMBER", number)
-    put_text("PHONE_WPT_ACTION", (wpt.steer and "ACTIVE " or wpt.saved and "GO TO " or WPT_USED:get() == 1 and "REPLACE " or "SAVE ")
-        .. string.format("WP %02d", number))
+    put_text("PHONE_WPT_ACTION", (wpt.steer and "ACTIVE WP " or wpt.saved and "GO TO WP " or WPT_USED:get() == 1 and "REPLACE " or "SAVE WP ")
+        .. string.format("%02d", number))
 end
 
 local WPT_ACTIONS = {
