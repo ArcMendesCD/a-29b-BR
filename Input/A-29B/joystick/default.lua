@@ -6,6 +6,11 @@ local res = external_profile("Config/Input/Aircrafts/common_joystick_binding.lua
 
 join(res.keyCommands,{
 
+-- Crew: seats and control of the aircraft
+{down = iCommandViewCockpitChangeSeat, value_down = 1, name = _('Occupy Front Seat'),        category = _('Crew')},
+{down = iCommandViewCockpitChangeSeat, value_down = 2, name = _('Occupy Rear Seat'),         category = _('Crew')},
+{down = iCommandNetCrewRequestControl,                 name = _('Request Aircraft Control'), category = _('Crew')},
+
 
 
 

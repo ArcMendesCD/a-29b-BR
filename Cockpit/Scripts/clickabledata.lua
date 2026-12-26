@@ -307,3 +307,25 @@ if PHONE_INSTALLED then
         elements["PNT_PHONE_" .. i] = phone_button(names[i] or "Phone Screen", device_commands["PHONE_TOUCH_" .. i])
     end
 end
+
+-- REAR COCKPIT: same controls on the connectors REAR_PNT_*. Each seat only clicks on its own ones,
+-- otherwise the rear pilot would click on the front panel through the rear one.
+dofile(LockOn_Options.script_path.."REAR/REAR_defs.lua")
+if REAR_CLICKS_INSTALLED then
+    local both_seats = {PNT_129 = true, PNT_MIRROR_LEFT = true, PNT_MIRROR_RIGHT = true}    -- canopy and mirrors
+    local front_only = {PNT_481 = true, PNT_482 = true}     -- HUD switches, not on the rear panel
+    local front = {}
+    for name in pairs(elements) do front[#front + 1] = name end
+    for _, name in ipairs(front) do
+        if not both_seats[name] then
+            local element = elements[name]
+            element.crew_member_access = {CREW_FRONT}
+            if not name:find("PHONE") and not front_only[name] then
+                local copy = {}
+                for key, value in pairs(element) do copy[key] = value end
+                copy.crew_member_access = {CREW_REAR}
+                elements["REAR_"..name] = copy
+            end
+        end
+    end
+end

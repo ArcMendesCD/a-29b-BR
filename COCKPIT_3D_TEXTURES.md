@@ -1234,3 +1234,21 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 ### 2026-12-26 — Cockpit phone: approved by the user in DCS
 
 - The user tested the version with the natural letter shape, the notepad and the map waypoint and approved it ("yes, it looks great"). Decision: keep.
+
+## Usable rear seat (December 26, 2026)
+
+- **Goal (Pipo):** sit in the rear seat, fly from it, hand over the control, with live displays and clickable controls. Branch `pipo/rear-seat`, on top of `pipo/phone` (both change `Cockpit_A-29B.EDM`).
+- **Seat:** `A-29B.lua` crew member 2 is now playable. `NetCrewControlPriority` defaults to "Ask Always" (it was "Instructor", which had no effect while the seat was locked).
+- **View:** `Views.lua` slot 2 moved from (-1.32, 0.794) to (-1.24, 0.432): the front eye point plus the offset of the rear model (-1.34, +0.138). The old point was 36 cm too high, outside the canopy.
+- **Keys:** `LAlt+1` front seat, `LAlt+2` rear seat, `J` request aircraft control. `1` and `2` alone are already the master modes. The same commands are available for the joystick, unassigned.
+- **3D (`Dev/rear_seat_v1/build.py`):** 200 connectors `REAR_*` (185 controls and 15 display points) and 404 nodes, no new mesh. Each connector hangs on the rear copy of the front node, so it moves with the part. Every original node, mesh and connector is byte-identical.
+- **Displays (`Cockpit/Scripts/REAR/`):** both CMFDs, UFCP, backup instrument and clock **repeat** the front ones. They load the same pages under one root element, drawn only for the player in the rear seat (`REAR_DISPLAYS_MODE`).
+  - The front CMFDs number themselves with the shared counter `CMFDNumber`; the rear pages use fixed numbers and do not touch it.
+  - Class `ccSimplestIndicator`: the CMFD pages need `text_from_lua_function` and `scale_using_parameter`, which exist only in `avSimplest.dll`. The FLIR picture reuses the render target of the front CMFD on the same side.
+  - One `page_subset` per display (issue 15). The rear backup instrument therefore draws its mask in metres.
+- **Clicks:** `clickabledata.lua` copies the front elements to the `REAR_PNT_*` connectors. `crew_member_access` (as in the AH-64D and CH-47F) keeps each seat on its own controls, otherwise the rear pilot could click the front panel through the rear one. Canopy and mirrors answer to both seats.
+- **Not in the rear cockpit:** HUD, HUD test and SBS switches, canopy handle, phone.
+- **Two players:** DCS offers Lua the crew events but no data channel; its synchronisation class (`avSyncable`) is C++ only. Nothing here synchronises switches, displays, weapons or waypoints. `Systems/crew.lua` writes `A-29B crew` lines to `dcs.log` (seat, events and, with two players, a state line every 10 s), so the logs of both players can be compared.
+- **If the cockpit stops loading:** set `REAR_DISPLAYS_INSTALLED = false` in `REAR/REAR_defs.lua`. `REAR_CLICKS_INSTALLED` does the same for the clicks.
+- **Checks outside DCS:** front and rear connectors match in every tested pose of all arguments; rear pages give the same elements as the front ones (3,493 for each CMFD), except the backup instrument mask; every clickable has its connector; Lua syntax; seat logic simulated. ModelViewer2: one of the first runs of the final file did not finish loading within 30 s, all later ones did.
+- **Status:** installed, **not tested in DCS**. Pending: seat change, rear eye point, displays, clicks, frame rate in both seats, `Spawn Objects`, and control handover with two players. Rollback of the model: `Dev/rear_seat_v1/antes/`.

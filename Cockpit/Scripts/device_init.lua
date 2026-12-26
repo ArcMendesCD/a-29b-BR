@@ -65,6 +65,9 @@ if PHONE_INSTALLED then
     creators[devices.PHONE]       = {"avLuaDevice"           ,LockOn_Options.script_path.."Systems/PHONE/phone.lua"}
 end
 
+-- Seat of this player and crew events
+creators[devices.CREW]            = {"avLuaDevice"           ,LockOn_Options.script_path.."Systems/crew.lua"}
+
 creators[devices.AUTOSTART]       = {"avLuaDevice"           ,LockOn_Options.script_path.."Systems/autostart.lua"}
 
 -- creators[devices.MAP]		      = {"LR::avSimplestMap"    ,LockOn_Options.script_path.."Systems/map.lua"}
@@ -82,6 +85,17 @@ indicators[#indicators + 1] = {"ccIndicator", LockOn_Options.script_path.."CLOCK
 -- Phone. Half of its touch width is the distance between the connectors CENTER and RIGHT, 0.036 m
 if PHONE_INSTALLED then
     indicators[#indicators + 1] = {"ccIndicator", LockOn_Options.script_path.."PHONE/init.lua" , devices.PHONE,{{"CENTER_PHONE_PNT","DOWN_PHONE_PNT","RIGHT_PHONE_PNT"}, {}}}
+end
+-- Rear cockpit: repeats the front displays. They come after the front ones, which count themselves (CMFDNumber).
+-- ccSimplestIndicator has the drawing functions of the CMFD pages, but no camera of its own
+dofile(LockOn_Options.script_path.."REAR/REAR_defs.lua")
+if REAR_DISPLAYS_INSTALLED then
+    local rear = LockOn_Options.script_path.."REAR/"
+    indicators[#indicators + 1] = {"ccSimplestIndicator", rear.."CMFD_Left_init.lua" , devices.CMFD,{{"REAR_CENTER_HDD001_PNT","REAR_DOWN_HDD001_PNT","REAR_RIGHT_HDD001_PNT"}, {}}}
+    indicators[#indicators + 1] = {"ccSimplestIndicator", rear.."CMFD_Right_init.lua" , devices.CMFD,{{"REAR_CENTER_HDD002_PNT","REAR_DOWN_HDD002_PNT","REAR_RIGHT_HDD002_PNT"}, {}}}
+    indicators[#indicators + 1] = {"ccIndicator", rear.."BFI_init.lua" , nil,{{"REAR_CENTER_BFI_PNT","REAR_DOWN_BFI_PNT","REAR_RIGHT_BFI_PNT"}, {}}}
+    indicators[#indicators + 1] = {"ccIndicator", rear.."UFCP_init.lua" , devices.UFCP,{{"REAR_PTR-UFCP-CENTER","REAR_PTR-UFCP-DOWN","REAR_PTR-UFCP-RIGHT"}, {}}}
+    indicators[#indicators + 1] = {"ccIndicator", rear.."CLOCK_init.lua" , devices.CLOCK,{{"REAR_CENTER_CLK","REAR_DOWN_CLK","REAR_RIGHT_CLK"}, {}}}
 end
 --indicators[#indicators + 1] = {"ccCamera", LockOn_Options.script_path.."FLIR/indicator.lua", devices.FLIR}
 --indicators[#indicators + 1] = {"ccCamera", LockOn_Options.script_path.."CMFD//Indicator/CMFD_HUD_Camera.lua", nil,	{{}}}

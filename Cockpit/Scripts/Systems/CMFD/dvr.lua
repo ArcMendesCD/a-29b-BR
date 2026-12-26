@@ -53,7 +53,7 @@ function get_doi()
         return CMFD_DVR_SOURCE_IDS.FWD_RCMFD
     end
 
-    -- Since there is no aft seat, the other CMFDs can't be DOI.
+    -- The aft CMFDs only repeat the front ones, so they can't be DOI.
 end
 
 function update_dvr()

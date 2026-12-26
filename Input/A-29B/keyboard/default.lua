@@ -6,6 +6,11 @@ local res = external_profile("Config/Input/Aircrafts/common_keyboard_binding.lua
 
 join(res.keyCommands,{
 
+-- Crew: seats and control of the aircraft
+{combos = {{key = '1', reformers = {'LAlt'}}}, down = iCommandViewCockpitChangeSeat, value_down = 1, name = _('Occupy Front Seat'),        category = _('Crew')},
+{combos = {{key = '2', reformers = {'LAlt'}}}, down = iCommandViewCockpitChangeSeat, value_down = 2, name = _('Occupy Rear Seat'),         category = _('Crew')},
+{combos = {{key = 'J'}}, down = iCommandNetCrewRequestControl,                 name = _('Request Aircraft Control'), category = _('Crew')},
+
 
 
 
