@@ -122,16 +122,17 @@ HSI_Data.controllers = {{"parameter_in_range", 0, CMFD_HSD_FORMAT_IDS.HSD-1, CMF
 
 local function add_data(x, y, align, formats, params, font, shown, value)
     object = addStrokeText(nil, "", CMFD_STRINGDEFS_DEF_X08, align, {x, y}, HSI_Data.name, nil, formats, font)
-    object.element_params = {BRIGHT}
-    object.controllers = {{"opacity_using_parameter", 0}}
+    -- Complete tables, set once: DCS gives a table with one item back as the item itself
+    local element_params, controllers = {BRIGHT}, {{"opacity_using_parameter", 0}}
     for i, param in ipairs(params) do
-        object.element_params[i + 1] = param
-        object.controllers[i + 1] = {"text_using_parameter", i, i - 1}
+        element_params[i + 1] = param
+        controllers[i + 1] = {"text_using_parameter", i, i - 1}
     end
     if shown then
-        object.element_params[#params + 2] = shown
-        object.controllers[#params + 2] = {"parameter_compare_with_number", #params + 1, value}
+        element_params[#params + 2] = shown
+        controllers[#params + 2] = {"parameter_compare_with_number", #params + 1, value}
     end
+    object.element_params, object.controllers = element_params, controllers
 end
 add_data(0, 0.86, "CenterCenter", {"%03.0f`"}, {"AVIONICS_HDG"}, CMFD_FONT_W)
 addStrokeBox(nil, 0.24, 0.084, "CenterCenter", {0, 0.86}, HSI_Data.name, nil, "CMFD_IND_WHITE")
