@@ -15,7 +15,8 @@ developerLink   = "https://github.com/luizrenault/a-29b-community",
 binaries 	 = 
 {
 	'avSimplest',
-	'A29B_EFM'
+	'A29B_EFM',
+	'A29B_sync'
 },
 
 Skins	=
