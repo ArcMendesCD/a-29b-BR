@@ -36,6 +36,7 @@ materials["CMFD_IND_BLUE_L"]     = { 70, 130, 180, 255}
 materials["CMFD_IND_BLACK"]      = {  0,   0,   0, 255}
 materials["CMFD_IND_DARK"]       = {  0,   0,   0, 128}
 materials["CMFD_IND_WHITE"]      = {238, 242, 242, 255}
+materials["CMFD_IND_GREY"]       = {130, 138, 138, 255}
 materials["CMFD_IND_WHITE_Y"]    = {255, 255, 240, 240}
 materials["CMFD_IND_PINK"]       = {160,  32, 240, 240}
 materials["CMFD_IND_MAGENTA"]    = {240,  70, 235, 255}

@@ -17,6 +17,26 @@ local HSD_DL_MODE = get_param_handle("CMFD_HSD_DL_MODE")
 local HSD_HSI_ORIGIN = get_param_handle("HSD_HSI_ORIGIN")
 HSD_HSI_ORIGIN:set(CMFD_MAP.HSD_DEP_Y)
 
+local CMFD_NAV_FYT_VALID = get_param_handle("CMFD_NAV_FYT_VALID")
+local CMFD_NAV_FYT_DTK_BRG = get_param_handle("CMFD_NAV_FYT_DTK_BRG")
+local ADHSI_HDG_SEL = get_param_handle("ADHSI_HDG_SEL")
+local ADHSI_GPS_HDG = get_param_handle("ADHSI_GPS_HDG")
+local AVIONICS_HDG = get_param_handle("AVIONICS_HDG")
+
+local HSD_RAD_HALF = get_param_handle("CMFD_HSD_RAD_HALF")
+local HSD_HDG_SEL_IN = get_param_handle("CMFD_HSD_HDG_SEL_IN")
+local HSD_FYT_MARK = get_param_handle("CMFD_HSD_FYT_MARK")
+local HSD_GPS_MARK = get_param_handle("CMFD_HSD_GPS_MARK")
+local HSD_GS = get_param_handle("CMFD_HSD_GS")
+local HSD_TRK = get_param_handle("CMFD_HSD_TRK")
+local HSD_TRK_TEXT = get_param_handle("CMFD_HSD_TRK_TEXT")
+local HSD_TRK_VALID = get_param_handle("CMFD_HSD_TRK_VALID")
+local HSD_TRK_IN = get_param_handle("CMFD_HSD_TRK_IN")
+local HSD_WIND_DIR = get_param_handle("CMFD_HSD_WIND_DIR")
+local HSD_WIND_SPEED = get_param_handle("CMFD_HSD_WIND_SPEED")
+local ROSE = {}
+for brg = 0, 350, 10 do ROSE[brg] = get_param_handle("CMFD_HSD_ROSE" .. brg) end
+
 local HSD_DEP_CHECKED = get_param_handle("CMFD_HSD_DEP_CHECKED")
 local HSD_SYM_CHECKED = get_param_handle("CMFD_HSD_SYM_CHECKED")
 local HSD_ANM_CHECKED = get_param_handle("CMFD_HSD_ANM_CHECKED")
@@ -78,12 +98,40 @@ local function coord_project(orig_lat_m, orig_lon_m, brg, dist)
     return orig_lat_m, orig_lon_m
 end
 
-local AVIONICS_HDG = get_param_handle("AVIONICS_HDG")
--- Distance on the HSD, in radii of the compass rose; 0 (hidden) below the map
+-- The map of the page, also used by map.lua. Screen units, from the centre; range: NM at the compass rose
+function hsd_map()
+    local dep = HSD_DEP_CHECKED:get() == 1
+    local y, radius = CMFD_MAP.HSD_CTR_Y, CMFD_MAP.HSD_CTR_RADIUS
+    if dep then y, radius = CMFD_MAP.HSD_DEP_Y, CMFD_MAP.HSD_DEP_RADIUS end
+    return {y = y, radius = radius, edge = radius, range = hsd_rad_sel, bottom = CMFD_MAP.HSD_BOTTOM - y, side = CMFD_MAP.HSD_SIDE}
+end
+
+local map, scale        -- of this update; scale: screen units in 1 m
+
+local function map_point(brg, distance)
+    distance = distance * scale
+    return distance * math.cos(math.rad(brg)), distance * math.sin(math.rad(brg))
+end
+
+-- Distance on the page, in screen units; 0 (hidden) outside of the map
 local function hsd_distance(brg, distance)
-    distance = distance * 0.000539957 / hsd_rad_sel
-    local height = distance * CMFD_MAP.HSD_RADIUS * math.cos(math.rad(brg - AVIONICS_HDG:get()))
-    return height + HSD_HSI_ORIGIN:get() > CMFD_MAP.HSD_BOTTOM + 0.04 and distance or 0
+    local x, y = map_point(brg, distance)
+    return inside_map(map, x, y, 0.03) and distance * scale or 0
+end
+
+-- Line between two points, cut at the limits of the map
+local function set_line(line, lat1, lon1, lat2, lon2)
+    local own_lat, _, own_lon = sensor_data.getSelfCoordinates()
+    local x1, y1, x2, y2 = line_in_map(map, (lat1 - own_lat) * scale, (lon1 - own_lon) * scale, (lat2 - own_lat) * scale, (lon2 - own_lon) * scale)
+    line.X:set(0)
+    if x1 then
+        line.BRG:set(math.deg(math.atan2(y1, x1)) % 360)
+        line.DIST:set(math.sqrt(x1 * x1 + y1 * y1))
+        line.BRG2:set(math.deg(math.atan2(y2 - y1, x2 - x1)) % 360)
+        line.Y:set(math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2))
+    else
+        line.Y:set(0)
+    end
 end
 
 local function update_waypoints()
@@ -129,29 +177,16 @@ local function update_contact_line()
         if nav_fyt_list[k] and nav_fyt_list[k].lat >= -90 and nav_fyt_list[k].lat <= 90 and nav_fyt_list[k].lon >= -180 and nav_fyt_list[k].lon <= 180 then
             local origin_lat_m = nav_fyt_list[k].lat_m
             local origin_lon_m = nav_fyt_list[k].lon_m
-            local hdg, distance = calc_brg_dist_elev_time(origin_lat_m, origin_lon_m, 0)
-
-            hdg = math.deg(hdg) % 360            
 
             HSD.CNT_LINE[k].ID:set(string.format("%02d", k-100))
-            HSD.CNT_LINE[k].BRG:set(hdg) -- Rotation relative to the HSI center
-            HSD.CNT_LINE[k].DIST:set(distance * 0.000539957 / hsd_rad_sel) -- Distance relative to the HSI center
-
-            if nav_fyt_list[k+1] and nav_fyt_list[k+1].lat >= -90 and nav_fyt_list[k+1].lat <= 90 and nav_fyt_list[k+1].lon >= -180 and nav_fyt_list[k+1].lon <= 180 then
-                local dest_lat_m = nav_fyt_list[k+1].lat_m
-                local dest_lon_m = nav_fyt_list[k+1].lon_m
-                local hdg2, distance2 = calc_brg_dist_elev_time(dest_lat_m, dest_lon_m, 0, origin_lat_m, origin_lon_m, 0)
-                hdg2 = math.deg(hdg2) % 360
-
-                HSD.CNT_LINE[k].BRG2:set(hdg2) -- Angle to next point
-                HSD.CNT_LINE[k].X:set(0)
-                HSD.CNT_LINE[k].Y:set(distance2 * 0.000539957 / hsd_rad_sel)
+            local dest = nav_fyt_list[k+1]
+            if k < 105 and dest and dest.lat >= -90 and dest.lat <= 90 and dest.lon >= -180 and dest.lon <= 180 then
+                set_line(HSD.CNT_LINE[k], origin_lat_m, origin_lon_m, dest.lat_m, dest.lon_m)
             else
-                HSD.CNT_LINE[k].BRG2:set(0)
                 HSD.CNT_LINE[k].X:set(0)
                 HSD.CNT_LINE[k].Y:set(0)
             end
-            
+
         else
             HSD.CNT_LINE[k].ID:set(string.format("%02d", k-100))
             HSD.CNT_LINE[k].BRG:set(0)
@@ -177,7 +212,6 @@ local function update_flight_areas()
             if nav_fyt_list[k] and nav_fyt_list[k].lat >= -90 and nav_fyt_list[k].lat <= 90 and nav_fyt_list[k].lon >= -180 and nav_fyt_list[k].lon <= 180 then
                 local origin_lat_m = nav_fyt_list[k].lat_m
                 local origin_lon_m = nav_fyt_list[k].lon_m
-                local hdg, distance = calc_brg_dist_elev_time(origin_lat_m, origin_lon_m, 0)
 
                 code = nav_fyt_list[k].code
 
@@ -186,8 +220,6 @@ local function update_flight_areas()
                     lon_sum = lon_sum + origin_lon_m
                     count = count + 1
                 end
-
-                hdg = math.deg(hdg) % 360 
 
                 if nav_fyt_list[k].type == CMFD_HSD_FLTAREA_TYPES.A or nav_fyt_list[k].type == CMFD_HSD_FLTAREA_TYPES.D or nav_fyt_list[k].type == CMFD_HSD_FLTAREA_TYPES.G then
                     color = CMFD_HSD_FLTAREA_COLORS.YELLOW
@@ -201,8 +233,6 @@ local function update_flight_areas()
                 HSD.FLT_AREA[k].ID:set(nav_fyt_list[k].code)
                 HSD.FLT_AREA[k].TYPE:set(nav_fyt_list[k].type)
                 HSD.FLT_AREA[k].COLOR:set(color)
-                HSD.FLT_AREA[k].BRG:set(hdg) -- Rotation relative to the HSI center
-                HSD.FLT_AREA[k].DIST:set(distance * 0.000539957 / hsd_rad_sel) -- Distance relative to the HSI center
 
                 local l = k + 1
                 if point == 6 then
@@ -210,14 +240,7 @@ local function update_flight_areas()
                 end
 
                 if nav_fyt_list[l] and nav_fyt_list[l].lat >= -90 and nav_fyt_list[l].lat <= 90 and nav_fyt_list[l].lon >= -180 and nav_fyt_list[l].lon <= 180 then
-                    local dest_lat_m = nav_fyt_list[l].lat_m
-                    local dest_lon_m = nav_fyt_list[l].lon_m
-                    local hdg2, distance2 = calc_brg_dist_elev_time(dest_lat_m, dest_lon_m, 0, origin_lat_m, origin_lon_m, 0)
-                    hdg2 = math.deg(hdg2) % 360
-
-                    HSD.FLT_AREA[k].BRG2:set(hdg2) -- Angle to next point
-                    HSD.FLT_AREA[k].X:set(0)
-                    HSD.FLT_AREA[k].Y:set(distance2 * 0.000539957 / hsd_rad_sel)
+                    set_line(HSD.FLT_AREA[k], origin_lat_m, origin_lon_m, nav_fyt_list[l].lat_m, nav_fyt_list[l].lon_m)
                 else
                     HSD.FLT_AREA[k].BRG2:set(0)
                     HSD.FLT_AREA[k].X:set(0)
@@ -242,10 +265,11 @@ local function update_flight_areas()
             local hdg, distance = calc_brg_dist_elev_time(label_lat, label_lon, 0)
             hdg = math.deg(hdg) % 360  
 
-            HSD.FLT_AREA_LABEL[area].BOOL:set(1)
+            distance = hsd_distance(hdg, distance)
+            HSD.FLT_AREA_LABEL[area].BOOL:set(distance > 0 and 1 or 0)
             HSD.FLT_AREA_LABEL[area].ID:set(code)
             HSD.FLT_AREA_LABEL[area].BRG:set(hdg) -- Rotation relative to the HSI center
-            HSD.FLT_AREA_LABEL[area].DIST:set(distance * 0.000539957 / hsd_rad_sel) -- Rotation relative to the HSI center
+            HSD.FLT_AREA_LABEL[area].DIST:set(distance)
             HSD.FLT_AREA_LABEL[area].COLOR:set(color)
         else
             HSD.FLT_AREA_LABEL[area].BOOL:set(0)
@@ -257,12 +281,57 @@ local function update_flight_areas()
     end
 end
 
+-- 1 if a mark of the compass rose is on the page and clear of the ADHSI label of OSS 26
+local function on_page(brg, distance)
+    local angle = math.rad(brg - AVIONICS_HDG:get())
+    local x, y = distance * math.sin(angle), distance * math.cos(angle)
+    return math.abs(x) < 0.8 and y > map.bottom + 0.03 and not (x < -0.6 and math.abs(y + map.y - 0.43) < 0.08)
+end
+
+local function update_rose()
+    for brg, handle in pairs(ROSE) do handle:set(on_page(brg, map.radius + 0.0175) and 1 or 0) end
+    HSD_HDG_SEL_IN:set(on_page(ADHSI_HDG_SEL:get(), map.radius) and 1 or 0)
+
+    -- 1: on the rose; 2: on the inner ring
+    local mark = 0
+    if CMFD_NAV_FYT_VALID:get() == 1 then mark = on_page(CMFD_NAV_FYT_DTK_BRG:get(), map.radius + 0.09) and 1 or 2 end
+    HSD_FYT_MARK:set(mark)
+    mark = 0
+    local gps = ADHSI_GPS_HDG:get()
+    if gps >= 0 and AVIONICS_ANS_MODE:get() == AVIONICS_ANS_MODE_IDS.GPS then mark = on_page(gps, map.radius - 0.1) and 1 or 2 end
+    HSD_GPS_MARK:set(mark)
+end
+
+local function update_speed()
+    local vx, _, vz = sensor_data.getSelfVelocity()
+    local ax, _, az = sensor_data.getSelfAirspeed()
+    local speed = math.sqrt(vx * vx + vz * vz) * 1.94384
+    local track = math.deg(math.atan2(vz, vx)) % 360
+    local valid = speed > 20
+    HSD_GS:set(math.floor(speed + 0.5))
+    HSD_TRK:set(track)
+    HSD_TRK_TEXT:set(math.floor(track + 0.5) % 360)
+    HSD_TRK_VALID:set(valid and 1 or 0)
+    HSD_TRK_IN:set(valid and on_page(track, map.radius) and 1 or 0)
+
+    -- Same as the NAV page: where the wind comes from
+    local wind = math.sqrt((ax - vx) ^ 2 + (az - vz) ^ 2) * 1.94384
+    HSD_WIND_SPEED:set(math.floor(wind + 0.5))
+    HSD_WIND_DIR:set(wind < 0.5 and 0 or math.floor(math.deg(math.atan2(az - vz, ax - vx)) + 0.5) % 360)
+end
+
 function update_hsd()
+    map = hsd_map()
+    scale = 0.000539957 / map.range * map.radius
+    update_rose()
+    update_speed()
     update_waypoints()
     update_contact_line()
     update_flight_areas()
 
     HSD_RAD_SEL:set(hsd_rad_sel)
+    HSD_RAD_HALF:set(hsd_rad_sel / 2)
+    HSD_HSI_ORIGIN:set(map.y)
 
     HSD_FORMAT:set(format)
 end
@@ -275,7 +344,7 @@ function SetCommandHsd(command,value, CMFD)
         if format == CMFD_HSD_FORMAT_IDS.HSD then
             -- Change zoom
             if command==device_commands.CMFD1OSS27 or command==device_commands.CMFD2OSS27 then 
-                hsd_rad_sel = math.max(20, hsd_rad_sel / 2) -- increase zoom
+                hsd_rad_sel = math.max(10, hsd_rad_sel / 2) -- increase zoom
             elseif command==device_commands.CMFD1OSS28 or command==device_commands.CMFD2OSS28 then 
                 hsd_rad_sel = math.min(1280, hsd_rad_sel * 2) -- decrease zoom
             -- Select ADHSI format
@@ -290,12 +359,6 @@ function SetCommandHsd(command,value, CMFD)
             elseif (command==device_commands.CMFD1OSS7 or command==device_commands.CMFD2OSS7) then
                 -- Toggle between DEP and CTR
                 HSD_DEP_CHECKED:set(1 - HSD_DEP_CHECKED:get())
-
-                if HSD_DEP_CHECKED:get() == 1 then
-                    HSD_HSI_ORIGIN:set(CMFD_MAP.HSD_DEP_Y)
-                else
-                    HSD_HSI_ORIGIN:set(CMFD_MAP.HSD_CTR_Y)
-                end
             -- Toggle SYM
             elseif (command==device_commands.CMFD1OSS9 or command==device_commands.CMFD2OSS9) then
                 HSD_SYM_CHECKED:set(1 - HSD_SYM_CHECKED:get())

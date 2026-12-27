@@ -1374,4 +1374,19 @@ Branch `pipo/cmfd-hud`, Lua only: `CMFD/Indicator/CMFD_HUD.lua` and one font in 
 - **Units:** in DCS the HUD scale is the view distance * 0.001 (read in `CockpitBase.dll`). 0.000664 is taken from the position of `PTR-HUD-CENTER`, an estimate. It changes only the ILS bars, the AoA bracket and the air to air gun sight, which have gains without this scale.
 - **Checked outside of DCS:** the 423 HUD elements against their copies in navigation, CCIP and rockets: same visibility, texts and position. The other CMFD pages have the same elements as before.
 - **To check in DCS:** text size, line thickness, FPS and loading time (about 425 more elements per CMFD).
+
+## HSD page for navigation; thin aircraft on the HSD and ADHSI (2026-12-27, confirmed in DCS by Pipo)
+
+Branch `pipo/hsd-nav`, Lua only. Asked by Pipo: thinner aircraft on both pages, larger compass rose on the HSD, and a page that helps who is navigating.
+
+- **Aircraft:** it was part of the texture `a29b_cmfd.png` (not changed). The pages now draw the texture around it and `add_ownship` (`MAP_draw.lua`) draws thin lines, with the wing at our position.
+- **HSD, size:** the radius of the rose goes from 0.30 of half the page to 0.90 in `DEP` (more of what is ahead) and 0.62 in `CTR`. A grey ring shows half of the range, with its number. The smallest range is now 10 NM (was 20).
+- **HSD, new on the map:** lines of the route between the waypoints from 00 to the first empty one (24 lines at most), heading box, selected heading (cyan), ground track (green diamond). The arrow of the selected waypoint goes to the inner ring when its part of the rose is not on the page.
+- **HSD, below the line:** selected waypoint (bearing, distance, time), ground speed, track and wind.
+- **Buttons that did nothing:** `ROUT` hides the route, and `ROUTE` shows the number of the last waypoint.
+- **Fixed, scale:** the waypoints, areas and contact lines of the HSD, and the selected waypoint of the ADHSI, used 0.075 m for half of the page instead of `GetScale()` (0.065 m). They were 15 % too far from us, compared with the rose and the SAM rings.
+- **Fixed, clutter:** the waypoints and lines of the HSD had no side limits and were drawn over the button labels. Everything is now cut at the rose and at the sides (`hsd_map`, `inside_map`, `line_in_map`).
+- **Checked outside of DCS:** drawings of `DEP`, `CTR`, GPS mode, waypoint behind, 10 / 20 / 40 NM and the ADHSI views; the drawn waypoint against its exact position; 320 elements fewer per CMFD; update cost about the same.
+- **First test in DCS failed:** all the CMFD pages were drawn on top of each other. `dcs.log`: `CMFD_HSD.lua:128: attempt to index field 'element_params' (a string value)`. DCS gives a table with one item, stored in an element, back as the item itself; the code added items to it after `Add`. The page file stopped there and the pages that were already loaded lost their conditions. **Rule:** build `element_params` and `controllers` complete, then set them once; never index them on the element. Fixed; the offline test now copies this behaviour and gives the same error with the old code.
+- **To check in DCS:** line thickness, wind, route with a real mission, rear CMFDs.
 - **Result:** tested in DCS by Pipo on 2026-12-27, together with the other changes of that day, and approved ("everything perfect"). The items were not reported one by one.
