@@ -54,6 +54,52 @@ local NAV_ILS_LOC_DEV = get_param_handle("NAV_ILS_LOC_DEV")
 local NAV_ILS_GS_VALID = get_param_handle("NAV_ILS_GS_VALID")
 local NAV_ILS_GS_DEV = get_param_handle("NAV_ILS_GS_DEV")
 
+-- Lights: 0 off, 1 yellow (armed, or on the way), 2 green (there). For AP: 1 red (on without a mode), 2 green.
+-- The arguments of the cockpit model are in mainpanel_init.lua.
+local LIGHTS = {}
+for _, name in ipairs({"RP", "HDG", "ALT", "NAV", "APR", "GS", "ON"}) do
+    LIGHTS[name] = {first = get_param_handle("AP_LT_" .. name .. "_1"), green = get_param_handle("AP_LT_" .. name .. "_2"),
+        there = false, time = 0}
+end
+
+local LIGHT_DELAY = 0.5     -- s inside the limit before the green light
+local alt_target            -- m, altitude that the EFM holds (S.ap_target_alt in A29B_EFM.cpp)
+
+local function set_light(name, state)
+    LIGHTS[name].first:set(state == 1 and 1 or 0)
+    LIGHTS[name].green:set(state == 2 and 1 or 0)
+end
+
+-- error: distance to what the mode looks for, nil when it has nothing to follow. It gets there below "near" and leaves above "far".
+local function mode_light(name, selected, error, near, far)
+    local light = LIGHTS[name]
+    if not (selected and ap_on and error) or math.abs(error) > far then
+        light.there, light.time = false, 0
+    elseif math.abs(error) < near then
+        light.time = light.time + update_time_step
+        if light.time >= LIGHT_DELAY then light.there = true end
+    elseif not light.there then
+        light.time = 0
+    end
+    set_light(name, selected and (light.there and 2 or 1) or 0)
+end
+
+local function update_lights(hdg_err, nav_err)
+    local _, altitude = sensor_data.getSelfCoordinates()
+    local alt_err = alt_target and altitude - alt_target
+    -- Passing through the altitude is not holding it
+    if alt_err and not LIGHTS.ALT.there and math.abs(sensor_data.getVerticalVelocity()) > 1.5 then alt_err = 20 end
+
+    mode_light("HDG", ap_hdg, hdg_err, 2, 5)
+    mode_light("NAV", ap_nav, nav_err, 2, 5)
+    mode_light("ALT", ap_alt, alt_err, 15, 40)
+    mode_light("APR", ap_apr, NAV_ILS_LOC_VALID:get() > 0.5 and NAV_ILS_LOC_DEV:get() or nil, 0.25, 0.5)
+    mode_light("GS", ap_gs, NAV_ILS_GS_VALID:get() > 0.5 and NAV_ILS_GS_DEV:get() or nil, 0.25, 0.5)
+    set_light("RP", ap_rp and 2 or 0)       -- holds the present attitude: nothing to look for
+    local any_mode = ap_rp or ap_hdg or ap_alt or ap_nav or ap_apr or ap_gs
+    set_light("ON", ap_on and (any_mode and 2 or 1) or 0)
+end
+
 local function clamp_num(v, lo, hi)
     if v < lo then return lo elseif v > hi then return hi else return v end
 end
@@ -79,6 +125,9 @@ function update()
     local sel_hdg = ADHSI_HDG_SEL:get()
     local hdg_err = (sel_hdg - cur_hdg + 540.0) % 360.0 - 180.0
     AP_HDG_ERR:set(hdg_err)
+    local nav_err
+    if CMFD_NAV_FYT_VALID:get() > 0.5 then nav_err = (CMFD_NAV_FYT_DTK_BRG:get() - cur_hdg + 540.0) % 360.0 - 180.0 end
+    update_lights(hdg_err, nav_err)
 
     -- Unified lateral steering command (HDG / NAV Waypoint / APR ILS Localizer)
     local lat_active = 0
@@ -87,9 +136,7 @@ function update()
         if ap_hdg then
             lat_active = 1
             bank_deg   = clamp_num(hdg_err * 1.2, -25.0, 25.0)
-        elseif ap_nav and CMFD_NAV_FYT_VALID:get() > 0.5 then
-            local fyt_brg = CMFD_NAV_FYT_DTK_BRG:get()
-            local nav_err = (fyt_brg - cur_hdg + 540.0) % 360.0 - 180.0
+        elseif ap_nav and nav_err then
             lat_active = 1
             bank_deg   = clamp_num(nav_err * 1.2, -25.0, 25.0)
         elseif ap_apr and NAV_ILS_LOC_VALID:get() > 0.5 then
@@ -202,7 +249,10 @@ function SetCommand(command,value)
     end
 
     if ap_on then
-        if ap_alt then dispatch_action(nil, iCommandPlaneStabHbar)
+        if ap_alt then
+            dispatch_action(nil, iCommandPlaneStabHbar)
+            local _, altitude = sensor_data.getSelfCoordinates()
+            alt_target = altitude           -- the EFM takes the present altitude too
         elseif ap_rp or ap_hdg or ap_nav or ap_apr or ap_gs then dispatch_action(nil, iCommandPlaneStabTangBank)
         else dispatch_action(nil, iCommandPlaneStabCancel)
         end

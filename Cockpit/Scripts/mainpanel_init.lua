@@ -230,83 +230,99 @@ UFCPLight.input      	 	= {0,1}
 UFCPLight.output     	 	= {0,1}
 UFCPLight.parameter_name	= "UFCP_BRIGHT"
 
-local object = CreateGauge("parameter")
-object.arg_number 	 	= 213
-object.input      	 	= {0,1}
-object.output     	 	= {0,1}
-object.parameter_name	= "AP_RP"
+-- Autopilot buttons. AP_LT_*: Systems/autopilot.lua. The model has two legends for most words, one for each colour:
+-- "_1" is red for AP and yellow for the others, "_2" is green.
+local object
 
 object = CreateGauge("parameter")
-object.arg_number 	 	= 214
-object.input      	 	= {0,1}
-object.output     	 	= {0,1}
-object.parameter_name	= "AP_HDG"
+object.arg_number		= 213
+object.input			= {0,1}
+object.output			= {0,1}
+object.parameter_name	= "AP_LT_RP_2"
 
 object = CreateGauge("parameter")
-object.arg_number 	 	= 215
-object.input      	 	= {0,1}
-object.output     	 	= {0,1}
-object.parameter_name	= "AP_ALT"
+object.arg_number		= 214
+object.input			= {0,1}
+object.output			= {0,1}
+object.parameter_name	= "AP_LT_HDG_2"
 
 object = CreateGauge("parameter")
-object.arg_number 	 	= 216
-object.input      	 	= {0,1}
-object.output     	 	= {0,1}
+object.arg_number		= 603
+object.input			= {0,1}
+object.output			= {0,1}
+object.parameter_name	= "AP_LT_HDG_1"
+
+object = CreateGauge("parameter")
+object.arg_number		= 215
+object.input			= {0,1}
+object.output			= {0,1}
+object.parameter_name	= "AP_LT_ALT_2"
+
+object = CreateGauge("parameter")
+object.arg_number		= 604
+object.input			= {0,1}
+object.output			= {0,1}
+object.parameter_name	= "AP_LT_ALT_1"
+
+object = CreateGauge("parameter")
+object.arg_number		= 216
+object.input			= {0,1}
+object.output			= {0,1}
 object.parameter_name	= "AP_TEST"
 
 object = CreateGauge("parameter")
-object.arg_number 	 	= 217
-object.input      	 	= {0,1}
-object.output     	 	= {0,1}
+object.arg_number		= 217
+object.input			= {0,1}
+object.output			= {0,1}
 object.parameter_name	= "AP_TEST_ERROR"
 
 object = CreateGauge("parameter")
-object.arg_number 	 	= 218
-object.input      	 	= {0,1}
-object.output     	 	= {0,1}
-object.parameter_name	= "AP_NAV"
+object.arg_number		= 218
+object.input			= {0,1}
+object.output			= {0,1}
+object.parameter_name	= "AP_LT_NAV_1"
 
 object = CreateGauge("parameter")
-object.arg_number 	 	= 219
-object.input      	 	= {0,1}
-object.output     	 	= {0,1}
-object.parameter_name	= "AP_NAV_ERROR"
+object.arg_number		= 219
+object.input			= {0,1}
+object.output			= {0,1}
+object.parameter_name	= "AP_LT_NAV_2"
 
 object = CreateGauge("parameter")
-object.arg_number 	 	= 220
-object.input      	 	= {0,1}
-object.output     	 	= {0,1}
-object.parameter_name	= "AP_APR"
+object.arg_number		= 220
+object.input			= {0,1}
+object.output			= {0,1}
+object.parameter_name	= "AP_LT_APR_1"
 
 object = CreateGauge("parameter")
-object.arg_number 	 	= 221
-object.input      	 	= {0,1}
-object.output     	 	= {0,1}
-object.parameter_name	= "AP_APR_ERROR"
+object.arg_number		= 221
+object.input			= {0,1}
+object.output			= {0,1}
+object.parameter_name	= "AP_LT_APR_2"
 
 object = CreateGauge("parameter")
-object.arg_number 	 	= 222
-object.input      	 	= {0,1}
-object.output     	 	= {0,1}
-object.parameter_name	= "AP_GS"
+object.arg_number		= 222
+object.input			= {0,1}
+object.output			= {0,1}
+object.parameter_name	= "AP_LT_GS_1"
 
 object = CreateGauge("parameter")
-object.arg_number 	 	= 223
-object.input      	 	= {0,1}
-object.output     	 	= {0,1}
-object.parameter_name	= "AP_GS_ERROR"
+object.arg_number		= 223
+object.input			= {0,1}
+object.output			= {0,1}
+object.parameter_name	= "AP_LT_GS_2"
 
 object = CreateGauge("parameter")
-object.arg_number 	 	= 224
-object.input      	 	= {0,1}
-object.output     	 	= {0,1}
-object.parameter_name	= "AP_ON"
+object.arg_number		= 224
+object.input			= {0,1}
+object.output			= {0,1}
+object.parameter_name	= "AP_LT_ON_1"
 
 object = CreateGauge("parameter")
-object.arg_number 	 	= 225
-object.input      	 	= {0,1}
-object.output     	 	= {0,1}
-object.parameter_name	= "AP_ERROR"
+object.arg_number		= 225
+object.input			= {0,1}
+object.output			= {0,1}
+object.parameter_name	= "AP_LT_ON_2"
 
 
 

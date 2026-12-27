@@ -16,9 +16,7 @@ flir_scw_text[1] = "REDU"
 local flir_sel = 0
 
 local FLIR = {
-    last_look_mode_change = 0,
-    last_look_mode = 0,
-    look_mode = 0,
+    look_mode = 0,      -- read from the turret logic in Systems/CMFD/flir.lua, the only one that writes FLIR_LOOK_MODE
     search = 0,
     look_az = 0,
     look_el = 0,
@@ -27,7 +25,8 @@ local FLIR = {
     look_scw = 0,
     
 
-    LOOK_MODE = get_param_handle("FLIR_LOOK_MODE"),
+    LOOK_ON = get_param_handle("FLIR_LOOK_ON"),
+    LOOK_REQ = get_param_handle("FLIR_LOOK_REQ"),
     LOOK_WPT = get_param_handle("FLIR_LOOK_WPT"),
     LOOK_WPT_SET = get_param_handle("FLIR_LOOK_WPT_SET"),
     LOOK_LAT = get_param_handle("FLIR_LOOK_LAT"),
@@ -116,6 +115,7 @@ local FLIR_FIELD_INFO = {
 
 function update_flir()
     local text = ""
+    FLIR.look_mode = FLIR.LOOK_ON:get()
 
 -- FLIR   LOOK     WPT 00 ^
 --  AZ  -045`    MODE AAA  
@@ -151,19 +151,8 @@ function update_flir()
 
     UFCP_TEXT:set(text)
 
-    if FLIR.last_look_mode ~= FLIR.look_mode then
-        FLIR.last_look_mode_change = get_absolute_model_time()
-        FLIR.last_look_mode = FLIR.look_mode
-    end
-    local last_look_mode_interval = get_absolute_model_time() - FLIR.last_look_mode_change
-    if FLIR.look_mode == 1 and last_look_mode_interval > 2 then
-        FLIR.look_mode = 0
-    end
-
-    FLIR.LOOK_MODE:set(FLIR.look_mode)
     FLIR.LOOK_EL:set(FLIR.look_el)
     FLIR.LOOK_AZ:set(FLIR.look_az)
-    FLIR.LOOK_WPT:set(FLIR.look_wpt)
     FLIR.SEARCH:set(FLIR.search)
 end
 
@@ -180,11 +169,9 @@ function SetCommandFlir(command,value)
         if FLIR.look_mode == 2 and flir_sel == 3 then flir_sel = 2 end
         if FLIR.look_mode == 3 and flir_sel == 1 then flir_sel = 0 end
     elseif command == device_commands.UFCP_0 then
-        if flir_sel == 0 then FLIR.look_mode = 1
-        elseif flir_sel == 1 then 
-            if FLIR.look_mode == 2 then FLIR.look_mode = 0 else FLIR.look_mode = 2 end
-        elseif flir_sel == 3 or flir_sel == 5 then 
-            if FLIR.look_mode == 3 then FLIR.look_mode = 0 else FLIR.look_mode = 3 end
+        if flir_sel == 0 then FLIR.LOOK_REQ:set(1)
+        elseif flir_sel == 1 then FLIR.LOOK_REQ:set(FLIR.look_mode == 2 and 0 or 2)
+        elseif flir_sel == 3 or flir_sel == 5 then FLIR.LOOK_REQ:set(FLIR.look_mode == 3 and 0 or 3)
         end
     elseif command == device_commands.UFCP_JOY_RIGHT then
         if flir_sel == 7 then FLIR.search = (FLIR.search + 1) % 2 

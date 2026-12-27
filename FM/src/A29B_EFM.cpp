@@ -936,11 +936,12 @@ void update_controls(double dt) {
     S.right_wheel_phase = std::fmod(S.right_wheel_phase + S.right_wheel_omega * dt, 1.0);
     if (S.right_wheel_phase < 0.0) S.right_wheel_phase += 1.0;
 
-    // Nose wheel steering: +/-20 deg at taxi speeds, smoothly reduced above 35 kt
+    // Nose wheel steering: +/-40 deg at walking pace for tight turns, +/-20 deg from 16 kt, smoothly reduced above 35 kt
     double ground_speed = std::hypot(S.vel_body.x, S.vel_body.z);
+    double nws_max  = 40.0 - 20.0 * smoothstep(2.0, 8.0, ground_speed);
     double nws_gain = 1.0 - 0.72 * smoothstep(15.0, 45.0, ground_speed);
     // In DCS suspension, positive wheel yaw turns wheel LEFT; right rudder (>0) turns RIGHT (<0)
-    S.nws_angle_rad = -S.rudder_input * (20.0 * DEG2RAD) * nws_gain;
+    S.nws_angle_rad = -S.rudder_input * (nws_max * DEG2RAD) * nws_gain;
 
     // Sync cockpit animation, lever-sync, and AP HDG parameters
     sync_cockpit_params();

@@ -21,7 +21,8 @@ RAD_TO_DEGREE  = 57.29577951308233
 MRAD_TO_DEGREE = 0.05729577951308233
 
 -- 默认clip层
-HUD_DEFAULT_LEVEL     = 9
+-- Not 9: the CMFDs and the UFCP use it, and HUD symbols that leave the glass were drawn on their screens
+HUD_DEFAULT_LEVEL     = 13
 HUD_NOCLIP_LEVEL      = HUD_DEFAULT_LEVEL - 1
 
 INDTEXTURE_PATH       = IND_TEX_PATH

@@ -15,6 +15,12 @@ local adhsi_turnrate_period = 0.4
 local adhsi_turnrate_on = 0
 local adhsi_rad_sel = 20
 local adhsi_hdg_sel = 0
+-- HDG buttons: one degree per press, then it keeps turning while the button is held
+local HDG_HOLD_DELAY = 0.4      -- s before it starts to turn by itself
+local HDG_HOLD_FAST = 1.5       -- s of holding before the fast speed
+local HDG_HOLD_LIMIT = 30       -- s, in case the release never arrives
+local HDG_SLOW, HDG_QUICK = 15, 45     -- deg/s
+local hdg_hold = nil            -- {command, step, display, time, turned}
 local adhsi_cdi = 0
 local adhsi_cdi_show = 0
 local adhsi_dtk = 0
@@ -58,7 +64,26 @@ ADHSI_COURSE:set(0)
 ADHSI_CDI_SHOW:set(1)
 ADHSI_GPS_NAME:set("")
 
+local function turn_hdg_bug(degrees)
+    adhsi_hdg_sel = (adhsi_hdg_sel + degrees) % 360
+end
+
+local function update_hdg_hold()
+    if not hdg_hold then return end
+    hdg_hold.time = hdg_hold.time + update_time_step
+    if hdg_hold.time > HDG_HOLD_LIMIT or hdg_hold.display["Format"]:get() ~= SUB_PAGE_ID.ADHSI or hdg_hold.display["On"]:get() ~= 1 then
+        hdg_hold = nil
+        return
+    end
+    if hdg_hold.time < HDG_HOLD_DELAY then return end
+    hdg_hold.turned = hdg_hold.turned + (hdg_hold.time < HDG_HOLD_FAST and HDG_SLOW or HDG_QUICK) * update_time_step
+    local degrees = math.floor(hdg_hold.turned)     -- the bug stays on whole degrees
+    hdg_hold.turned = hdg_hold.turned - degrees
+    turn_hdg_bug(degrees * hdg_hold.step)
+end
+
 function update_adhsi()
+    update_hdg_hold()
     adhsi_dtk_hdg = ADHSI_DTK_HDG:get()
     adhsi_dtk_dist = ADHSI_DTK_DIST:get()
     adhsi_dtk = ADHSI_DTK:get()
@@ -162,17 +187,17 @@ function update_adhsi()
 end
 
 function SetCommandAdhsi(command,value, CMFD)
+    if value == 0 and hdg_hold and hdg_hold.command == command then hdg_hold = nil end
     if value == 1 then 
         if command==device_commands.CMFD1OSS8 or command==device_commands.CMFD2OSS8 then 
             local ufcp = GetDevice(devices.UFCP)
             if ufcp then ufcp:performClickableAction(device_commands.UFCP_VV, 1, true) end
         elseif command==device_commands.CMFD1OSS12 or command==device_commands.CMFD2OSS12 then 
-            adhsi_hdg_sel = (adhsi_hdg_sel + 1) % 360
+            turn_hdg_bug(1)
+            hdg_hold = {command = command, step = 1, display = CMFD, time = 0, turned = 0}
         elseif command==device_commands.CMFD1OSS13 or command==device_commands.CMFD2OSS13 then 
-            if adhsi_hdg_sel == 0 then adhsi_hdg_sel = 359
-            else 
-                adhsi_hdg_sel = adhsi_hdg_sel - 1
-            end
+            turn_hdg_bug(-1)
+            hdg_hold = {command = command, step = -1, display = CMFD, time = 0, turned = 0}
         elseif command==device_commands.CMFD1OSS14 or command==device_commands.CMFD2OSS14 then 
             if not (get_avionics_master_mode_aa() or get_avionics_master_mode_ag()) then
                 ADHSI_DTK:set(1 - ADHSI_DTK:get())

@@ -10,6 +10,9 @@ FLIR_CONFIG = {
     slew_deadzone = 0.05,       -- TDC axis values below this count as zero
     slew_step     = 0.05,       -- TDC axis is rounded to this step
     slew_period   = 0.1,        -- s, shortest time between two speed changes
+    slew_button   = 0.35,       -- TDC deflection given by the TDC buttons (0.25 to 1), for pilots without a TDC axis
+
+    look_timeout  = 10,         -- s, longest slew to a waypoint before giving up
 
     hud_az_sign   = 1,          -- FLIR mark on the HUD: set to -1 if it moves to the wrong side
 

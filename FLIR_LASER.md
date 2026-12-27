@@ -136,3 +136,94 @@ DCS test of the fix above (DLL `6429a00d...`): the picture was still lost right 
 - **Also changed:** the uncage patch at 0x7807 is back to the original code, because the update patch at 0x2CB80 already restores the turret speed.
 - **Checked:** 297,600 combinations of power, status, spot tracker, master mode, video type and angles against the original function: only the masked cases change. Overflight, laser code and `CAGE` tests pass again.
 - **SHA-256:** `67f7c9d9...`. Build and tests: `Dev/dll_v4`.
+
+## Stock of the FLIR on servers (December 27, 2026): released in `v2.1.0`, multiplayer not tested
+
+**Present state: the FLIR is a rail with the AN/AAQ-28 as its load (last part of this section). The first two trials below were undone. The multiplayer problem is a hypothesis until a server test.**
+
+- **Problem:** in multiplayer (Chimera mission, Tbilisi-Lochini) some players see the FLIR as "not available" when rearming, and others can load it on the same server. Pylon 3 was empty.
+- **Hypothesis, NOT confirmed:** the last number of the FLIR `attribute` was `WSTYPE_PLACEHOLDER`, which DCS fills in while loading. It can depend on the installed mods, so a player and the server may ask the warehouse for different items.
+- **Change:** `loadout.lua`, `{FLIR-STAR-SAFIRE}`, line 288: `attribute = {4, 15, 44, 101}` (was `{4, 15, 44, WSTYPE_PLACEHOLDER}`). Nothing else: CLSID, name, weight, drag, model, `Sensors` and the `forbidden` rules of pylons 3 and 6 are the same.
+- **Source of the number (DCS 2.9.34.31370 installed on the PC of Pipo):**
+  - `CoreMods/aircraft/AircraftWeaponPack/pods.lua`: `{A111396E-D3E8-4b9c-8AC9-2432489304D5}`, attribute `{4, 15, 44, 101}`. It is the pod of the pylons in `CoreMods/aircraft/A-10/A-10C.lua` and `A-10C_2.lua`.
+  - `Scripts/Database/wsTypes.lua`: `wsType_Weapon = 4`, `wsType_GContainer = 15`, `wsType_Control_Cont = 44`, `AN_AAQ_28_LITENING = 101`.
+  - `Mods/aircraft/A-10C_2/Cockpit/Scripts/DSMS/database/DTS_definitions.lua`: `LITENING` with the same four levels.
+- **Other Litening pods:** `{AAQ-28_LEFT}` (F/A-18C) and `{F-15E_AAQ-28_LITENING}` are `{4, 15, 44, WSTYPE_PLACEHOLDER}`, so they have no fixed number and are separate stock items.
+- **`shape_table_data` keeps `index = WSTYPE_PLACEHOLDER`:** this is the index of the 3D model. Writing 101 there could replace the model or name of the Litening. How DCS fills this placeholder when the attribute is fixed is in encrypted files (`Scripts/Database.edce`) and could not be read. The community JAS 39 uses the same form (`{JAS39_FLIR}`: fixed attribute, placeholder index). The probe below and the A-10C test must confirm it. If the probe shows shape index 101 for the FLIR, or the Litening looks wrong, undo the change.
+- **Nothing depends on the old number:** `weapon_system.lua` uses only the second level (15) and the CLSID; `avSimplest.dll` only has the sensor name `FLIR Star Safire`.
+- **Side effect:** the FLIR shares the stock of the Litening `{A111396E...}`. Each one loaded takes one Litening from the A-10C, F-16C, AV-8B and others. With no Litening in the base, "not available" is expected.
+
+### What the Chimera mission does (read from the track of December 26, 2026)
+- Munitions are limited at all 21 airfields. At the start, Tbilisi has 10,000 of 43 items of type 4/15/44, the Litening (101) included.
+- `Foothold Config.lua` has `AllowMods = false`. `zoneCommanderv2.lua` lists `weapons.containers.FLIR-STAR-SAFIRE` as a mod item: with that setting the script sets it to 0 when it clears a base and does not fill it again. The Litening is filled.
+- So the stock of the FLIR may really be 0 on that server. Players who can load it may be asking for another number, which fits the hypothesis. Not proven: this is from reading the script, not from the server.
+- With the new number the FLIR would use the Litening stock, which the script fills. **To watch:** DCS builds the stock name from the model name (seen in the public dcs-lua-datamine), so `weapons.containers.FLIR-STAR-SAFIRE` may become a second name of item 101. A script that sets that name to 0 would then also remove the Litening of the other aircraft. In this version the script fills the Litening after clearing, but saved and restored stock was not checked.
+- **Without changing the mod,** the owner of the mission can test the cause by taking that name out of the mod list, or with `AllowMods = true`.
+
+### Checks
+- Outside DCS (`Dev/flir_estoque/test.lua`): the only value that differs in all the loadouts is this number.
+- Probe `Dev/flir_estoque/A29B-stock-probe-hook.lua`: writes the numbers that an installation uses to `dcs.log` (`A29B-STOCK`). Comparing two players on `v2.0.0` tests the hypothesis directly.
+- **In DCS: nothing tested yet.** Single player, old mission, A-10C, limited stock, zero stock and multiplayer are pending.
+- **Possible next step:** the tank and the smoke pods also use `WSTYPE_PLACEHOLDER` and may have the same problem. Not changed.
+
+### Result of the probe (PC of Pipo, DCS 2.9.34.31370, December 27, 2026)
+| Item | Attribute | Shape index |
+|---|---|---|
+| FLIR Star Safire (new) | `4,15,44,101` | placeholder text, not replaced |
+| Litening of the A-10C | `4,15,44,101` | none |
+| `{AAQ-28_LEFT}` | `4,15,44,425` | 425 |
+| Tank of the A-29B | `1,3,43,3203` | 3203 |
+
+- **Fixed number confirmed,** and only these two pods use it. The shape index of the FLIR is not 101, so it does not point at the Litening. No error about it in the log up to the main menu.
+- **New point to check:** DCS copies the attribute number to the shape index only when both are placeholders. With the fixed attribute, the index of the FLIR stays as the text of the placeholder. The model must be seen on the aircraft.
+- **Two names, one item:** the FLIR keeps the stock name `weapons.containers.FLIR-STAR-SAFIRE`, now on the same number as `weapons.containers.AAQ-28_LITENING`. The risk with scripts that set stock by name is real, not only possible.
+- **Automatic numbers follow the load order:** the tank got 3203. The smoke pods and the FLIR come next in `loadout.lua`, so the old FLIR number on this PC was probably 3210 (deduced, not read). The limited stock of the Chimera mission has 4/15/44 items 3211 and 3212, but not 3210. One or two more items from other mods would move the FLIR to a number that is in stock. This fits "some can, others cannot", but the numbers of the other players were not read.
+
+### The Litening number shows the Litening model: rejected (DCS test by Pipo, December 27, 2026)
+- **Result:** with `4,15,44,101` the FLIR loads, but the aircraft shows the Litening of the A-10C instead of the Star Safire. DCS takes the model of a pod from its number, not from `ShapeName`. Sharing the stock of the Litening and keeping our model is not possible this way.
+- **Now under test:** a fixed number of our own, `{4, 15, 44, 9029}` in `attribute` and `9029` in the shape `index` (`loadout.lua`). Automatic numbers seen so far are near 3200 for pods and from 11000 for weapons, and 9029 was not found in DCS, in the installed mods or in the warehouses of the Chimera mission.
+- **What this gives:** the same number on every PC, our own model, and no effect on the Litening.
+- **What it does not give:** stock. In a base with limited munitions the FLIR is available only if the mission stocks item 9029 (`weapons.containers.FLIR-STAR-SAFIRE`). The Chimera script lists it as a mod item and leaves it at 0, so the owner of the mission has to take it out of `WEAPONSLIST_MODS_ITEMS`. The script then fills it by itself, from what was read in the code.
+- **To check in DCS (restart needed):** Star Safire model, probe with `4,15,44,9029` and shape index 9029, old mission, then multiplayer with the same version on the server.
+- **To undo:** `WSTYPE_PLACEHOLDER` in both places.
+
+### Own number 9029: no model, undone (DCS test by Pipo, December 27, 2026)
+- **Result:** the probe read `4,15,44,9029` and shape index 9029, but no FLIR was seen on the aircraft. No message in the log. Probably 9029 is outside the numbers that DCS accepts for pod models (`ContainerTable` in the log); not confirmed.
+- **Decision:** both places are back to `WSTYPE_PLACEHOLDER`, as in `v2.0.0`.
+- **Correction:** the old FLIR number 3210, deduced above, is not reliable. In the same log the A-4E-C already uses 3207 to 3210. The probe now also reads the smoke pods, and will read the real number of the FLIR with the original `loadout.lua`.
+- **Next steps:** compare the probe of a player who can load the FLIR and one who cannot, on `v2.0.0`. If the numbers differ, try a fixed number close to the automatic ones, several at once in one test, and ask the owner of the mission to stock the FLIR. If they are the same, the cause is another one: look at the mission script.
+
+- **Real number read (same day):** with the original `loadout.lua` the FLIR is `4,15,44,3205` on the PC of Pipo. The Chimera warehouse has no 4/15/44/3205, only 3211 and 3212 in that range.
+
+### Trials with several versions at once (DCS tests by Pipo, December 27, 2026)
+Base with limited munitions, 2 AN/AAQ-28 and 0 FLIR. The trials are only on the PC of Pipo (block `FLIR TEST` in `loadout.lua` and `A-29B.lua`, never to be committed).
+
+| Trial | Idea | Stock | Model |
+|---|---|---|---|
+| B | `4,15,44,101`, our model as `IsAdapter` | 2 available | AN/AAQ-28, rejected |
+| C | own number `4,15,44,3999` | not available | not looked at |
+| D | `0,0,0,0` | not available | not looked at |
+
+- **Next round (E to H):** `CoreMods/aircraft/F14/Entry/Weapons.lua` puts pods of type 4/15 on `{4, 4, 32, 111}` (LAU-7) with its own model `HB_F14_EXT_LAU-7`. For an item "rail with a load" the model comes from `ShapeName` and the load is in `wsTypeOfWeapon`. E and F declare the FLIR as the rail and the AN/AAQ-28 as its load; G has no load; H is the AN/AAQ-28 without a model.
+
+| Trial | Model on the aircraft | FLIR picture |
+|---|---|---|
+| E, rail `4,4,32,111` with the AN/AAQ-28 as load | **Star Safire (ours)** | none |
+| F, rail with an automatic number, same load | **Star Safire (ours)** | none |
+| G, rail without load | not reported | not reported |
+| H, AN/AAQ-28 with empty `Elements` | AN/AAQ-28 | works, after the normal start-up wait |
+
+- **Why E and F had no picture:** `avSimplest.dll` turns the FLIR on only when the item on its station is `4/15/44` (rva 0x4960, `is_TV_Available`; the same test in `update`, 0x45F0). A rail is `4/4/32`.
+- **DLL change under test:** the tests of the second and third numbers are removed (NOP at rva 0x4641, 0x464E, 0x49A6 and 0x49AF). The first one (4 = weapon) stays, so an empty station keeps the FLIR off. The device only looks at its own station (`station = 5`, pylon 6), which accepts nothing but the FLIR. Script: `Dev/dll_v6/patch.py`, old DLL in `Dev/dll_v6/avSimplest_antes.dll`.
+- **Checked outside DCS:** `is_TV_Available` of both DLLs was run. Old: on only with the pod. New: on with the pod, E and F, off with an empty station. Not seen in DCS yet, and not tested in multiplayer.
+- G and H removed from the menu; E and F stay for the next test.
+
+### Trial E accepted, and a start-up message (December 27, 2026)
+- **Result by Pipo in DCS:** with the new DLL, trial E shows our model and the FLIR picture. The trial entries are out of the menu.
+- **`loadout.lua`:** `{FLIR-STAR-SAFIRE}` (same CLSID, name, weight, drag, model and `Sensors`) is now the rail `{4, 4, 32, 111}` with `wsTypeOfWeapon = {4, 15, 44, 101}`. The number comes from the AN/AAQ-28 in `CoreMods/aircraft/AircraftWeaponPack/pods.lua`, the form from the F-14 (`CoreMods/aircraft/F14/Entry/Weapons.lua`). The old declaration stays as `{FLIR-STAR-SAFIRE-SHAPE}`, on no pylon, only to register the model as in the trial.
+- **`bin/avSimplest.dll`:** the change described above is now required by the FLIR.
+- **Start-up message:** `CMFD_FLIR.lua` shows a yellow `FLIR COOLING / PLEASE WAIT` while `FLIR_STATUS` is 1 to 3. The red `FLIR DEGRADED OR NOT AVAILABLE` is now only for 0 (no FLIR or no power); before it also covered the first phase. The phases are in `CockpitBase.dll`, `eqLitening_TGP::updateStatus`: 27 s, 23 s and 65 s, 115 s in total. An air start skips them.
+- **Side effects:** the FLIR takes one AN/AAQ-28 from the stock of the base, so a base without that pod has no FLIR for us. The aircraft and the server need the same version. The old entry may still be listed in the warehouse of the mission editor, but its number does nothing for the aircraft.
+- **Stock checked in DCS by Pipo:** 2 AN/AAQ-28 in the base, spawn with our FLIR, 1 left in the rearming window.
+- **Still a hypothesis for multiplayer:** not tested on a server.
+- **Possible next step:** the ventral tank and the smoke pods have automatic numbers too, so they can have the same problem. Not changed.

@@ -64,6 +64,13 @@ PHONE_GUIDES = {
         {"Active display", "DMS L / R"}, {"Move", "TDC"}, {"Track", "TDC DEPRESS"}, {"Zoom", "WIDE / NRW"},
         {"White or black hot", "POL"}, {"Look ahead", "CAGE"}, {"Laser", "LASR"}, {"Laser code", "CODE"},
     }},
+    {"FLIR to a waypoint", {
+        {"QUICK WAY"}, {"Choose the waypoint", "UFCP UP/DOWN"}, {"FLIR page", "PRESS WPT"}, {"Box around WPT", "MOVING"},
+        {"Box gone", "ON THE POINT"}, {"Fine aim", "TDC"}, {"Stop the move", "WPT OR TDC"},
+        {"ANY OTHER WAYPOINT"}, {"UFCP", "MENU, 0, 9"}, {"Cursor", "TO THE NUMBER"}, {"Number and", "ENTR"},
+        {"Cursor", "UP TO WPT"}, {"Key", "0"},
+        {"MESSAGES"}, {"NO WAYPOINT", "CREATE ONE"}, {"WPT NOT VISIBLE", "TURN AIRCRAFT"}, {"FLIR NOT READY", "WAIT FOR RDY"},
+    }},
     {"Limits", {
         {"UP TO 300 KG OF STORES"}, {"G limit", "+7.0 / -3.5"}, {"Wing breaks", "+9.4 / -4.7"},
         {"MORE THAN 300 KG"}, {"G limit", "+5.5 / -2.5"}, {"Wing breaks", "+7.4 / -3.3"},

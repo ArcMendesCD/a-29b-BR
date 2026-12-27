@@ -58,7 +58,7 @@
 
 ## Summary of Improvements (by Pipo)
 
-> **Latest Release:** [`v2.0.0`](https://github.com/peniku/a-29b-BR/releases/tag/v2.0.0) — Download `A-29B-v2.0.0.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
+> **Latest Release:** [`v2.1.0`](https://github.com/peniku/a-29b-BR/releases/tag/v2.1.0) — Download `A-29B-v2.1.0.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
 >
 > **Quick guide:** [active display, FLIR and GBU-12 in CCRP](docs/GBU-12_FLIR_CCRP_GUIDE.md).
 
@@ -180,6 +180,9 @@
 | **Independent rear CMFDs**, with `IND` to repeat the front ones | `v2.0.0` |
 | **Switches of its own in each cockpit:** the aircraft obeys the last one moved | `v2.0.0` |
 | **Cockpit phone:** SA map, checklists, airfields, weapons guide, notepad and map waypoint | `v2.0.0` |
+| **The FLIR uses the AN/AAQ-28 Litening stock of the base**, with our own model kept (for bases with limited munitions; multiplayer test pending) | `v2.1.0` |
+| **FLIR to a waypoint and track type buttons** (`WPT`, `TYPE`), and a start-up message while the camera cools | `v2.1.0` |
+| **Autopilot lights by state** (red, yellow, green), HDG bug that keeps moving while held, and tighter turns on the ground | `v2.1.0` |
 
 ---
 
@@ -238,6 +241,24 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 [A-29 Super Tucano](https://forums.eagle.ru/topic/265017-a-29-super-tucano/)
 
 # Changelog
+
+## Version 2.1.0 (by Pipo) - 27 Dec 2026 (hotfix)
+
+Full notes in [`RELEASE_NOTES_v2.1.0.md`](./release_notes/RELEASE_NOTES_v2.1.0.md).
+
+### Added
+- **`WPT` and `TYPE` buttons on the FLIR page (`Systems/CMFD/flir.lua`, `CMFD/Indicator/CMFD_FLIR.lua`)** and the command `FLIR to Waypoint`.
+- **`FLIR COOLING / PLEASE WAIT`** while the camera starts (`CMFD/Indicator/CMFD_FLIR.lua`).
+- **Phone:** typed coordinates in the map waypoint app and a `FLIR to a waypoint` guide.
+
+### Changed
+- **FLIR stock (`loadout.lua`, `bin/avSimplest.dll`):** the FLIR uses the AN/AAQ-28 stock of the base. Aimed at the "not available" message on servers; not tested in multiplayer yet.
+- **Tighter turns on the ground below 16 kt (`FM/src/A29B_EFM.cpp`, `bin/A29B_EFM.dll`).**
+- **Autopilot lights by state (`Systems/autopilot.lua`)**, continuous movement of the heading bug (`Systems/CMFD/adhsi.lua`) and slower FLIR slew with TDC buttons.
+
+### Fixed
+- The FLIR stayed locked after `LOOK` / `WPT` of the UFCP.
+- HUD symbols were drawn on the CMFDs, and OSS 22 of the right CMFD was under OSS 21.
 
 ## Version 2.0.0 (by Pipo) - 26 Dec 2026
 
