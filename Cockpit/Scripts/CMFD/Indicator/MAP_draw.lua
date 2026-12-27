@@ -1,6 +1,14 @@
 -- Drawing of the map used by the CMFDs (CMFD_MAP.lua) and by the phone (PHONE/page.lua). Contents: Systems/CMFD/map.lua
 dofile(LockOn_Options.script_path .. "CMFD/CMFD_MAP_defs.lua")
 
+-- Our own aircraft seen from above, in thin lines. The parent is at the crossing of the wing with the fuselage
+function add_ownship(parent)
+    local symbol = addStrokeLine(nil, 0, {0, 0}, 0, parent, nil, nil, nil, nil, "CMFD_IND_WHITE")
+    symbol.vertices = {{0, 0.035}, {0, -0.15}, {-0.09, 0}, {0.09, 0}, {-0.028, -0.13}, {0.028, -0.13}}
+    symbol.indices = {0, 1, 2, 3, 4, 5}
+    return symbol
+end
+
 -- prefix: start of the names of the parameters; center: element at our own position. Options:
 --   param              parameter of the brightness (opacity = true) or that shows the map when it is 1
 --   lines, circles, waypoints, airfields, route      how many of each (airfields and route are optional)

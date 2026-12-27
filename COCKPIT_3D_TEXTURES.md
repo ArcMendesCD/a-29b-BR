@@ -1326,3 +1326,17 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 - **Change:** body straightened and centred, hinge node 187 moved to z = 0, thickness scaled by height to 2.5 mm less than the fin, shoulder edge moved up to 9 mm (18 mm in the horn) towards the fin, trim tab rebuilt in the axes of its cut-out. Same triangles, UV, `itype` and file size. Same change in the four LODs and in `A-29B-oblomok-rudder.edm`. The collision model did not change.
 - **Checks outside DCS (`Dev/leme`):** trailing edge within 0.1 mm of the centre at all heights; step at the joint 6.5 mm or less (up to 31.9 mm before); at full rudder the skin passes the fin by 9 mm to each side (0 and 19 mm before); view from behind before and after; ModelViewer2 opens the models.
 - **Status:** released in `v2.1.1` at the request of Pipo. No DCS result recorded yet. Rollback: `Dev/leme/antes/`.
+
+## HSD page for navigation; thin aircraft on the HSD and ADHSI (2026-12-27, not tested in DCS)
+
+Branch `pipo/hsd-nav`, Lua only. Asked by Pipo: thinner aircraft on both pages, larger compass rose on the HSD, and a page that helps who is navigating.
+
+- **Aircraft:** it was part of the texture `a29b_cmfd.png` (not changed). The pages now draw the texture around it and `add_ownship` (`MAP_draw.lua`) draws thin lines, with the wing at our position.
+- **HSD, size:** the radius of the rose goes from 0.30 of half the page to 0.90 in `DEP` (more of what is ahead) and 0.62 in `CTR`. A grey ring shows half of the range, with its number. The smallest range is now 10 NM (was 20).
+- **HSD, new on the map:** lines of the route between the waypoints from 00 to the first empty one (24 lines at most), heading box, selected heading (cyan), ground track (green diamond). The arrow of the selected waypoint goes to the inner ring when its part of the rose is not on the page.
+- **HSD, below the line:** selected waypoint (bearing, distance, time), ground speed, track and wind.
+- **Buttons that did nothing:** `ROUT` hides the route, and `ROUTE` shows the number of the last waypoint.
+- **Fixed, scale:** the waypoints, areas and contact lines of the HSD, and the selected waypoint of the ADHSI, used 0.075 m for half of the page instead of `GetScale()` (0.065 m). They were 15 % too far from us, compared with the rose and the SAM rings.
+- **Fixed, clutter:** the waypoints and lines of the HSD had no side limits and were drawn over the button labels. Everything is now cut at the rose and at the sides (`hsd_map`, `inside_map`, `line_in_map`).
+- **Checked outside of DCS:** drawings of `DEP`, `CTR`, GPS mode, waypoint behind, 10 / 20 / 40 NM and the ADHSI views; the drawn waypoint against its exact position; 320 elements fewer per CMFD; update cost about the same.
+- **To check in DCS:** line thickness, wind, route with a real mission, rear CMFDs.

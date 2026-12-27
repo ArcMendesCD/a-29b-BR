@@ -3,6 +3,8 @@ dofile(LockOn_Options.script_path .. "CMFD/CMFD_pageID_defs.lua")
 dofile(LockOn_Options.script_path .. "Indicator/Indicator_defs.lua")
 dofile(LockOn_Options.script_path .. "Systems/avionics_api.lua")
 dofile(LockOn_Options.script_path.."CMFD/CMFD_HSD_ID_defs.lua")
+dofile(LockOn_Options.script_path.."CMFD/CMFD_MAP_defs.lua")
+dofile(LockOn_Options.script_path.."CMFD/Indicator/MAP_draw.lua")
 
 local CMFDNumber=get_param_handle("CMFDNumber")
 local CMFDNu = CMFDNumber:get()
@@ -31,37 +33,116 @@ local object
 local CMFD_HSD_origin = addPlaceholder(nil, {0,0}, page_root.name)
 
 ------------------- HSI
-stroke_thickness  = 0.25 --0.25
-stroke_fuzziness  = 0.3
-local HSI_radius = 0.3
-local HSI_tick_lenght = 0.035
+local SCALE = GetScale()        -- the controllers that move work in metres
+local BRIGHT = "CMFD"..tostring(CMFDNu).."_BRIGHT"
 
 local HSI_Origin = addPlaceholder("HSD_HSI_Origin", {0, 0})        -- names must not repeat in another page
-HSI_Origin.element_params = {"HSD_HSI_ORIGIN"}
-HSI_Origin.controllers = {{"move_up_down_using_parameter", 0, GetScale()}}
+HSI_Origin.element_params = {"HSD_HSI_ORIGIN", "CMFD_HSD_FORMAT"}
+HSI_Origin.controllers = {{"move_up_down_using_parameter", 0, SCALE}, {"parameter_in_range", 1, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}}
 local HSI_Origin_Rot = addPlaceholder("HSD_HSI_Origin_Rot", {0,0}, HSI_Origin.name)
 HSI_Origin_Rot.element_params = {"AVIONICS_HDG"}
 HSI_Origin_Rot.controllers = {{"rotate_using_parameter", 0, math.rad(1)}}
 
--- HSI
-for i = 0, 350, 10 do
-    if i % 30 ~= 0 then
-        object = addStrokeLine("HSD_HSI_tick_"..i, HSI_tick_lenght, {HSI_radius * math.sin(math.rad(i)), HSI_radius * math.cos(math.rad(i))}, -i, HSI_Origin_Rot.name, nil, nil, nil, nil, "CMFD_IND_WHITE")
-        object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_SYM_CHECKED", "CMFD_HSD_FORMAT"}
-        object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, 0}, {"parameter_in_range", 2, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}}
-    else
-        local text
-        if i == 0 then text = "N"
-        elseif i == 90 then text = "E"
-        elseif i == 180 then text = "S"
-        elseif i == 270 then text = "W"
-        else text = string.format("%02.0f", i/10)
+-- Compass rose and what is on it. The rose of the depressed map (DEP) is larger and goes past the page:
+-- Systems/CMFD/hsd.lua tells which marks are inside. dep: 1 for DEP, 0 for CTR
+local function add_rose(dep, HSI_radius)
+    local rose = addPlaceholder(nil, {0, 0}, HSI_Origin.name)
+    rose.element_params = {"CMFD_HSD_DEP_CHECKED", "CMFD_HSD_SYM_CHECKED"}
+    rose.controllers = {{"parameter_compare_with_number", 0, dep}, {"parameter_compare_with_number", 1, 0}}
+    local north = addPlaceholder(nil, {0, 0}, rose.name)
+    north.element_params = {"AVIONICS_HDG"}
+    north.controllers = {{"rotate_using_parameter", 0, math.rad(1)}}
+
+    stroke_thickness, stroke_fuzziness = 0.35, 0.3
+    for i = 0, 350, 10 do
+        local x, y = math.sin(math.rad(i)), math.cos(math.rad(i))
+        if i % 30 ~= 0 then
+            object = addStrokeLine(nil, 0.035, {HSI_radius * x, HSI_radius * y}, -i, north.name, nil, nil, nil, nil, "CMFD_IND_WHITE")
+            object.element_params = {BRIGHT, "CMFD_HSD_ROSE"..i}
+            object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, 1}}
+        else
+            local text = ({[0] = "N", [90] = "E", [180] = "S", [270] = "W"})[i] or string.format("%02.0f", i/10)
+            object = addStrokeText(nil, text, CMFD_STRINGDEFS_DEF_X08, "CenterCenter", {(HSI_radius + 0.0175) * x, (HSI_radius + 0.0175) * y}, north.name, nil, {"%s"}, CMFD_FONT_W)
+            object.element_params = {BRIGHT, "AVIONICS_HDG", "CMFD_HSD_ROSE"..i}
+            object.controllers = {{"opacity_using_parameter", 0}, {"rotate_using_parameter", 1, -math.rad(1)}, {"parameter_compare_with_number", 2, 1}}
         end
-        object = addStrokeText("HSD_HSI_text_"..i, text, CMFD_STRINGDEFS_DEF_X08, "CenterCenter", {(HSI_radius+HSI_tick_lenght/2) * math.sin(math.rad(i)), (HSI_radius+HSI_tick_lenght/2) * math.cos(math.rad(i))}, HSI_Origin_Rot.name, nil, {"%s"},CMFD_FONT_W)
-        object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "AVIONICS_HDG", "CMFD_HSD_SYM_CHECKED", "CMFD_HSD_FORMAT"}
-        object.controllers = {{"opacity_using_parameter", 0}, {"rotate_using_parameter", 1, -math.rad(1)}, {"parameter_compare_with_number", 2, 0}, {"parameter_in_range", 3, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}}
+    end
+
+    -- Ring at half of the range
+    stroke_thickness, stroke_fuzziness = 0.25, 0.3
+    object = addStrokeLine(nil, 0, {0, 0}, 0, rose.name, nil, nil, nil, nil, "CMFD_IND_GREY")
+    local vertices, indices = {}, {}
+    for i = 0, 71 do
+        vertices[i + 1] = {HSI_radius / 2 * math.cos(math.rad(i * 5)), HSI_radius / 2 * math.sin(math.rad(i * 5))}
+        indices[2 * i + 1], indices[2 * i + 2] = i, (i + 1) % 72
+    end
+    object.vertices, object.indices = vertices, indices
+    local label = HSI_radius / 2 * math.sqrt(0.5) - 0.045
+    object = addStrokeText(nil, "", CMFD_STRINGDEFS_DEF_X07, "CenterCenter", {-label, label}, rose.name, nil, {"%1.0f"})
+    object.element_params = {BRIGHT, "CMFD_HSD_RAD_HALF"}
+    object.controllers = {{"opacity_using_parameter", 0}, {"text_using_parameter", 1, 0}}
+
+    -- From the rose to the heading box
+    object = addStrokeLine(nil, 0.1, {0, HSI_radius + 0.06}, 0, rose.name, nil, nil, nil, nil, "CMFD_IND_WHITE")
+
+    -- Mark that turns with a bearing. shown, value: when it is seen
+    local function add_mark(bearing, shown, value, radius, vertices, indices, material)
+        local mark = addPlaceholder(nil, {0, 0}, north.name)
+        mark.element_params = {bearing, shown}
+        mark.controllers = {{"rotate_using_parameter", 0, -math.rad(1)}, {"parameter_compare_with_number", 1, value}}
+        object = addStrokeLine(nil, 0, {0, radius}, 0, mark.name, nil, nil, nil, nil, material)
+        object.vertices, object.indices = vertices, indices
+        return mark
+    end
+
+    stroke_thickness, stroke_fuzziness = 0.8, 0.6
+    -- Selected heading (the autopilot HDG mode follows it) and ground track
+    add_mark("ADHSI_HDG_SEL", "CMFD_HSD_HDG_SEL_IN", 1, HSI_radius - 0.012, {{-0.035, 0}, {-0.035, -0.04}, {-0.012, -0.04}, {0, -0.015}, {0.012, -0.04}, {0.035, -0.04}, {0.035, 0}},
+        {0,1, 1,2, 2,3, 3,4, 4,5, 5,6, 6,0}, "CMFD_IND_CYAN")
+    add_mark("CMFD_HSD_TRK", "CMFD_HSD_TRK_IN", 1, HSI_radius - 0.012, {{0, 0}, {0.022, -0.03}, {0, -0.06}, {-0.022, -0.03}}, {0,1, 1,2, 2,3, 3,0}, "CMFD_IND_DEF")
+
+    -- Waypoint: arrow on the rose. When that part of the rose is not on the page, the arrow is on the inner ring
+    local arrow, arrow_lines = {{0,0.07}, {0.035, 0.02}, {0.015, 0.02}, {0.015,0}, {-0.015, 0}, {-0.015, 0.02}, {-0.035, 0.02}}, {0,1, 1,2, 2,3, 3,4, 4,5, 5,6, 6,0}
+    add_mark("CMFD_NAV_FYT_DTK_BRG", "CMFD_HSD_FYT_MARK", 1, HSI_radius + 0.055, arrow, arrow_lines, "CMFD_IND_MAGENTA")
+    add_mark("CMFD_NAV_FYT_DTK_BRG", "CMFD_HSD_FYT_MARK", 2, HSI_radius / 2 - 0.075, arrow, arrow_lines, "CMFD_IND_MAGENTA")
+
+    -- GPS diamond
+    local diamond, diamond_lines = {{0, 0.022}, {0.022, 0}, {0, -0.022}, {-0.022, 0}}, {0,1, 1,2, 2,3, 3,0}
+    add_mark("ADHSI_GPS_HDG", "CMFD_HSD_GPS_MARK", 1, HSI_radius - 0.1, diamond, diamond_lines, "CMFD_IND_CYAN")
+    add_mark("ADHSI_GPS_HDG", "CMFD_HSD_GPS_MARK", 2, HSI_radius / 2 - 0.1, diamond, diamond_lines, "CMFD_IND_CYAN")
+end
+add_rose(1, CMFD_MAP.HSD_DEP_RADIUS)
+add_rose(0, CMFD_MAP.HSD_CTR_RADIUS)
+
+-- Heading, above the map. Below the line: waypoint, ground speed and track, wind
+stroke_thickness, stroke_fuzziness = 0.5, 0.6
+local HSI_Data = addPlaceholder(nil, {0, 0}, page_root.name)
+HSI_Data.element_params = {"CMFD_HSD_FORMAT"}
+HSI_Data.controllers = {{"parameter_in_range", 0, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}}
+
+local function add_data(x, y, align, formats, params, font, shown, value)
+    object = addStrokeText(nil, "", CMFD_STRINGDEFS_DEF_X08, align, {x, y}, HSI_Data.name, nil, formats, font)
+    object.element_params = {BRIGHT}
+    object.controllers = {{"opacity_using_parameter", 0}}
+    for i, param in ipairs(params) do
+        object.element_params[i + 1] = param
+        object.controllers[i + 1] = {"text_using_parameter", i, i - 1}
+    end
+    if shown then
+        object.element_params[#params + 2] = shown
+        object.controllers[#params + 2] = {"parameter_compare_with_number", #params + 1, value}
     end
 end
+add_data(0, 0.86, "CenterCenter", {"%03.0f`"}, {"AVIONICS_HDG"}, CMFD_FONT_W)
+addStrokeBox(nil, 0.24, 0.084, "CenterCenter", {0, 0.86}, HSI_Data.name, nil, "CMFD_IND_WHITE")
+
+local DATA_Y = -0.89
+add_data(-0.93, DATA_Y, "LeftCenter", {"FT %02.0f\n", "%03.0f`\n", "%2.1f NM\n", "%02.0f:", "%02.0f"},
+    {"CMFD_NAV_FYT", "CMFD_NAV_FYT_DTK_BRG_TEXT", "CMFD_NAV_FYT_DTK_DIST", "CMFD_NAV_FYT_DTK_MINS", "CMFD_NAV_FYT_DTK_SECS"}, CMFD_FONT_MAGENTA, "CMFD_NAV_FYT_VALID", 1)
+add_data(-0.93, DATA_Y, "LeftCenter", {"FT %02.0f\nXXX`\nX.X NM\nXX:XX"}, {"CMFD_NAV_FYT"}, CMFD_FONT_MAGENTA, "CMFD_NAV_FYT_VALID", 0)
+add_data(-0.2, DATA_Y, "LeftCenter", {"GS  %1.0f KT\n", "TRK %03.0f`"}, {"CMFD_HSD_GS", "CMFD_HSD_TRK_TEXT"}, CMFD_FONT_W, "CMFD_HSD_TRK_VALID", 1)
+add_data(-0.2, DATA_Y, "LeftCenter", {"GS  %1.0f KT\nTRK XXX`"}, {"CMFD_HSD_GS"}, CMFD_FONT_W, "CMFD_HSD_TRK_VALID", 0)
+add_data(0.48, DATA_Y, "LeftCenter", {"WIND\n%03.0f`/", "%02.0f"}, {"CMFD_HSD_WIND_DIR", "CMFD_HSD_WIND_SPEED"}, CMFD_FONT_W)
 
 -- RAD SEL
 object = addStrokeText("HSD_HSI_RAD_SEL_text", "20", CMFD_STRINGDEFS_DEF_X08, "CenterCenter", {-0.9, 0.850}, nil, nil, {"%3.0f"})
@@ -76,58 +157,16 @@ object = addOSSArrow(27, 0, CMFD_HSD_origin.name)
 object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_FORMAT"}
 object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, CMFD_HSD_FORMAT_IDS.HSD}}
 
--- GPS Arrow
-stroke_thickness  = 1.5 --0.25
-stroke_fuzziness  = 0.6
-local HSI_GPS_Origin = addPlaceholder("HSD_HSI_GPS_Origin", {0,0}, HSI_Origin_Rot.name)
-HSI_GPS_Origin.element_params = {"ADHSI_GPS_HDG", "AVIONICS_ANS_MODE"}
-HSI_GPS_Origin.controllers = {{"rotate_using_parameter", 0, -math.rad(1)}, {"parameter_in_range",0 , -0.05, 360.05}, {"parameter_compare_with_number", 1, AVIONICS_ANS_MODE_IDS.GPS}}
-object = addStrokeBox("HSD_HSI_GPS_box", 0.02, 0.04, "CenterCenter", {0,-HSI_radius + 2* HSI_tick_lenght}, HSI_GPS_Origin.name, nil, "CMFD_IND_BLUE")
-object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT"}
-object.controllers = {{"opacity_using_parameter", 0}}
-object = addStrokeBox("HSD_HSI_GPS_box1", 0.03, 0.03, "CenterCenter", {0,HSI_radius - 2* HSI_tick_lenght}, HSI_GPS_Origin.name, nil, "CMFD_IND_BLUE")
-object.init_rot = {45}
-object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT"}
-object.controllers = {{"opacity_using_parameter", 0}}
-
 -- GPS DATA Indicator
-object = addStrokeText("HSD_HSI_GPS_DATA_text", "", CMFD_STRINGDEFS_DEF_X08, "LeftCenter", {-0.6, -0.086}, nil, nil, {"GPS\n", "%03.0f`\n", "%2.1f\n", "%02.0f:", "%02.0f"}, CMFD_FONT_B)
+object = addStrokeText("HSD_HSI_GPS_DATA_text", "", CMFD_STRINGDEFS_DEF_X08, "LeftCenter", {-0.6, 1.0}, nil, nil, {"GPS\n", "%03.0f`\n", "%2.1f\n", "%02.0f:", "%02.0f"}, CMFD_FONT_CYAN)
 object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT",  "ADHSI_GPS_HDG", "ADHSI_GPS_DIST", "ADHSI_GPS_MIN", "ADHSI_GPS_SEC", "AVIONICS_ANS_MODE"}
 object.controllers = {{"opacity_using_parameter", 0}, {"parameter_in_range", 1, -0.05, 360.05}, {"text_using_parameter", 1, 0}, {"text_using_parameter", 1, 1}, {"text_using_parameter", 2, 2}, {"text_using_parameter", 3, 3}, {"text_using_parameter", 4, 4}, {"parameter_compare_with_number", 5, AVIONICS_ANS_MODE_IDS.GPS}}
-object = addStrokeText("HSD_HSI_GPS_NOATA_text", "GPS\nXXX`\nX.XX\nXX:XX", CMFD_STRINGDEFS_DEF_X08, "LeftCenter", {-0.6, -0.086}, nil, nil, nil, CMFD_FONT_B)
+object = addStrokeText("HSD_HSI_GPS_NOATA_text", "GPS\nXXX`\nX.XX\nXX:XX", CMFD_STRINGDEFS_DEF_X08, "LeftCenter", {-0.6, 1.0}, nil, nil, nil, CMFD_FONT_CYAN)
 object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT",  "ADHSI_GPS_HDG", "ADHSI_GPS_DIST", "ADHSI_GPS_MIN", "ADHSI_GPS_SEC", "AVIONICS_ANS_MODE"}
 object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, -1}, {"text_using_parameter", 1, 0}, {"text_using_parameter", 1, 1}, {"text_using_parameter", 2, 2}, {"text_using_parameter", 3, 3}, {"text_using_parameter", 4, 4}, {"parameter_compare_with_number", 5, AVIONICS_ANS_MODE_IDS.GPS}}
 
 stroke_thickness  = 0.5 --0.25
 stroke_fuzziness  = 0.6
-
--- FYT DTK Arrow
-stroke_thickness  = 1.5 --0.25
-stroke_fuzziness  = 0.6
-local HSI_FYT_Origin = addPlaceholder(nil, {0,0}, HSI_Origin_Rot.name)
-HSI_FYT_Origin.element_params = {"CMFD_NAV_FYT_VALID", "CMFD_NAV_FYT_DTK_BRG", "AVIONICS_ANS_MODE"}
-HSI_FYT_Origin.controllers = {{"rotate_using_parameter", 1, -math.rad(1)}, {"parameter_compare_with_number", 0, 1}, {"parameter_in_range", 2, AVIONICS_ANS_MODE_IDS.EGI-0.05, AVIONICS_ANS_MODE_IDS.GPS + 0.05}}
-object = addStrokeBox(nil, 0.03, 0.05, "CenterCenter", {0,-HSI_radius - 2.3* HSI_tick_lenght}, HSI_FYT_Origin.name, nil, "CMFD_IND_MAGENTA")
-object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_SYM_CHECKED", "CMFD_HSD_FORMAT"}
-object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, 0}, {"parameter_in_range", 2, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}}
-object = addStrokeBox(nil, 0.02, 0.12, "CenterCenter", {0,HSI_radius + 2.3* HSI_tick_lenght}, HSI_FYT_Origin.name, nil, "CMFD_IND_MAGENTA")
-object.vertices = {{0,0.07}, {0.035, 0.02}, {0.015, 0.02}, {0.015,0}, {-0.015, 0}, {-0.015, 0.02}, {-0.035, 0.02}}
-object.indices = {0,1, 1,2, 2,3, 3,4, 4,5, 5,6, 6,0}
-object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_SYM_CHECKED", "CMFD_HSD_FORMAT"}
-object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, 0}, {"parameter_in_range", 2, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}}
-
--- FYT Point
-
---[[-- This is the FYT circle
-object = addMesh(nil, nil, nil, {0,0}, "triangles", HSI_FYT_Origin.name, nil, "CMFD_IND_MAGENTA")
-object = SetMeshCircle(object, 0.02, 10)
-object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_FYT_DTK_DIST"}
-object.controllers = {{"opacity_using_parameter", 0}, {"move_up_down_using_parameter", 1, 0.075 * HSI_radius}}
-
--- This is the FYT text
-object = addStrokeText(nil, "", CMFD_STRINGDEFS_DEF_X08, "LeftCenter", {0,0}, HSI_FYT_Origin.name, nil, {" %02.0f"}, CMFD_FONT_MAGENTA)
-object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_NAV_FYT", "CMFD_NAV_FYT_DTK_BRG", "AVIONICS_HDG", "CMFD_HSD_FYT_DTK_DIST"}
-object.controllers = {{"opacity_using_parameter", 0}, {"text_using_parameter", 1, 0}, {"move_up_down_using_parameter", 4, 0.075 * HSI_radius}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 3, -math.rad(1)}, }]]
 
 -- Waypoints
 for k=1,100 do
@@ -137,24 +176,24 @@ for k=1,100 do
     -- Outer purple circle outline dashed
     object = addStrokeCircle(nil, 0.03, {0,0}, HSI_Origin_Rot.name, nil, nil, 0.5, 0.5, true, "CMFD_IND_MAGENTA")
     object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_DTK" .. k .. "_DIST", "CMFD_HSD_DTK" .. k .. "_BRG", "CMFD_HSD_DTK" .. k, "CMFD_HSD_SYM_CHECKED", "CMFD_HSD_FORMAT", "CMFD_HSD_WP_CHECKED"}
-    object.controllers = {{"opacity_using_parameter", 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, 0.075 * HSI_radius}, {"parameter_in_range",1,0.01,100}, {"parameter_compare_with_number", 3, 1}, {"parameter_compare_with_number", 4, 0}, {"parameter_in_range", 5, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 6, 0}}
+    object.controllers = {{"opacity_using_parameter", 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, SCALE}, {"parameter_in_range",1,0.01,100}, {"parameter_compare_with_number", 3, 1}, {"parameter_compare_with_number", 4, 0}, {"parameter_in_range", 5, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 6, 0}}
     object.thickness = 0.05
 
     -- Outer purple circle outline
     object = addStrokeCircle(nil, 0.03, {0,0}, HSI_Origin_Rot.name, nil, nil, 0.5, 0.5, false, "CMFD_IND_MAGENTA")
     object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_WP" .. k .. "_DIST", "CMFD_HSD_WP" .. k .. "_BRG", "CMFD_HSD_SYM_CHECKED", "CMFD_HSD_FORMAT", "CMFD_HSD_WP_CHECKED"}
-    object.controllers = {{"opacity_using_parameter", 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, 0.075 * HSI_radius}, {"parameter_in_range",1,0.01,100}, {"parameter_compare_with_number", 3, 0}, {"parameter_in_range", 4, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 5, 0}}
+    object.controllers = {{"opacity_using_parameter", 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, SCALE}, {"parameter_in_range",1,0.01,100}, {"parameter_compare_with_number", 3, 0}, {"parameter_in_range", 4, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 5, 0}}
     object.thickness = 0.01
 
     -- Inner purple circle fill
     object = addMesh(nil, nil, nil, {0,0}, "triangles", HSI_Origin_Rot.name, nil, "CMFD_IND_MAGENTA")
     object = SetMeshCircle(object, 0.02, 10)
     object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_WP" .. k .. "_DIST", "CMFD_HSD_WP" .. k .. "_BRG", "CMFD_NAV_FYT", "CMFD_HSD_SYM_CHECKED", "CMFD_HSD_FORMAT", "CMFD_HSD_WP_CHECKED"}
-    object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 3, k-1}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, 0.075 * HSI_radius}, {"parameter_in_range",1,0.01,100}, {"parameter_compare_with_number", 4, 0}, {"parameter_in_range", 5, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 6, 0}}
+    object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 3, k-1}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, SCALE}, {"parameter_in_range",1,0.01,100}, {"parameter_compare_with_number", 4, 0}, {"parameter_in_range", 5, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 6, 0}}
 
     object = addStrokeText(nil, "", CMFD_STRINGDEFS_DEF_X08, "LeftCenter", {0,0}, HSI_Origin_Rot.name, nil, {" %02.0f"}, CMFD_FONT_MAGENTA)
     object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_WP" .. k .. "_DIST", "CMFD_HSD_WP" .. k .. "_BRG", "CMFD_HSD_WP" .. k .. "_ID", "AVIONICS_HDG", "CMFD_HSD_SYM_CHECKED", "CMFD_HSD_FORMAT", "CMFD_HSD_WP_CHECKED"}
-    object.controllers = {{"opacity_using_parameter", 0}, {"text_using_parameter", 3, 0}, {"parameter_in_range",1,0.01,100}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, 0.075 * HSI_radius}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 4, -math.rad(1)}, {"parameter_compare_with_number", 5, 0}, {"parameter_in_range", 6, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 7, 0}}
+    object.controllers = {{"opacity_using_parameter", 0}, {"text_using_parameter", 3, 0}, {"parameter_in_range",1,0.01,100}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, SCALE}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 4, -math.rad(1)}, {"parameter_compare_with_number", 5, 0}, {"parameter_in_range", 6, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 7, 0}}
 end
 
 -- Contact line
@@ -162,7 +201,7 @@ for k=101,104 do
     -- ERROR the line should be dashed. I changed the addSimpleLine method, but apparently, it didn't work.
     object = addSimpleLine("CNT_LINE1", 0.2, {0, 0}, 0, HSI_Origin_Rot.name, nil, 0.005, 0.5, 0.5, true, "CMFD_IND_RED")
     object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_CNTLINE" .. k .. "_DIST", "CMFD_HSD_CNTLINE" .. k .. "_BRG", "CMFD_HSD_CNTLINE" .. k .. "_BRG2", "CMFD_HSD_CNTLINE" .. k .. "_X", "CMFD_HSD_CNTLINE" .. k .. "_Y", "CMFD_HSD_FORMAT", "CMFD_HSD_INT_CHECKED"}
-    object.controllers = {{"opacity_using_parameter", 0},{"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, 0.075 * HSI_radius}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 3, -math.rad(1)},{"line_object_set_point_using_parameters", 1, 4, 5, 0.075 * HSI_radius, 0.075 * HSI_radius}, {"parameter_in_range", 6, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 7, 0}}
+    object.controllers = {{"opacity_using_parameter", 0},{"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, SCALE}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 3, -math.rad(1)},{"line_object_set_point_using_parameters", 1, 4, 5, SCALE, SCALE}, {"parameter_in_range", 6, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 7, 0}}
 end
 
 -- Flight area
@@ -174,7 +213,7 @@ end
             -- ERROR the line should be dashed. I changed the addSimpleLine method, but apparently, it didn't work.
             object = addSimpleLine(nil, 0.2, {0, 0}, 0, HSI_Origin_Rot.name, nil, 0.005, 0.5, 0.5, true, "CMFD_IND_YELLOW")
             object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_FLTAREA" .. k .. "_DIST", "CMFD_HSD_FLTAREA" .. k .. "_BRG", "CMFD_HSD_FLTAREA" .. k .. "_BRG2", "CMFD_HSD_FLTAREA" .. k .. "_X", "CMFD_HSD_FLTAREA" .. k .. "_Y", "CMFD_HSD_FLTAREA" .. k, "CMFD_HSD_SYM_CHECKED", "CMFD_HSD_FORMAT", "CMFD_HSD_AREA_CHECKED", "CMFD_HSD_FLTAREA" .. k .. "_TYPE"}
-            object.controllers = {{"opacity_using_parameter", 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, 0.075 * HSI_radius}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 3, -math.rad(1)},{"line_object_set_point_using_parameters", 1, 4, 5, 0.075 * HSI_radius, 0.075 * HSI_radius}, {"parameter_compare_with_number", 6, 1}, {"parameter_compare_with_number", 7, 0}, {"parameter_in_range", 8, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 9, 0}, {"parameter_compare_with_number", 10, CMFD_HSD_FLTAREA_TYPES.A}}
+            object.controllers = {{"opacity_using_parameter", 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, SCALE}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 3, -math.rad(1)},{"line_object_set_point_using_parameters", 1, 4, 5, SCALE, SCALE}, {"parameter_compare_with_number", 6, 1}, {"parameter_compare_with_number", 7, 0}, {"parameter_in_range", 8, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 9, 0}, {"parameter_compare_with_number", 10, CMFD_HSD_FLTAREA_TYPES.A}}
         end
 
         -- Dashed
@@ -182,14 +221,14 @@ end
             -- ERROR the line should be dashed. I changed the addSimpleLine method, but apparently, it didn't work.
             object = addSimpleLine(nil, 0.2, {0, 0}, 0, HSI_Origin_Rot.name, nil, 0.005, 0.5, 0.5, true, "CMFD_IND_YELLOW")
             object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_FLTAREA" .. k .. "_DIST", "CMFD_HSD_FLTAREA" .. k .. "_BRG", "CMFD_HSD_FLTAREA" .. k .. "_BRG2", "CMFD_HSD_FLTAREA" .. k .. "_X", "CMFD_HSD_FLTAREA" .. k .. "_Y", "CMFD_HSD_FLTAREA" .. k, "CMFD_HSD_SYM_CHECKED", "CMFD_HSD_FORMAT", "CMFD_HSD_AREA_CHECKED", "CMFD_HSD_FLTAREA" .. k .. "_TYPE"}
-            object.controllers = {{"opacity_using_parameter", 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, 0.075 * HSI_radius}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 3, -math.rad(1)},{"line_object_set_point_using_parameters", 1, 4, 5, 0.075 * HSI_radius, 0.075 * HSI_radius}, {"parameter_compare_with_number", 6, 1}, {"parameter_compare_with_number", 7, 0}, {"parameter_in_range", 8, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 9, 0}, {"parameter_compare_with_number", 10, CMFD_HSD_FLTAREA_TYPES.D}}
+            object.controllers = {{"opacity_using_parameter", 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, SCALE}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 3, -math.rad(1)},{"line_object_set_point_using_parameters", 1, 4, 5, SCALE, SCALE}, {"parameter_compare_with_number", 6, 1}, {"parameter_compare_with_number", 7, 0}, {"parameter_in_range", 8, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 9, 0}, {"parameter_compare_with_number", 10, CMFD_HSD_FLTAREA_TYPES.D}}
         end
 
         -- Continuous
         for k=201,350 do
             object = addSimpleLine(nil, 0.2, {0, 0}, 0, HSI_Origin_Rot.name, nil, 0.005, nil, nil, false, "CMFD_IND_YELLOW")
             object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_FLTAREA" .. k .. "_DIST", "CMFD_HSD_FLTAREA" .. k .. "_BRG", "CMFD_HSD_FLTAREA" .. k .. "_BRG2", "CMFD_HSD_FLTAREA" .. k .. "_X", "CMFD_HSD_FLTAREA" .. k .. "_Y", "CMFD_HSD_FLTAREA" .. k, "CMFD_HSD_SYM_CHECKED", "CMFD_HSD_FORMAT", "CMFD_HSD_AREA_CHECKED", "CMFD_HSD_FLTAREA" .. k .. "_TYPE"}
-            object.controllers = {{"opacity_using_parameter", 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, 0.075 * HSI_radius}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 3, -math.rad(1)},{"line_object_set_point_using_parameters", 1, 4, 5, 0.075 * HSI_radius, 0.075 * HSI_radius}, {"parameter_compare_with_number", 6, 1}, {"parameter_compare_with_number", 7, 0}, {"parameter_in_range", 8, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 9, 0}, {"parameter_compare_with_number", 10, CMFD_HSD_FLTAREA_TYPES.G}}
+            object.controllers = {{"opacity_using_parameter", 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, SCALE}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 3, -math.rad(1)},{"line_object_set_point_using_parameters", 1, 4, 5, SCALE, SCALE}, {"parameter_compare_with_number", 6, 1}, {"parameter_compare_with_number", 7, 0}, {"parameter_in_range", 8, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 9, 0}, {"parameter_compare_with_number", 10, CMFD_HSD_FLTAREA_TYPES.G}}
         end
 
     -- Green areas
@@ -199,7 +238,7 @@ end
             -- ERROR the line should be dashed. I changed the addSimpleLine method, but apparently, it didn't work.
             object = addSimpleLine(nil, 0.2, {0, 0}, 0, HSI_Origin_Rot.name, nil, 0.005, 0.5, 0.5, true, "CMFD_IND_GREEN")
             object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_FLTAREA" .. k .. "_DIST", "CMFD_HSD_FLTAREA" .. k .. "_BRG", "CMFD_HSD_FLTAREA" .. k .. "_BRG2", "CMFD_HSD_FLTAREA" .. k .. "_X", "CMFD_HSD_FLTAREA" .. k .. "_Y", "CMFD_HSD_FLTAREA" .. k, "CMFD_HSD_SYM_CHECKED", "CMFD_HSD_FORMAT", "CMFD_HSD_AREA_CHECKED", "CMFD_HSD_FLTAREA" .. k .. "_TYPE"}
-            object.controllers = {{"opacity_using_parameter", 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, 0.075 * HSI_radius}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 3, -math.rad(1)},{"line_object_set_point_using_parameters", 1, 4, 5, 0.075 * HSI_radius, 0.075 * HSI_radius}, {"parameter_compare_with_number", 6, 1}, {"parameter_compare_with_number", 7, 0}, {"parameter_in_range", 8, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 9, 0}, {"parameter_compare_with_number", 10, CMFD_HSD_FLTAREA_TYPES.B}}
+            object.controllers = {{"opacity_using_parameter", 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, SCALE}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 3, -math.rad(1)},{"line_object_set_point_using_parameters", 1, 4, 5, SCALE, SCALE}, {"parameter_compare_with_number", 6, 1}, {"parameter_compare_with_number", 7, 0}, {"parameter_in_range", 8, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 9, 0}, {"parameter_compare_with_number", 10, CMFD_HSD_FLTAREA_TYPES.B}}
         end
 
         -- Dashed
@@ -207,7 +246,7 @@ end
             -- ERROR the line should be dashed. I changed the addSimpleLine method, but apparently, it didn't work.
             object = addSimpleLine(nil, 0.2, {0, 0}, 0, HSI_Origin_Rot.name, nil, 0.005, 0.5, 0.5, true, "CMFD_IND_GREEN")
             object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_FLTAREA" .. k .. "_DIST", "CMFD_HSD_FLTAREA" .. k .. "_BRG", "CMFD_HSD_FLTAREA" .. k .. "_BRG2", "CMFD_HSD_FLTAREA" .. k .. "_X", "CMFD_HSD_FLTAREA" .. k .. "_Y", "CMFD_HSD_FLTAREA" .. k, "CMFD_HSD_SYM_CHECKED", "CMFD_HSD_FORMAT", "CMFD_HSD_AREA_CHECKED", "CMFD_HSD_FLTAREA" .. k .. "_TYPE"}
-            object.controllers = {{"opacity_using_parameter", 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, 0.075 * HSI_radius}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 3, -math.rad(1)},{"line_object_set_point_using_parameters", 1, 4, 5, 0.075 * HSI_radius, 0.075 * HSI_radius}, {"parameter_compare_with_number", 6, 1}, {"parameter_compare_with_number", 7, 0}, {"parameter_in_range", 8, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 9, 0}, {"parameter_compare_with_number", 10, CMFD_HSD_FLTAREA_TYPES.E}}
+            object.controllers = {{"opacity_using_parameter", 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, SCALE}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 3, -math.rad(1)},{"line_object_set_point_using_parameters", 1, 4, 5, SCALE, SCALE}, {"parameter_compare_with_number", 6, 1}, {"parameter_compare_with_number", 7, 0}, {"parameter_in_range", 8, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 9, 0}, {"parameter_compare_with_number", 10, CMFD_HSD_FLTAREA_TYPES.E}}
         end
 
     -- Purple areas
@@ -217,7 +256,7 @@ end
             -- ERROR the line should be dashed. I changed the addSimpleLine method, but apparently, it didn't work.
             object = addSimpleLine(nil, 0.2, {0, 0}, 0, HSI_Origin_Rot.name, nil, 0.005, 0.5, 0.5, true, "CMFD_IND_PINK")
             object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_FLTAREA" .. k .. "_DIST", "CMFD_HSD_FLTAREA" .. k .. "_BRG", "CMFD_HSD_FLTAREA" .. k .. "_BRG2", "CMFD_HSD_FLTAREA" .. k .. "_X", "CMFD_HSD_FLTAREA" .. k .. "_Y", "CMFD_HSD_FLTAREA" .. k, "CMFD_HSD_SYM_CHECKED", "CMFD_HSD_FORMAT", "CMFD_HSD_AREA_CHECKED", "CMFD_HSD_FLTAREA" .. k .. "_TYPE"}
-            object.controllers = {{"opacity_using_parameter", 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, 0.075 * HSI_radius}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 3, -math.rad(1)},{"line_object_set_point_using_parameters", 1, 4, 5, 0.075 * HSI_radius, 0.075 * HSI_radius}, {"parameter_compare_with_number", 6, 1}, {"parameter_compare_with_number", 7, 0}, {"parameter_in_range", 8, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 9, 0}, {"parameter_compare_with_number", 10, CMFD_HSD_FLTAREA_TYPES.C}}
+            object.controllers = {{"opacity_using_parameter", 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, SCALE}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 3, -math.rad(1)},{"line_object_set_point_using_parameters", 1, 4, 5, SCALE, SCALE}, {"parameter_compare_with_number", 6, 1}, {"parameter_compare_with_number", 7, 0}, {"parameter_in_range", 8, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 9, 0}, {"parameter_compare_with_number", 10, CMFD_HSD_FLTAREA_TYPES.C}}
         end
 
         -- Dashed
@@ -225,14 +264,14 @@ end
             -- ERROR the line should be dashed. I changed the addSimpleLine method, but apparently, it didn't work.
             object = addSimpleLine(nil, 0.2, {0, 0}, 0, HSI_Origin_Rot.name, nil, 0.005, 0.5, 0.5, true, "CMFD_IND_PINK")
             object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_FLTAREA" .. k .. "_DIST", "CMFD_HSD_FLTAREA" .. k .. "_BRG", "CMFD_HSD_FLTAREA" .. k .. "_BRG2", "CMFD_HSD_FLTAREA" .. k .. "_X", "CMFD_HSD_FLTAREA" .. k .. "_Y", "CMFD_HSD_FLTAREA" .. k, "CMFD_HSD_SYM_CHECKED", "CMFD_HSD_FORMAT", "CMFD_HSD_AREA_CHECKED", "CMFD_HSD_FLTAREA" .. k .. "_TYPE"}
-            object.controllers = {{"opacity_using_parameter", 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, 0.075 * HSI_radius}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 3, -math.rad(1)},{"line_object_set_point_using_parameters", 1, 4, 5, 0.075 * HSI_radius, 0.075 * HSI_radius}, {"parameter_compare_with_number", 6, 1}, {"parameter_compare_with_number", 7, 0}, {"parameter_in_range", 8, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 9, 0}, {"parameter_compare_with_number", 10, CMFD_HSD_FLTAREA_TYPES.F}}
+            object.controllers = {{"opacity_using_parameter", 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, SCALE}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 3, -math.rad(1)},{"line_object_set_point_using_parameters", 1, 4, 5, SCALE, SCALE}, {"parameter_compare_with_number", 6, 1}, {"parameter_compare_with_number", 7, 0}, {"parameter_in_range", 8, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 9, 0}, {"parameter_compare_with_number", 10, CMFD_HSD_FLTAREA_TYPES.F}}
         end
 
         -- Continuous
         for k=201,350 do
             object = addSimpleLine(nil, 0.2, {0, 0}, 0, HSI_Origin_Rot.name, nil, 0.005, nil, nil, false, "CMFD_IND_PINK")
             object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_FLTAREA" .. k .. "_DIST", "CMFD_HSD_FLTAREA" .. k .. "_BRG", "CMFD_HSD_FLTAREA" .. k .. "_BRG2", "CMFD_HSD_FLTAREA" .. k .. "_X", "CMFD_HSD_FLTAREA" .. k .. "_Y", "CMFD_HSD_FLTAREA" .. k, "CMFD_HSD_SYM_CHECKED", "CMFD_HSD_FORMAT", "CMFD_HSD_AREA_CHECKED", "CMFD_HSD_FLTAREA" .. k .. "_TYPE"}
-            object.controllers = {{"opacity_using_parameter", 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, 0.075 * HSI_radius}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 3, -math.rad(1)},{"line_object_set_point_using_parameters", 1, 4, 5, 0.075 * HSI_radius, 0.075 * HSI_radius}, {"parameter_compare_with_number", 6, 1}, {"parameter_compare_with_number", 7, 0}, {"parameter_in_range", 8, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 9, 0}, {"parameter_compare_with_number", 10, CMFD_HSD_FLTAREA_TYPES.H}}
+            object.controllers = {{"opacity_using_parameter", 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, SCALE}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 3, -math.rad(1)},{"line_object_set_point_using_parameters", 1, 4, 5, SCALE, SCALE}, {"parameter_compare_with_number", 6, 1}, {"parameter_compare_with_number", 7, 0}, {"parameter_in_range", 8, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 9, 0}, {"parameter_compare_with_number", 10, CMFD_HSD_FLTAREA_TYPES.H}}
         end
 
 -- Flight area names
@@ -241,21 +280,21 @@ end
     for k=1,25 do
         object = addStrokeText(nil, "", CMFD_STRINGDEFS_DEF_X08, "CenterCenter", {0,0}, HSI_Origin_Rot.name, nil, {" %6s"}, CMFD_FONT_Y)
         object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_FLTAREA_LABEL" .. k .. "_DIST", "CMFD_HSD_FLTAREA_LABEL" .. k .. "_BRG", "CMFD_HSD_FLTAREA_LABEL" .. k .. "_ID", "AVIONICS_HDG", "CMFD_HSD_FLTAREA_LABEL" .. k, "CMFD_HSD_ANM_CHECKED", "CMFD_HSD_SYM_CHECKED", "CMFD_HSD_FORMAT", "CMFD_HSD_AREA_CHECKED", "CMFD_HSD_FLTAREA_LABEL" .. k .. "_COLOR"}
-        object.controllers = {{"opacity_using_parameter", 0}, {"text_using_parameter", 3, 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, 0.075 * HSI_radius}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 4, -math.rad(1)}, {"parameter_compare_with_number", 5, 1}, {"parameter_compare_with_number", 6, 0}, {"parameter_compare_with_number", 7, 0}, {"parameter_in_range", 8, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 9, 0}, {"parameter_compare_with_number", 10, CMFD_HSD_FLTAREA_COLORS.YELLOW}}
+        object.controllers = {{"opacity_using_parameter", 0}, {"text_using_parameter", 3, 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, SCALE}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 4, -math.rad(1)}, {"parameter_compare_with_number", 5, 1}, {"parameter_compare_with_number", 6, 0}, {"parameter_compare_with_number", 7, 0}, {"parameter_in_range", 8, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 9, 0}, {"parameter_compare_with_number", 10, CMFD_HSD_FLTAREA_COLORS.YELLOW}}
     end
 
     -- Green
     for k=1,25 do
         object = addStrokeText(nil, "", CMFD_STRINGDEFS_DEF_X08, "CenterCenter", {0,0}, HSI_Origin_Rot.name, nil, {" %6s"}, CMFD_FONT_G)
         object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_FLTAREA_LABEL" .. k .. "_DIST", "CMFD_HSD_FLTAREA_LABEL" .. k .. "_BRG", "CMFD_HSD_FLTAREA_LABEL" .. k .. "_ID", "AVIONICS_HDG", "CMFD_HSD_FLTAREA_LABEL" .. k, "CMFD_HSD_ANM_CHECKED", "CMFD_HSD_SYM_CHECKED", "CMFD_HSD_FORMAT", "CMFD_HSD_AREA_CHECKED", "CMFD_HSD_FLTAREA_LABEL" .. k .. "_COLOR"}
-        object.controllers = {{"opacity_using_parameter", 0}, {"text_using_parameter", 3, 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, 0.075 * HSI_radius}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 4, -math.rad(1)}, {"parameter_compare_with_number", 5, 1}, {"parameter_compare_with_number", 6, 0}, {"parameter_compare_with_number", 7, 0}, {"parameter_in_range", 8, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 9, 0}, {"parameter_compare_with_number", 10, CMFD_HSD_FLTAREA_COLORS.GREEN}}
+        object.controllers = {{"opacity_using_parameter", 0}, {"text_using_parameter", 3, 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, SCALE}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 4, -math.rad(1)}, {"parameter_compare_with_number", 5, 1}, {"parameter_compare_with_number", 6, 0}, {"parameter_compare_with_number", 7, 0}, {"parameter_in_range", 8, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 9, 0}, {"parameter_compare_with_number", 10, CMFD_HSD_FLTAREA_COLORS.GREEN}}
     end
 
     -- Purple
     for k=1,25 do
         object = addStrokeText(nil, "", CMFD_STRINGDEFS_DEF_X08, "CenterCenter", {0,0}, HSI_Origin_Rot.name, nil, {" %6s"}, CMFD_FONT_MAGENTA)
         object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_FLTAREA_LABEL" .. k .. "_DIST", "CMFD_HSD_FLTAREA_LABEL" .. k .. "_BRG", "CMFD_HSD_FLTAREA_LABEL" .. k .. "_ID", "AVIONICS_HDG", "CMFD_HSD_FLTAREA_LABEL" .. k, "CMFD_HSD_ANM_CHECKED", "CMFD_HSD_SYM_CHECKED", "CMFD_HSD_FORMAT", "CMFD_HSD_AREA_CHECKED", "CMFD_HSD_FLTAREA_LABEL" .. k .. "_COLOR"}
-        object.controllers = {{"opacity_using_parameter", 0}, {"text_using_parameter", 3, 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, 0.075 * HSI_radius}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 4, -math.rad(1)}, {"parameter_compare_with_number", 5, 1}, {"parameter_compare_with_number", 6, 0}, {"parameter_compare_with_number", 7, 0}, {"parameter_in_range", 8, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 9, 0}, {"parameter_compare_with_number", 10, CMFD_HSD_FLTAREA_COLORS.PURPLE}}
+        object.controllers = {{"opacity_using_parameter", 0}, {"text_using_parameter", 3, 0}, {"rotate_using_parameter", 2, -math.rad(1)}, {"move_up_down_using_parameter", 1, SCALE}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 4, -math.rad(1)}, {"parameter_compare_with_number", 5, 1}, {"parameter_compare_with_number", 6, 0}, {"parameter_compare_with_number", 7, 0}, {"parameter_in_range", 8, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}, {"parameter_compare_with_number", 9, 0}, {"parameter_compare_with_number", 10, CMFD_HSD_FLTAREA_COLORS.PURPLE}}
     end
 
 -- Ownship
@@ -277,7 +316,9 @@ local function add_texture(parent, x1, y1, x2, y2, cx, cy)
     mesh_poly.controllers = {{"opacity_using_parameter", 0},{"parameter_in_range", 1, CMFD_HSD_FORMAT_IDS.HSD-1, CMFD_HSD_FORMAT_IDS.DCTL+1}}
     AddElementObject2(mesh_poly)
 end
-add_texture(HSI_Origin.name, 255, 455, 345, 535, 300, 499)
+stroke_thickness, stroke_fuzziness = 0.5, 0.5
+add_ownship(HSI_Origin.name)
+stroke_thickness, stroke_fuzziness = 0.5, 0.6
 add_texture(page_root.name, 0, 600, 600, 630, 300, 400)
 
 -- OSS Menus
@@ -298,9 +339,9 @@ object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_FORMAT"}
 object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, CMFD_HSD_FORMAT_IDS.HSD}}
 
 -- Route
-object = addOSSText(5, "ROUTE\n00-00", page_root.name)
-object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_FORMAT"}
-object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, CMFD_HSD_FORMAT_IDS.HSD}}
+object = addOSSText(5, "", page_root.name, nil, nil, {"ROUTE\n00-%02.0f"})
+object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_HSD_FORMAT", "CMFD_HSD_ROUTE_LAST"}
+object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, CMFD_HSD_FORMAT_IDS.HSD}, {"text_using_parameter", 2, 0}}
 
 -- DEP/CTR
 object = addOSSText(7, "D\nE\nP", page_root.name)

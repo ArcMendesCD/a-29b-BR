@@ -28,6 +28,6 @@ center.element_params = {CMFD .. "_MAP_Y"}
 center.controllers = {{"move_up_down_using_parameter", 0, GetScale()}}
 
 draw_map(CMFD, center.name, {
-    param = BRIGHT, opacity = true, lines = CMFD_MAP.LINES, circles = CMFD_MAP.CIRCLES, waypoints = CMFD_MAP.WAYPOINTS,
+    param = BRIGHT, opacity = true, lines = CMFD_MAP.LINES, circles = CMFD_MAP.CIRCLES, waypoints = CMFD_MAP.WAYPOINTS, route = CMFD_MAP.LEGS,
     text = CMFD_STRINGDEFS_DEF_X08, width = 0.005, red = CMFD_FONT_R, magenta = CMFD_FONT_MAGENTA,
 })
