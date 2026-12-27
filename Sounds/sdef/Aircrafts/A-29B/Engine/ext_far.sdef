@@ -1,0 +1,10 @@
+wave = "Effects/Aircrafts/A-29B/Engine/ext_far"
+gain = 0.90
+inner_radius = 300
+outer_radius = 9000
+silent_radius = 60
+peak_radius = 280
+position = {3.1, 0, 0}
+attack = 0.05
+release = 0.15
+nodoppler = false

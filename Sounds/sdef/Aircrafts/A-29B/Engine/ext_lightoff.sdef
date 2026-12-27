@@ -1,0 +1,8 @@
+wave = "Effects/Aircrafts/A-29B/Engine/ext_lightoff"
+gain = 1.00
+inner_radius = 30
+outer_radius = 1200
+position = {1.7, -0.6, 0}
+attack = 0.05
+release = 0.15
+nodoppler = false
