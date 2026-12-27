@@ -1362,4 +1362,16 @@ Branch `pipo/flir-grey`, textures only: `A29_safire_ii.dds` and `A29_safire_ii_R
 - **Change:** body paint in (128, 132, 139), a little darker than the grey below the wings of the default livery; matt and not metallic. The FLIR logo is now dark. Lenses, screws, warning labels, mount and the black cable at the back are the same.
 - **All liveries:** the turret has one texture, so it is grey with every livery.
 - **Checked outside of DCS:** same size, BC7 format and mipmaps as before; before and after drawn on the 3D model.
+
+## CMFD HUD page: copy of the HUD (2026-12-27, confirmed in DCS by Pipo)
+
+Branch `pipo/cmfd-hud`, Lua only: `CMFD/Indicator/CMFD_HUD.lua` and one font in `CMFD/materials.lua`.
+
+- **Before:** the page was only the title `HUD` over the picture of the FLIR. The HUD camera is disabled in `device_init.lua`.
+- **Now:** the page loads the symbols of the real HUD (`HUD/Indicator/HUD_GRID.lua`) in a separate space and converts each one to the size of the CMFD. Same data, same modes. A change in the HUD symbols shows on the CMFD too. It works on the four CMFDs.
+- **Differences from the HUD:** the brightness is the one of the CMFD, so it stays readable with the HUD dimmed; `HUD OFF` shows without HUD power; the range arc of the rocket sight (`piper_range`, a command that only the HUD of `avSimplest.dll` has) is a complete circle.
+- **No outside view:** a forward camera would draw the scenery once more, with an FPS cost.
+- **Units:** in DCS the HUD scale is the view distance * 0.001 (read in `CockpitBase.dll`). 0.000664 is taken from the position of `PTR-HUD-CENTER`, an estimate. It changes only the ILS bars, the AoA bracket and the air to air gun sight, which have gains without this scale.
+- **Checked outside of DCS:** the 423 HUD elements against their copies in navigation, CCIP and rockets: same visibility, texts and position. The other CMFD pages have the same elements as before.
+- **To check in DCS:** text size, line thickness, FPS and loading time (about 425 more elements per CMFD).
 - **Result:** tested in DCS by Pipo on 2026-12-27, together with the other changes of that day, and approved ("everything perfect"). The items were not reported one by one.

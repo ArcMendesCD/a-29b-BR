@@ -190,6 +190,8 @@ fonts["cmfd_font_d"]    = {fontdescription["font_CMFD"], 10, materials["CMFD_IND
 fonts["cmfd_font_r"]    = {fontdescription["font_CMFD"], 10, materials["CMFD_IND_RED"]}
 fonts["cmfd_font_y"]    = {fontdescription["font_CMFD"], 10, materials["CMFD_IND_YELLOW"]}
 
+-- Stroke font of the HUD in the green of the CMFDs, for the HUD page
+fonts["cmfd_font_stroke_def"]  = {fontdescription["font_stroke_HUD"], 10, materials["CMFD_IND_DEF"]}
 -- fonts["cmfd_font_stroke_def"]  = {fontdescription["font_CMFD_stroke"], 10, materials["CMFD_IND_DEF"]}
 -- fonts["cmfd_font_stroke_g"]    = {fontdescription["font_CMFD_stroke"], 10, materials["CMFD_IND_GREEN"]}
 -- fonts["cmfd_font_stroke_dg"]   = {fontdescription["font_CMFD_stroke"], 10, materials["CMFD_IND_DGREEN"]}
