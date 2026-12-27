@@ -715,7 +715,7 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **Checks outside DCS:** the unchanged source rebuilds the same DLL except its time stamp; all 41 checks of `test_physics.cpp` pass.
 - **Result:** approved by Pipo in DCS on 2026-12-27. To undo: set `nws_max` back to 20.
 
-### 2026-12-27 — Propeller reverse takes 3 seconds (branch `pipo/reverse-time`, confirmed in DCS by Pipo)
+### 2026-12-27 — Propeller reverse takes 3 seconds (`v2.2.0`, confirmed in DCS by Pipo)
 
 - **Goal:** a pilot told Pipo that the blades take about 3 s to change to reverse. In the module the change was instant, in blade angle and in thrust.
 - **Change:** `FM/src/A29B_EFM.cpp`, `PROP_REV_TIME = 3.0` and `prop_rev_pos`. The blade angle moves steadily between normal pitch and -15 degrees. In the first half the forward thrust fades to zero; in the second half the reverse thrust builds up. Leaving reverse takes the same 3 s (assumed; the report did not say).

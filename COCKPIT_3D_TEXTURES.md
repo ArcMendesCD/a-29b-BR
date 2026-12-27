@@ -1327,7 +1327,7 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 - **Checks outside DCS (`Dev/leme`):** trailing edge within 0.1 mm of the centre at all heights; step at the joint 6.5 mm or less (up to 31.9 mm before); at full rudder the skin passes the fin by 9 mm to each side (0 and 19 mm before); view from behind before and after; ModelViewer2 opens the models.
 - **Status:** released in `v2.1.1` at the request of Pipo. No DCS result recorded yet. Rollback: `Dev/leme/antes/`.
 
-## HUD: symbols outside of the glass and tilted bomb fall line (2026-12-27, confirmed in DCS by Pipo)
+## HUD: symbols outside of the glass and tilted bomb fall line (2026-12-27, confirmed in DCS by Pipo, `v2.2.0`)
 
 Two reports from pilots. Lua only, branch `pipo/hud-fixes`.
 
@@ -1342,7 +1342,7 @@ Two reports from pilots. Lua only, branch `pipo/hud-fixes`.
 - **To check in DCS:** HUD complete in the normal view, by day and night; head close to the canopy on both sides; CCIP in a dive with crosswind.
 - **To undo:** revert the commit; the old files are also in `Dev/hud_vaza/antes`.
 
-## CMFD pages: five fixes (2026-12-27, confirmed in DCS by Pipo)
+## CMFD pages: five fixes (2026-12-27, confirmed in DCS by Pipo, `v2.2.0`)
 
 Lua only, branch `pipo/mfd-fixes`, found in a review of all the CMFD pages.
 
@@ -1354,7 +1354,7 @@ Lua only, branch `pipo/mfd-fixes`, found in a review of all the CMFD pages.
 - **Checked outside of DCS:** the real code with stubs: 5,184 wind cases, the three maps, a map without files, all the keys above.
 - **Left out:** the automatic magnetic variation on the UFCP `NAV MISC` page is still a wrong number (`Systems/UFCP/nav.lua`).
 
-## FLIR turret in grey (2026-12-27, confirmed in DCS by Pipo)
+## FLIR turret in grey (2026-12-27, confirmed in DCS by Pipo, `v2.2.0`)
 
 Branch `pipo/flir-grey`, textures only: `A29_safire_ii.dds` and `A29_safire_ii_RoughMet.dds`. The model did not change.
 
@@ -1363,7 +1363,7 @@ Branch `pipo/flir-grey`, textures only: `A29_safire_ii.dds` and `A29_safire_ii_R
 - **All liveries:** the turret has one texture, so it is grey with every livery.
 - **Checked outside of DCS:** same size, BC7 format and mipmaps as before; before and after drawn on the 3D model.
 
-## CMFD HUD page: copy of the HUD (2026-12-27, confirmed in DCS by Pipo)
+## CMFD HUD page: copy of the HUD (2026-12-27, confirmed in DCS by Pipo, `v2.2.0`)
 
 Branch `pipo/cmfd-hud`, Lua only: `CMFD/Indicator/CMFD_HUD.lua` and one font in `CMFD/materials.lua`.
 
@@ -1375,7 +1375,7 @@ Branch `pipo/cmfd-hud`, Lua only: `CMFD/Indicator/CMFD_HUD.lua` and one font in 
 - **Checked outside of DCS:** the 423 HUD elements against their copies in navigation, CCIP and rockets: same visibility, texts and position. The other CMFD pages have the same elements as before.
 - **To check in DCS:** text size, line thickness, FPS and loading time (about 425 more elements per CMFD).
 
-## HSD page for navigation; thin aircraft on the HSD and ADHSI (2026-12-27, confirmed in DCS by Pipo)
+## HSD page for navigation; thin aircraft on the HSD and ADHSI (2026-12-27, confirmed in DCS by Pipo, `v2.2.0`)
 
 Branch `pipo/hsd-nav`, Lua only. Asked by Pipo: thinner aircraft on both pages, larger compass rose on the HSD, and a page that helps who is navigating.
 

@@ -58,7 +58,7 @@
 
 ## Summary of Improvements (by Pipo)
 
-> **Latest Release:** [`v2.1.2`](https://github.com/peniku/a-29b-BR/releases/tag/v2.1.2) — Download `A-29B-v2.1.2.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
+> **Latest Release:** [`v2.2.0`](https://github.com/peniku/a-29b-BR/releases/tag/v2.2.0) — Download `A-29B-v2.2.0.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
 >
 > **Quick guide:** [active display, FLIR and GBU-12 in CCRP](docs/GBU-12_FLIR_CCRP_GUIDE.md).
 
@@ -186,6 +186,12 @@
 | **FLIR turret in step with the picture**, a laser that does not overheat or wear out, and messages that say why it stopped | `v2.1.1` |
 | **Rudder centred, straight and as thick as the fin at the joint** | `v2.1.1` |
 | **Own engine and propeller sounds**, outside and in the cockpit, instead of the P-51 propeller and the Su-25 jet ([details](AIRCRAFT_SOUND.md)) | `v2.1.2` |
+| **`HSD` page for navigation:** larger map, route lines, waypoint data, ground speed, track and wind | `v2.2.0` |
+| **`HUD` page of the CMFDs with a copy of the HUD**, in the front and rear cockpits | `v2.2.0` |
+| **Propeller reverse takes 3 seconds**, with thrust that follows the engine | `v2.2.0` |
+| **HUD symbols stay inside the glass**, and the bomb fall line is correct in a dive with crosswind | `v2.2.0` |
+| **CMFD fixes:** waypoint distances, wind, `DTE`, `SMS` and `MENU 1` buttons | `v2.2.0` |
+| **FLIR turret in grey**, as in photos of the real aircraft | `v2.2.0` |
 
 ---
 
@@ -244,6 +250,24 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 [A-29 Super Tucano](https://forums.eagle.ru/topic/265017-a-29-super-tucano/)
 
 # Changelog
+
+## Version 2.2.0 (by Pipo) - 27 Dec 2026
+
+Full notes in [`RELEASE_NOTES_v2.2.0.md`](./release_notes/RELEASE_NOTES_v2.2.0.md). Includes everything from `v2.1.2`.
+
+### Added
+- `HSD`: route lines, half range ring, heading, selected heading, ground track, waypoint data, ground speed and wind.
+- `HUD` page of the CMFDs: copy of the HUD symbols, loaded from the HUD itself.
+
+### Changed
+- `HSD`: compass rose up to three times larger, smallest range 10 NM. Thin aircraft symbol on the `HSD` and `ADHSI`.
+- Propeller reverse takes 3 seconds in each direction (`A29B_EFM.dll`).
+- FLIR turret in grey.
+
+### Fixed
+- Waypoints 15 % too far on the `HSD`, also the selected one on the `ADHSI`, and drawn over the button labels.
+- HUD symbols outside of the glass, and the flight path marker in a dive with crosswind.
+- Wind on the `NAV` page, false failures and disk reads of the `DTE`, `SMS` buttons 25 and 26, `MSMD RST` and `SG RST` of `MENU 1`.
 
 ## Version 2.1.2 (by Pipo) - 27 Dec 2026
 
