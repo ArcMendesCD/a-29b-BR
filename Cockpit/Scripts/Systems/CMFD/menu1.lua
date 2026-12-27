@@ -7,8 +7,10 @@ function SetCommandMenu1(command,value, CMFD)
         local selected=-1
         if command==device_commands.CMFD1OSS1 or command==device_commands.CMFD2OSS1 then CMFD["Format"]:set(SUB_PAGE_ID.MENU2)
         elseif command == device_commands.CMFD1OSS2 or command == device_commands.CMFD2OSS2 then
+            cmfd_reset_formats()
             -- Função: Restaurar a configuração padrão do sistema para os formatos Primário e Secundário e para o DOI de cada modo principal.
         elseif command == device_commands.CMFD1OSS4 or command == device_commands.CMFD2OSS4 then
+            cmfd_reset_brightness()
             -- Função: Restaurar os valores padrão do brilho da simbologia e do contraste das imagens de vídeo.
             -- Esta função é usada para se fazer uma recuperação rápida de ajustes errôneos de contraste ou brilho.
         elseif command==device_commands.CMFD1OSS3 or command==device_commands.CMFD2OSS3 then selected=SUB_PAGE_ID.BLANK

@@ -1341,4 +1341,16 @@ Two reports from pilots. Lua only, branch `pipo/hud-fixes`.
   - The impact point already used the real wind (`SightDevice::get_real_wind`), but only the wind at the height of the aircraft. DRIFT C/O still centers only the FPM, so the line tilts when it is on.
 - **To check in DCS:** HUD complete in the normal view, by day and night; head close to the canopy on both sides; CCIP in a dive with crosswind.
 - **To undo:** revert the commit; the old files are also in `Dev/hud_vaza/antes`.
+
+## CMFD pages: five fixes (2026-12-27, confirmed in DCS by Pipo)
+
+Lua only, branch `pipo/mfd-fixes`, found in a review of all the CMFD pages.
+
+- **Wind on the `NAV` `A/C` page (`Systems/CMFD/nav.lua`):** it used the vertical axis instead of the east axis, so crosswind showed as zero, and the direction was reversed. It now shows where the wind comes from, with the same reference as `TRK`. `get_heading` also returned the opposite for exactly east and west.
+- **`DTE` disk reads (`Systems/CMFD/dte.lua`):** `GENERAL.lua` was read 50 times per second, also with the page closed. It is now read at the start and with each load button.
+- **`DTE` false failures:** readers of data that is not used yet always failed, so `MPD`, `DB`, `PROG`, `INV`, `SIM INV` and `MSMD` blinked as failed. Now each file is checked, every file of the group is read, and an empty file has nothing to load. A missing file, or data that no system uses, still fails. Maps without a folder in `DTC` (only Caucasus, Nevada and Syria have one) still show failures.
+- **`SMS` keys 25 and 26 of the left CMFD (`Systems/CMFD/sms.lua`):** they selected `DTOS` and `CCRP` without a bomb selected.
+- **`MENU 1` (`Systems/CMFD/menu1.lua`):** `MSMD RST` and `SG RST` now work as on `MENU 2`.
+- **Checked outside of DCS:** the real code with stubs: 5,184 wind cases, the three maps, a map without files, all the keys above.
+- **Left out:** the automatic magnetic variation on the UFCP `NAV MISC` page is still a wrong number (`Systems/UFCP/nav.lua`).
 - **Result:** tested in DCS by Pipo on 2026-12-27, together with the other changes of that day, and approved ("everything perfect"). The items were not reported one by one.
