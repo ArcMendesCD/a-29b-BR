@@ -1327,7 +1327,7 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 - **Checks outside DCS (`Dev/leme`):** trailing edge within 0.1 mm of the centre at all heights; step at the joint 6.5 mm or less (up to 31.9 mm before); at full rudder the skin passes the fin by 9 mm to each side (0 and 19 mm before); view from behind before and after; ModelViewer2 opens the models.
 - **Status:** released in `v2.1.1` at the request of Pipo. No DCS result recorded yet. Rollback: `Dev/leme/antes/`.
 
-## HSD page for navigation; thin aircraft on the HSD and ADHSI (2026-12-27, not tested in DCS)
+## HSD page for navigation; thin aircraft on the HSD and ADHSI (2026-12-27, confirmed in DCS by Pipo)
 
 Branch `pipo/hsd-nav`, Lua only. Asked by Pipo: thinner aircraft on both pages, larger compass rose on the HSD, and a page that helps who is navigating.
 
@@ -1341,3 +1341,4 @@ Branch `pipo/hsd-nav`, Lua only. Asked by Pipo: thinner aircraft on both pages, 
 - **Checked outside of DCS:** drawings of `DEP`, `CTR`, GPS mode, waypoint behind, 10 / 20 / 40 NM and the ADHSI views; the drawn waypoint against its exact position; 320 elements fewer per CMFD; update cost about the same.
 - **First test in DCS failed:** all the CMFD pages were drawn on top of each other. `dcs.log`: `CMFD_HSD.lua:128: attempt to index field 'element_params' (a string value)`. DCS gives a table with one item, stored in an element, back as the item itself; the code added items to it after `Add`. The page file stopped there and the pages that were already loaded lost their conditions. **Rule:** build `element_params` and `controllers` complete, then set them once; never index them on the element. Fixed; the offline test now copies this behaviour and gives the same error with the old code.
 - **To check in DCS:** line thickness, wind, route with a real mission, rear CMFDs.
+- **Result:** tested in DCS by Pipo on 2026-12-27, together with the other changes of that day, and approved ("everything perfect"). The items were not reported one by one.
