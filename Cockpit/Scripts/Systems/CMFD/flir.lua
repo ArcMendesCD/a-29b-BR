@@ -376,7 +376,7 @@ local flir_oss = {
         press(flir_commands.LaserOn)
     end,
     [11] = next_track_type,
-    [12] = flir_look_waypoint,
+    [10] = flir_look_waypoint,
     [13] = function() code_edit(true) end,
     [14] = function()
         slew_sel = slew_sel % #FLIR_CONFIG.slew_rates + 1

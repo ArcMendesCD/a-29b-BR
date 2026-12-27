@@ -706,11 +706,11 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **Colours:** the two textures and two colours of the page were darkened (curve of 1.7, estimated from one screenshot).
 - **To check in DCS:** no black around the phone, colours, the keys (LAlt+P and LAlt+arrows) and the four apps. `PHONE.TEST` is still `true` and must be `false` before a release.
 
-### 2026-12-27 — Tighter turns on the ground (branch `pipo/fixes-v2.0.1`, not tested in DCS)
+### 2026-12-27 — Tighter turns on the ground (branch `pipo/fixes-v2.0.1`, approved in DCS by Pipo)
 
 - **Goal (Pipo):** a smaller turn radius on the ground.
 - **Change:** `FM/src/A29B_EFM.cpp`, `nws_max`. The nose wheel now turns up to 40 degrees at walking pace and comes back to the old 20 degrees between 2 and 8 m/s (4 to 16 kt). At 16 kt and above nothing changes. `bin/A29B_EFM.dll` rebuilt.
 - **Calculated radius (before / now):** 2 kt 8.8 / 3.8 m, 5 kt 8.8 / 3.9 m, 10 kt 8.8 / 5.7 m, 16 kt and above the same.
 - **Not changed:** `wheel_steering_angle_max` in `A-29B.lua` (20 degrees, AI and animation). The nose wheel of the exterior model already turns 21 to 35 degrees.
 - **Checks outside DCS:** the unchanged source rebuilds the same DLL except its time stamp; all 41 checks of `test_physics.cpp` pass.
-- **To check in DCS:** full pedal at 3 to 5 kt turns tighter without tipping; taxi at 15 to 20 kt, take-off and landing roll as before. To undo: set `nws_max` back to 20.
+- **Result:** approved by Pipo in DCS on 2026-12-27. To undo: set `nws_max` back to 20.
