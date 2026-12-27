@@ -8,9 +8,12 @@
 - **The `HSD` page is now a real navigation page:** larger map, route lines, ground speed and wind.
 - **The `HUD` page of the CMFDs shows a copy of the HUD.**
 - **Propeller reverse takes 3 seconds**, as reported by a pilot.
+- **The cockpit sounds different with the canopy open.**
 - **HUD, CMFD and wind fixes**, and the FLIR turret is now grey.
 
-This version was flown and approved in DCS by Pipo.
+This version was flown and approved in DCS by Pipo, except the open canopy sound, which was added later and only checked outside of the game.
+
+> **Downloaded `v2.2.0` before the open canopy sound was added?** Download it again: the file was replaced on December 27, 2026. Everything else is the same.
 
 ## `HSD` page
 - **The compass rose is three times larger** in `DEP` and twice as large in `CTR`. A ring shows half of the range, and the smallest range is now 10 NM.
@@ -28,6 +31,12 @@ This version was flown and approved in DCS by Pipo.
 - The blades take 3 seconds to change, in both directions. It was instant.
 - The forward thrust fades first, then the reverse thrust builds up with the engine.
 - **After a bounce with reverse selected, full thrust also needs up to 3 seconds to come back.**
+
+## Open canopy sound
+- With the canopy open, the propeller, exhaust and turbine are louder and clearer, as heard from outside. The sound changes together with the movement of the canopy.
+- If the canopy is lost in flight, there is also strong wind, which grows with speed.
+- With the canopy closed, the sound is the same as before.
+- Please report if it is too loud, too quiet, or can be heard in external views.
 
 ## Fixed
 - **Waypoints were drawn 15 % too far away** on the `HSD`, and so was the selected one on the `ADHSI`. They were also drawn over the button labels.

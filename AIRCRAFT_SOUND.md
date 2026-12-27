@@ -53,3 +53,14 @@
 
 - **Changes:** the turbine starts at 12% Ng and grows slowly up to 64%, inside and outside; about 4 dB lower at full power and 3 to 5 dB lower at idle; the main cockpit whine is now near 1.2 to 1.6 kHz at idle; outside it has more air and less whistle; the cockpit fans start later and are quieter.
 - **Status:** approved by Pipo ("great") and released in `v2.1.2`. The DCS log shows no run after the first version, so this balance was probably judged on the previews; still to be heard in DCS. Previous version in `Dev/som_v1/antes_ajuste3`. Checks: `Dev/som_v1/compara.py` and `soma.py`.
+
+## Open canopy (December 27, 2026), `v2.2.0`
+
+- **Goal (Pipo):** a different sound with the canopy open or closed. Before, only the noise of the canopy moving existed.
+- **Change:** `Cockpit/Scripts/Systems/airframe_sound.lua` adds four layers that follow the canopy (external argument 38): propeller, exhaust and turbine as heard outside, and wind. With the canopy closed they do not play, so that sound is the same as before.
+- **Files:** three new sdef files use the outside loops that already existed. `cpt_open_wind` is the only new loop, made from scratch by `Dev/som_canopia/make.py`.
+- **Canopy lost in flight:** same layers, with wind that grows with airspeed.
+- **Result (calculated with the real scripts):** A-weighted level, closed to open: +9 dB at idle, +7 dB taxiing, +3 dB at full power, +5.5 dB in cruise. The new layers grow less at high power because the closed cockpit is already close to full scale. Peaks stay under full scale, except 0.002% of the samples at full power and 130 m/s with the canopy lost.
+- **Limit:** the closed cockpit layers are in the sounder script, which does not get the canopy position. They keep playing under the open ones.
+- **Status:** **not heard in DCS yet.** To check: balance on the ground, canopy lost in flight, external views (the layers must not be heard there) and the rear seat.
+- **Rollback:** remove the call to `update_open_canopy` in `airframe_sound.lua`.
