@@ -259,6 +259,7 @@ Full notes in [`RELEASE_NOTES_v2.1.0.md`](./release_notes/RELEASE_NOTES_v2.1.0.m
 ### Fixed
 - The FLIR stayed locked after `LOOK` / `WPT` of the UFCP.
 - HUD symbols were drawn on the CMFDs, and OSS 22 of the right CMFD was under OSS 21.
+- Smears around the bolt holes of the HUD support, and the compass bracket without texture and with visible triangles (`Cockpit/Shape/Cockpit_A-29B.EDM`, `Textures/a29b_canopy_v12*.dds`).
 
 ## Version 2.0.0 (by Pipo) - 26 Dec 2026
 
