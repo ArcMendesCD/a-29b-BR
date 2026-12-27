@@ -1326,3 +1326,15 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 - **Change:** body straightened and centred, hinge node 187 moved to z = 0, thickness scaled by height to 2.5 mm less than the fin, shoulder edge moved up to 9 mm (18 mm in the horn) towards the fin, trim tab rebuilt in the axes of its cut-out. Same triangles, UV, `itype` and file size. Same change in the four LODs and in `A-29B-oblomok-rudder.edm`. The collision model did not change.
 - **Checks outside DCS (`Dev/leme`):** trailing edge within 0.1 mm of the centre at all heights; step at the joint 6.5 mm or less (up to 31.9 mm before); at full rudder the skin passes the fin by 9 mm to each side (0 and 19 mm before); view from behind before and after; ModelViewer2 opens the models.
 - **Status:** released in `v2.1.1` at the request of Pipo. No DCS result recorded yet. Rollback: `Dev/leme/antes/`.
+
+## CMFD pages: five fixes (2026-12-27, not tested in DCS)
+
+Lua only, branch `pipo/mfd-fixes`, found in a review of all the CMFD pages.
+
+- **Wind on the `NAV` `A/C` page (`Systems/CMFD/nav.lua`):** it used the vertical axis instead of the east axis, so crosswind showed as zero, and the direction was reversed. It now shows where the wind comes from, with the same reference as `TRK`. `get_heading` also returned the opposite for exactly east and west.
+- **`DTE` disk reads (`Systems/CMFD/dte.lua`):** `GENERAL.lua` was read 50 times per second, also with the page closed. It is now read at the start and with each load button.
+- **`DTE` false failures:** readers of data that is not used yet always failed, so `MPD`, `DB`, `PROG`, `INV`, `SIM INV` and `MSMD` blinked as failed. Now each file is checked, every file of the group is read, and an empty file has nothing to load. A missing file, or data that no system uses, still fails. Maps without a folder in `DTC` (only Caucasus, Nevada and Syria have one) still show failures.
+- **`SMS` keys 25 and 26 of the left CMFD (`Systems/CMFD/sms.lua`):** they selected `DTOS` and `CCRP` without a bomb selected.
+- **`MENU 1` (`Systems/CMFD/menu1.lua`):** `MSMD RST` and `SG RST` now work as on `MENU 2`.
+- **Checked outside of DCS:** the real code with stubs: 5,184 wind cases, the three maps, a map without files, all the keys above.
+- **Left out:** the automatic magnetic variation on the UFCP `NAV MISC` page is still a wrong number (`Systems/UFCP/nav.lua`).

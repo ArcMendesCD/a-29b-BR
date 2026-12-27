@@ -256,6 +256,7 @@ local function get_distance(x1, y1, x2, y2)
     return math.sqrt(x * x + y * y)
 end
 
+-- Heading from point 2 to point 1 (x north, y east)
 local function get_heading(x1, y1, x2, y2)
     local x = x2 - x1
     local y = y2 - y1
@@ -263,7 +264,7 @@ local function get_heading(x1, y1, x2, y2)
     if x ~= 0 then
         hdg= math.deg(math.atan(y/x))
     else 
-        if y > 0  then hdg = 90 else hdg = -90 end
+        if y > 0  then hdg = -90 else hdg = 90 end
     end
     if x > 0 then hdg = hdg + 180 end
     hdg = hdg % 360
@@ -824,9 +825,10 @@ function update_nav()
         local velx, vely, velz = sensor_data.getSelfVelocity()
         local vel = math.sqrt(velx*velx + velz*velz) * 1.94384
         local vel_air_x, vel_air_y, vel_air_z = sensor_data.getSelfAirspeed()
-        local windvel = get_distance(vel_air_x, vel_air_y, velx, vely) * 1.94384
-        local winddir = get_heading(velx, vely, vel_air_x, vel_air_y)
-        if windvel == 0 then winddir = 0 end
+        -- Horizontal axes are x (north) and z (east), y is up. Direction: where the wind comes from, same reference as TRK
+        local windvel = get_distance(vel_air_x, vel_air_z, velx, velz) * 1.94384
+        local winddir = get_heading(vel_air_x, vel_air_z, velx, velz)
+        if windvel < 0.5 then winddir = 0 end
 
         text = text .. "   LAT      "
         if lat >= 0 then text = text .. "N " else text = text .. "S " end

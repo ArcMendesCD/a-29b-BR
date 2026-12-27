@@ -90,67 +90,45 @@ local terrainAirdromes = get_terrain_related_data("Airdromes") or {};
 -- NORMAL: Ready to load
 -- BLANK: DVR OFF OR BIT RUNNING
 
-local function read_ADD_RINV()
-    -- The inventory is automatic, per aircraft loadout.
-    --dofile(mission_dir .. "ADD_RINV.lua")
-    error()
+-- Reads a DTC file. An error (no file, or a bad one) is a failed load for the group of the button
+local function read_file(file)
+    local path = mission_dir .. file
+    dofile(path)
+    return path
 end
 
-local function read_ADD_SINV()
-    -- TODO validate file or throw error()
-    --dofile(mission_dir .. "ADD_SINV.lua")
-    error()
+-- Data that no system uses yet: an empty file has nothing to load, one with data can not be loaded
+local function read_unused(file, get_data)
+    read_file(file)
+    if next(get_data()) ~= nil then error(file .. " is not supported") end
 end
 
-local function read_ADF()
-    -- TODO validate file or throw error()
-    UFCP_NAVAIDS_DTC_ADF_READ:set(mission_dir .. "ADF.lua")
-end
+-- The inventory is automatic, from the loadout of the aircraft
+local function read_ADD_RINV() end
+local function read_REAL_INV() end
+local function read_ADD_SINV() end
+local function read_SIM_INV() end
 
-local function read_AIRFIELD()
-    -- TODO validate file or throw error()
-    --dofile(mission_dir .. "AIRFIELD.lua")
-    error()
-end
+-- Files read by the other systems: they get the path
+local function read_ADF() UFCP_NAVAIDS_DTC_ADF_READ:set(read_file("ADF.lua")) end
+local function read_VOR() UFCP_NAVAIDS_DTC_VOR_READ:set(read_file("VOR.lua")) end
+local function read_COMM1() UFCP_COM1_DTC_READ:set(read_file("COMM1.lua")) end
+local function read_COMM2() UFCP_COM2_DTC_READ:set(read_file("COMM2.lua")) end
+local function read_IFF() UFCP_XPDR_DTC_READ:set(read_file("IFF.lua")) end
+local function read_WAYPOINT() CMFD_NAV_DTC_WAYPOINT_READ:set(read_file("WAYPOINT.lua")) end
+local function read_CNT_LINE() CMFD_NAV_DTC_CNTLINE_READ:set(read_file("CNT_LINE.lua")) end
+local function read_FLT_AREA() CMFD_NAV_DTC_FLTAREA_READ:set(read_file("FLT_AREA.lua")) end
+local function read_AVD_AREA() CMFD_NAV_DTC_AVDAREA_READ:set(read_file("AVD_AREA.lua")) end
 
-local function read_ALN_SLOT()
-    -- TODO validate file or throw error()
-    --dofile(mission_dir .. "ALN_SLOT.lua")
-    error()
-end
-
-local function read_AVD_AREA()
-    -- TODO validate file or throw error()
-    CMFD_NAV_DTC_AVDAREA_READ:set(mission_dir .. "AVD_AREA.lua")
-end
-
-local function read_CNT_LINE()
-    -- TODO validate file or throw error()
-    CMFD_NAV_DTC_CNTLINE_READ:set(mission_dir .. "CNT_LINE.lua")
-end
-
-local function read_COMM1()
-    -- TODO validate file or throw error()
-    UFCP_COM1_DTC_READ:set(mission_dir .. "COMM1.lua")
-    UFCP_COM2_DTC_READ:set(mission_dir .. "COMM2.lua")
-end
-
-local function read_DL_PTEXT()
-    -- TODO validate file or throw error()
-    --dofile(mission_dir .. "DL_PTEXT.lua")
-    error()
-end
-
-local function read_DL_SETUP()
-    -- TODO validate file or throw error()
-    --dofile(mission_dir .. "DL_SETUP.lua")
-    error()
-end
-
-local function read_FLT_AREA()
-    -- TODO validate file or throw error()
-    CMFD_NAV_DTC_FLTAREA_READ:set(mission_dir .. "FLT_AREA.lua")
-end
+local function read_WARNING() read_unused("WARNING.lua", function() return WARNING end) end
+local function read_NAV_SYS() read_unused("NAV_SYS.lua", function() return WARNING end) end -- its table has this name
+local function read_ALN_SLOT() read_unused("ALN_SLOT.lua", function() return ALN_SLOT end) end
+local function read_AIRFIELD() read_unused("AIRFIELD.lua", function() return AIRFIELD end) end
+local function read_DL_PTEXT() read_unused("DL_PTEXT.lua", function() return DL_PTEXT end) end
+local function read_DL_SETUP() read_unused("DL_SETUP.lua", function() return DL_SETUP end) end
+local function read_PROG() read_unused("PROG.lua", function() return Prog end) end
+local function read_SMS_MISC() read_unused("SMS_MISC.lua", function() return MISC end) end
+local function read_MSMD() read_unused("MSMD.lua", function() return MSMD_U end) end
 
 local function read_GENERAL()
     dtcid = ""
@@ -166,68 +144,18 @@ local function read_GENERAL()
     mission = string.sub(GENERAL.General.Mission_Name:upper(),1,12)
 end
 
-local function read_IFF()
-    -- TODO validate file or throw error()
-    UFCP_XPDR_DTC_READ:set(mission_dir .. "IFF.lua")
-end
-
-local function read_MSMD()
-    -- TODO validate file or throw error()
-    --dofile(mission_dir .. "MSMD.lua")
-    error()
-end
-
-local function read_NAV_SYS()
-    -- TODO validate file or throw error()
-    --dofile(mission_dir .. "NAV_SYS.lua")
-    error()
-end
-
-local function read_PROG()
-    -- TODO validate file or throw error()
-    --dofile(mission_dir .. "PROG.lua")
-    error()
-end
-
-local function read_REAL_INV()
-    -- The inventory is automatic, per aircraft loadout.
-    --dofile(mission_dir .. "REAL_INV.lua")
-    error()
-end
-
-local function read_SIM_INV()
-    -- TODO validate file or throw error()
-    --dofile(mission_dir .. "SIM_INV.lua")
-    error()
-end
-
-local function read_SMS_MISC()
-    -- TODO validate file or throw error()
-    --dofile(mission_dir .. "SMS_MISC.lua")
-    error()
-end
-
-local function read_VOR()
-    -- TODO validate file or throw error()
-    UFCP_NAVAIDS_DTC_VOR_READ:set(mission_dir .. "VOR.lua")
-end
-
-local function read_WARNING()
-    -- TODO validate file or throw error()
-    --dofile(mission_dir .. "WARNING.lua")
-    error()
-end
-
-local function read_WAYPOINT()
-    -- TODO validate file or throw error()
-    CMFD_NAV_DTC_WAYPOINT_READ:set(mission_dir .. "WAYPOINT.lua")
+-- Reads every file of the group, also after a failure
+local function load_group(...)
+    pcall(read_GENERAL)
+    local state = CMFD_DTE_STATE_IDS.LOADED
+    for _, read in ipairs({...}) do
+        if not pcall(read) then state = CMFD_DTE_STATE_IDS.FAILED end
+    end
+    return state
 end
 
 function update_dte()
     local text = ""
-
-    -- Load DTC files.
-    pcall(read_GENERAL)
 
     if format == CMFD_DTE_FORMAT_IDS.DTE then
         text = text .. "MISSION : " .. string.format("%-12s", mission) .. "\n\n"
@@ -283,119 +211,36 @@ function update_dte()
 end
 
 local function load_mpd()
-    -- Waypoints (100) (lat, lng, elev, time, oap) (except 0)
-    -- GPS delta zone
-    -- DA
-    -- DH
-    -- BINGO, JOKER, HOMEPLATE
-    -- G MAX
-    -- MIN SPEED, MAX SPEED, MAX MACH
-    -- AOA
-    -- SLOT (lat, lng, elev, hdg)
-    -- DTK
-    -- TIP
-    -- TOD
-    -- MAG DEC
-    -- Weight
-    if pcall(read_WAYPOINT) and
-        pcall(read_WARNING) and 
-        pcall(read_NAV_SYS) and 
-        pcall(read_ALN_SLOT) and 
-        pcall(read_AIRFIELD)
-    then
-        mpd_state = CMFD_DTE_STATE_IDS.LOADED
-    else
-        mpd_state = CMFD_DTE_STATE_IDS.FAILED
-    end
+    -- Not used yet: GPS delta zone, DA, DH, BINGO, JOKER, HOMEPLATE, limits (G, speed, mach, AOA), SLOT, DTK, TIP, TOD, MAG DEC, weight
+    mpd_state = load_group(read_WAYPOINT, read_WARNING, read_NAV_SYS, read_ALN_SLOT, read_AIRFIELD)
 end
 
 local function load_db()
-    -- COM1
-    -- DL config
-    -- TDMA ID
-    -- Formation names
-    -- DL messages
-
-    if pcall(read_COMM1) and
-        pcall(read_IFF) and 
-        pcall(read_ADF) and
-        pcall(read_VOR) and 
-        pcall(read_DL_PTEXT) and 
-        pcall(read_DL_SETUP)
-    then
-        db_state = CMFD_DTE_STATE_IDS.LOADED
-    else
-        db_state = CMFD_DTE_STATE_IDS.FAILED
-    end
+    -- Not used yet: DL config, TDMA ID, formation names, DL messages
+    db_state = load_group(read_COMM1, read_COMM2, read_IFF, read_ADF, read_VOR, read_DL_PTEXT, read_DL_SETUP)
 end
 
 local function load_prog()
-    -- 5 Profiles (mode, weapon, sgl/pair/salvo, N/T/N+T, rp, ripple)
-    -- Rebatimento
-    -- DX, DY, MBAL
-    -- Wingspan
-    -- Range rate
-    -- A/A GUN mode
-
-    if pcall(read_PROG) and
-        pcall(read_SMS_MISC)
-    then
-        prog_state = CMFD_DTE_STATE_IDS.LOADED
-    else
-        prog_state = CMFD_DTE_STATE_IDS.FAILED
-    end
+    -- Not used yet: 5 profiles (mode, weapon, sgl/pair/salvo, N/T/N+T, rp, ripple), sight depression, wingspan, range rate, A/A GUN mode
+    prog_state = load_group(read_PROG, read_SMS_MISC)
 end
 
 local function load_inv()
-    -- 5 stations (type and amount of weapons)
-    -- Rack ID
-    -- Machinegun amount
-    -- Strafe limit
-    -- Flir installation state
-
-    if pcall(read_ADD_RINV) and
-        pcall(read_REAL_INV)
-    then
-        inv_state = CMFD_DTE_STATE_IDS.LOADED
-    else
-        inv_state = CMFD_DTE_STATE_IDS.FAILED
-    end
+    inv_state = load_group(read_ADD_RINV, read_REAL_INV)
 end
 
 local function load_hsd()
-    -- Contact line (5 points)
-    -- Avoid areas (30)
-    pcall(read_CNT_LINE)
-    pcall(read_FLT_AREA)
-    pcall(read_AVD_AREA) 
-
-    hsd_state = CMFD_DTE_STATE_IDS.LOADED
-    -- hsd_state = CMFD_DTE_STATE_IDS.FAILED
+    -- Contact line (5 points), flight areas and avoid areas (30)
+    hsd_state = load_group(read_CNT_LINE, read_FLT_AREA, read_AVD_AREA)
 end
 
 local function load_sim_inv()
-    -- 5 stations (type and amount of weapons)
-    -- Rack ID
-    -- Machinegun amount
-
-    if pcall(read_ADD_SINV) and
-        pcall(read_SIM_INV)
-    then
-        sim_inv_state = CMFD_DTE_STATE_IDS.LOADED
-    else
-        sim_inv_state = CMFD_DTE_STATE_IDS.FAILED
-    end
+    sim_inv_state = load_group(read_ADD_SINV, read_SIM_INV)
 end
 
 local function load_msmd()
-    -- Load all mastermodes and select current mastermode
-
-    if pcall(read_MSMD)
-    then
-        msmd_state = CMFD_DTE_STATE_IDS.LOADED
-    else
-        msmd_state = CMFD_DTE_STATE_IDS.FAILED
-    end
+    -- Not used yet: default of each master mode
+    msmd_state = load_group(read_MSMD)
 end
 
 local function load_all()
@@ -469,4 +314,6 @@ function post_initialize_dte()
     else
         mission_dir = LockOn_Options.script_path.."../../DTC/"
     end
+
+    pcall(read_GENERAL) -- names of the first page; read again with each load button
 end
