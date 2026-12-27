@@ -1390,3 +1390,18 @@ Branch `pipo/hsd-nav`, Lua only. Asked by Pipo: thinner aircraft on both pages, 
 - **First test in DCS failed:** all the CMFD pages were drawn on top of each other. `dcs.log`: `CMFD_HSD.lua:128: attempt to index field 'element_params' (a string value)`. DCS gives a table with one item, stored in an element, back as the item itself; the code added items to it after `Add`. The page file stopped there and the pages that were already loaded lost their conditions. **Rule:** build `element_params` and `controllers` complete, then set them once; never index them on the element. Fixed; the offline test now copies this behaviour and gives the same error with the old code.
 - **To check in DCS:** line thickness, wind, route with a real mission, rear CMFDs.
 - **Result:** tested in DCS by Pipo on 2026-12-27, together with the other changes of that day, and approved ("everything perfect"). The items were not reported one by one.
+
+## Two players in the same aircraft: study of a sync channel (December 27, 2026, nothing implemented)
+
+- **Question (Pipo):** if one player changes the laser code, does it change for the other one?
+- **Today:** with one player, yes: both seats and the UFCP use the same `FLIR_LASER_CODE`. With two players, each computer runs its own copy of the cockpit scripts and nothing sends the code to the other one. This was deduced from the code, not tested with two players.
+- **A channel exists:** DCS has its own class for this, `cockpit::avSyncable`, exported by `CockpitBase.dll`. It sends values and messages between the crew of one aircraft through the DCS session, and gives a new crew member the current values. Lua cannot reach it; a small DLL can. This corrects the rear seat section, which only said that it is C++.
+- **Example:** `sync_device.cpp` of [pschiel/opsdcs](https://github.com/pschiel/opsdcs) (MIT licence), a device that shares chosen commands and cockpit parameters. Its author calls it experimental. Credit it if any code is used.
+- **Checked in DCS 2.9.34.31370, by reading the files:** all the 21 functions it needs exist in `bin` and `bin-mt`; the size of `avLuaDevice` (0xC0), of `avSyncable` (0x10) and the positions of the five functions it replaces are the same.
+- **Not usable:** the UH-60L mod opens its own network connection. Our rule is no network code in our DLLs (antivirus). `avSyncable` needs none.
+- **Risks:** these classes are not documented, so a DCS update can break them. The DLL must check them at start and turn itself off if something is different. Our compiler (zig) stores `std::function` in another way than the Microsoft one that DCS uses, so that part must be written by hand or built with the Microsoft compiler.
+- **Suggested plan:** a separate `A29B_sync.dll`, so that the flight model is not touched and the sync can be removed alone.
+  1. Load test with one player: no hang in `Spawn Objects`, no change in the cockpit.
+  2. Two players: only the laser code, changed from each seat, and a player who joins later.
+  3. If it works: waypoint, master arm, late arm and switches, in small groups.
+- **Limit:** the laser code alone does not make the FLIR shared. The turret, the track and the laser of each player stay separate until they are synchronised too.
