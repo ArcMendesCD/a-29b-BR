@@ -1327,7 +1327,7 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 - **Checks outside DCS (`Dev/leme`):** trailing edge within 0.1 mm of the centre at all heights; step at the joint 6.5 mm or less (up to 31.9 mm before); at full rudder the skin passes the fin by 9 mm to each side (0 and 19 mm before); view from behind before and after; ModelViewer2 opens the models.
 - **Status:** released in `v2.1.1` at the request of Pipo. No DCS result recorded yet. Rollback: `Dev/leme/antes/`.
 
-## FLIR turret in grey (2026-12-27, not tested in DCS)
+## FLIR turret in grey (2026-12-27, confirmed in DCS by Pipo)
 
 Branch `pipo/flir-grey`, textures only: `A29_safire_ii.dds` and `A29_safire_ii_RoughMet.dds`. The model did not change.
 
@@ -1335,3 +1335,4 @@ Branch `pipo/flir-grey`, textures only: `A29_safire_ii.dds` and `A29_safire_ii_R
 - **Change:** body paint in (128, 132, 139), a little darker than the grey below the wings of the default livery; matt and not metallic. The FLIR logo is now dark. Lenses, screws, warning labels, mount and the black cable at the back are the same.
 - **All liveries:** the turret has one texture, so it is grey with every livery.
 - **Checked outside of DCS:** same size, BC7 format and mipmaps as before; before and after drawn on the 3D model.
+- **Result:** tested in DCS by Pipo on 2026-12-27, together with the other changes of that day, and approved ("everything perfect"). The items were not reported one by one.
