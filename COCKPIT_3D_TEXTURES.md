@@ -1326,3 +1326,19 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 - **Change:** body straightened and centred, hinge node 187 moved to z = 0, thickness scaled by height to 2.5 mm less than the fin, shoulder edge moved up to 9 mm (18 mm in the horn) towards the fin, trim tab rebuilt in the axes of its cut-out. Same triangles, UV, `itype` and file size. Same change in the four LODs and in `A-29B-oblomok-rudder.edm`. The collision model did not change.
 - **Checks outside DCS (`Dev/leme`):** trailing edge within 0.1 mm of the centre at all heights; step at the joint 6.5 mm or less (up to 31.9 mm before); at full rudder the skin passes the fin by 9 mm to each side (0 and 19 mm before); view from behind before and after; ModelViewer2 opens the models.
 - **Status:** released in `v2.1.1` at the request of Pipo. No DCS result recorded yet. Rollback: `Dev/leme/antes/`.
+
+## HUD: symbols outside of the glass and tilted bomb fall line (2026-12-27, confirmed in DCS by Pipo)
+
+Two reports from pilots. Lua only, branch `pipo/hud-fixes`.
+
+- **Symbols outside of the glass, seen from the side:**
+  - Cause: the clip mask in `HUD/Indicator/HUD_BASE.lua` was one flat shape, wider than the glass and 17 to 66 mm away from the two plates of the combiner. In a simulation with the head 10 cm to the right, 11.5% of the area that could show symbols was outside of the glass.
+  - Fix: the outer mask is now the outline of the two plates (`UFCP_hud_glass_fwd_low`, `UFCP_hud_glass_aft_low`), placed with `set_origin_to_cockpit_shape`, as the C-130J does. It is depth tested, so the frame should also hide the symbols. The old shape stays as the inner limit, so the normal view should not change.
+  - Simulated result: 0% outside with the head 10 cm to the side, 0.2% at 13 cm. If the glass mesh changes in the `.EDM`, update the table `glass_plates`.
+- **Bomb fall line tilted in a dive with crosswind:**
+  - Cause: `Systems/hud.lua` used the plain heading difference as the sideways position of the FPM, while the pipper from the DLL uses exact angles in the axes of the aircraft. At 250 kt with 20 kt of crosswind the FPM was drawn at 92 mrad in a 30 degree dive and 113 mrad at 45 degrees, instead of 80.
+  - Fix: the FPM now uses the velocity vector in the axes of the aircraft. It matches the exact geometry in 200,000 random cases, and level flight stays the same within 0.1 mrad.
+  - The impact point already used the real wind (`SightDevice::get_real_wind`), but only the wind at the height of the aircraft. DRIFT C/O still centers only the FPM, so the line tilts when it is on.
+- **To check in DCS:** HUD complete in the normal view, by day and night; head close to the canopy on both sides; CCIP in a dive with crosswind.
+- **To undo:** revert the commit; the old files are also in `Dev/hud_vaza/antes`.
+- **Result:** tested in DCS by Pipo on 2026-12-27, together with the other changes of that day, and approved ("everything perfect"). The items were not reported one by one.

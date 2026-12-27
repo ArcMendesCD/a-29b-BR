@@ -616,8 +616,22 @@ function update()
     local dif_hdg = (v_hdg - p_hdg) % (2*math.pi)
     if dif_hdg > math.pi then dif_hdg = dif_hdg - 2 * math.pi end
 
-    local fpm_x = (dif_hdg) * math.cos(p_roll) - (-p_pitch + v_pitch) * math.sin(p_roll)
-    local fpm_y = (-p_pitch + v_pitch) * math.cos(p_roll) + (dif_hdg) * math.sin(p_roll)
+    -- Velocity vector in the axes of the aircraft, same angles as the CCIP pipper from the DLL.
+    -- The plain heading difference put the FPM too far to the side in a dive with crosswind and tilted the bomb fall line.
+    local fpm_x, fpm_y = 0, 0
+    if v ~= 0 then
+        local v_fwd   = math.cos(v_pitch) * math.cos(dif_hdg)
+        local v_right = math.cos(v_pitch) * math.sin(dif_hdg)
+        local v_up    = math.sin(v_pitch)
+
+        local b_fwd = v_fwd * math.cos(p_pitch) + v_up * math.sin(p_pitch)
+        local up    = v_up * math.cos(p_pitch) - v_fwd * math.sin(p_pitch)
+        local b_right = v_right * math.cos(p_roll) - up * math.sin(p_roll)
+        local b_up    = up * math.cos(p_roll) + v_right * math.sin(p_roll)
+
+        fpm_x = math.atan2(b_right, b_fwd)
+        fpm_y = math.atan2(b_up, math.sqrt(b_fwd * b_fwd + b_right * b_right))
+    end
 
 
     if UFCP_DRIFT_CO:get() == 1 then 
