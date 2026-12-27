@@ -10,11 +10,13 @@ local PERIOD = 0.1              -- s between updates
 local NM = 0.000539957          -- NM in 1 m
 local ROUNDNESS = 0.0015        -- largest gap between a line and the true circle, in screen units
 
-local HSD_RAD_SEL = get_param_handle("HSD_RAD_SEL")
 local HSD_FORMAT = get_param_handle("CMFD_HSD_FORMAT")
 local HSD_INT_CHECKED = get_param_handle("CMFD_HSD_INT_CHECKED")
 local ADHSI_RAD_SEL = get_param_handle("ADHSI_RAD_SEL")
-local HSD_HSI_ORIGIN = get_param_handle("HSD_HSI_ORIGIN")
+local HSD_ROUT_CHECKED = get_param_handle("CMFD_HSD_ROUT_CHECKED")
+local HSD_SYM_CHECKED = get_param_handle("CMFD_HSD_SYM_CHECKED")
+local HSD_WP_CHECKED = get_param_handle("CMFD_HSD_WP_CHECKED")
+local HSD_ROUTE_LAST = get_param_handle("CMFD_HSD_ROUTE_LAST")
 local AVIONICS_HDG = get_param_handle("AVIONICS_HDG")
 local CMFD_NAV_FYT = get_param_handle("CMFD_NAV_FYT")
 
@@ -33,7 +35,8 @@ PHONE_THREAT:set(" ")
 local FIRST_AIRFIELD, LAST_AIRFIELD = 91, 100       -- nearest airfields at the start, in nav_fyt_list (nav.lua)
 
 local threats = {}
-local route = {}
+local route = {}              -- of the mission, for the phone
+local nav_route = {}          -- waypoints of the aircraft, for the HSD
 local displays = {}
 local elapsed = PERIOD
 
@@ -63,15 +66,16 @@ local function phone_map()
 end
 
 -- What this CMFD shows. y: centre of the map; radius: compass rose; edge: limit of the map;
--- bottom: lowest point, from the centre (screen units)
+-- bottom: lowest point, from the centre; side: limit to the left and to the right (screen units)
 local function cmfd_map(display)
     local page = display.FORMAT:get()
     if page == SUB_PAGE_ID.HSD then
         local format = HSD_FORMAT:get()
         if format ~= CMFD_HSD_FORMAT_IDS.HSD and format ~= CMFD_HSD_FORMAT_IDS.DCTL then return nil end
-        local y = HSD_HSI_ORIGIN:get()
-        return {y = y, radius = CMFD_MAP.HSD_RADIUS, edge = CMFD_MAP.HSD_EDGE, range = HSD_RAD_SEL:get(),
-            bottom = CMFD_MAP.HSD_BOTTOM - y, areas = HSD_INT_CHECKED:get() == 0}
+        local map = hsd_map()
+        map.areas = HSD_INT_CHECKED:get() == 0
+        map.route = HSD_ROUT_CHECKED:get() == 0 and HSD_SYM_CHECKED:get() == 0 and HSD_WP_CHECKED:get() == 0 and nav_route
+        return map
     elseif page == SUB_PAGE_ID.ADHSI then
         local view = display.VIEW:get()
         if view == ADHSI_VIEW_IDS.ADI then return nil end
@@ -82,23 +86,45 @@ local function cmfd_map(display)
     end
 end
 
--- Height on the screen of a point of the map, from its centre. x: north, y: east
-local function height(x, y)
+-- Distance of a point of the map, from its centre, to each straight limit: positive inside. x: north, y: east
+local function limits(map, x, y)
     local heading = math.rad(AVIONICS_HDG:get())
-    return x * math.cos(heading) + y * math.sin(heading)
+    local up = x * math.cos(heading) + y * math.sin(heading)
+    local right = y * math.cos(heading) - x * math.sin(heading)
+    return up - (map.bottom or -100), (map.side or 100) - right, (map.side or 100) + right
 end
 
--- Cuts the part of the line below the bottom of the map
+function inside_map(map, x, y, margin)
+    margin = margin or 0
+    local bottom, right, left = limits(map, x, y)
+    return x * x + y * y < (map.edge - margin) ^ 2 and bottom > margin and right > margin and left > margin
+end
+
+-- Cuts the part of the line past the straight limits of the map
 local function cut_line(map, x1, y1, x2, y2)
-    if not map.bottom then return x1, y1, x2, y2 end
-    local h1, h2 = height(x1, y1) - map.bottom, height(x2, y2) - map.bottom
-    if h1 <= 0 and h2 <= 0 then return nil end
-    if h1 < 0 or h2 < 0 then
-        local t = h1 / (h1 - h2)
-        local x, y = x1 + t * (x2 - x1), y1 + t * (y2 - y1)
-        if h1 < 0 then x1, y1 = x, y else x2, y2 = x, y end
+    if not map.bottom and not map.side then return x1, y1, x2, y2 end
+    local from, to = {limits(map, x1, y1)}, {limits(map, x2, y2)}
+    local t1, t2 = 0, 1
+    for i = 1, 3 do
+        local a, b = from[i], to[i]
+        if a <= 0 and b <= 0 then return nil end
+        if a < 0 then t1 = math.max(t1, a / (a - b)) elseif b < 0 then t2 = math.min(t2, a / (a - b)) end
     end
-    return x1, y1, x2, y2
+    if t1 >= t2 then return nil end
+    return x1 + t1 * (x2 - x1), y1 + t1 * (y2 - y1), x1 + t2 * (x2 - x1), y1 + t2 * (y2 - y1)
+end
+
+-- Part of a line inside the map, also cut at its edge; nil if there is none
+function line_in_map(map, x1, y1, x2, y2)
+    local dx, dy = x2 - x1, y2 - y1
+    local size = dx * dx + dy * dy
+    if size < 1e-12 then return nil end
+    local half = (x1 * dx + y1 * dy) / size
+    local inside = half * half - (x1 * x1 + y1 * y1 - map.edge * map.edge) / size
+    if inside <= 0 then return nil end
+    local from, to = math.max(0, -half - math.sqrt(inside)), math.min(1, -half + math.sqrt(inside))
+    if to <= from then return nil end
+    return cut_line(map, x1 + from * dx, y1 + from * dy, x1 + to * dx, y1 + to * dy)
 end
 
 local function valid(point)
@@ -141,7 +167,7 @@ local function draw_circles(display, map, circles, own_x, own_y, scale)
         if circle then
             local x, y, radius = (circle.x - own_x) * scale, (circle.y - own_y) * scale, circle.range * scale
             local distance = math.sqrt(x * x + y * y)
-            if distance < map.edge and (not map.bottom or height(x, y) > map.bottom) then
+            if inside_map(map, x, y) then
                 kind = circle.name and 2 or 1
                 label.NAME:set(circle.name or "-")
                 label.NUMBER:set(circle.number or 0)
@@ -225,30 +251,34 @@ local function draw_airfields(display, map, own_x, own_y, scale)
     end
 end
 
--- Legs of the mission route, cut at the edge of the map
-local function draw_route(display, map, own_x, own_y, scale)
+-- Lines from each point to the next one
+local function draw_route(display, map, points, own_x, own_y, scale)
     for i, line in ipairs(display.legs) do
-        local a, b = route[i], route[i + 1]
-        local length = 0
+        local a, b = points and points[i], points and points[i + 1]
+        local x1, y1, x2, y2
         if a and b then
-            local x, y = (a.x - own_x) * scale, (a.y - own_y) * scale
-            local dx, dy = (b.x - a.x) * scale, (b.y - a.y) * scale
-            local size = dx * dx + dy * dy
-            local half = (x * dx + y * dy) / math.max(size, 1e-12)
-            local inside = half * half - (x * x + y * y - map.edge * map.edge) / math.max(size, 1e-12)
-            if size > 1e-12 and inside > 0 then
-                local from, to = math.max(0, -half - math.sqrt(inside)), math.min(1, -half + math.sqrt(inside))
-                if to > from then
-                    length = (to - from) * math.sqrt(size)
-                    x, y = x + from * dx, y + from * dy
-                    line.BRG:set(bearing(x, y))
-                    line.DIST:set(math.sqrt(x * x + y * y))
-                    line.BRG2:set(bearing(dx, dy))
-                end
-            end
+            x1, y1, x2, y2 = line_in_map(map, (a.x - own_x) * scale, (a.y - own_y) * scale, (b.x - own_x) * scale, (b.y - own_y) * scale)
         end
-        line.LENGTH:set(length)
+        if x1 then
+            line.BRG:set(bearing(x1, y1))
+            line.DIST:set(math.sqrt(x1 * x1 + y1 * y1))
+            line.BRG2:set(bearing(x2 - x1, y2 - y1))
+            line.LENGTH:set(math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2))
+        else
+            line.LENGTH:set(0)
+        end
     end
+end
+
+-- Waypoints 00 and up, until the first empty one. 80 to 89 are the MARK points
+local function find_route()
+    nav_route = {}
+    for k = 1, 79 do
+        local point = nav_fyt_list[k]
+        if not (valid(point) and point.lat_m) then break end
+        nav_route[k] = {x = point.lat_m, y = point.lon_m}
+    end
+    HSD_ROUTE_LAST:set(math.max(#nav_route - 1, 0))
 end
 
 -- Nearest SAM ring: how far we are from it. threats is sorted by that distance
@@ -270,6 +300,7 @@ function update_map()
 
     local own_x, _, own_y = sensor_data.getSelfCoordinates()
     local circles
+    find_route()
     for _, display in ipairs(displays) do
         local map = display.get_map(display)
         display.ON:set(map and 1 or 0)
@@ -280,9 +311,9 @@ function update_map()
             local x, y = map.x or own_x, map.z or own_y
             draw_circles(display, map, circles, x, y, scale)
             draw_waypoints(display, map, x, y, scale)
+            draw_route(display, map, display.airfields and route or map.route, x, y, scale)
             if display.airfields then
                 draw_airfields(display, map, x, y, scale)
-                draw_route(display, map, x, y, scale)
                 warn_threat()
             end
         end
@@ -305,6 +336,7 @@ function post_initialize_map()
             lines = handles(prefix .. "_MAP_LINE", CMFD_MAP.LINES, {"DIST", "BRG", "BRG2", "LENGTH"}),
             circles = handles(prefix .. "_MAP_CIRCLE", CMFD_MAP.CIRCLES, {"KIND", "NAME", "NUMBER", "DIST", "BRG"}),
             waypoints = handles(prefix .. "_MAP_WP", CMFD_MAP.WAYPOINTS, {"ON", "NUMBER", "DIST", "BRG"}),
+            legs = handles(prefix .. "_MAP_LEG", CMFD_MAP.LEGS, {"DIST", "BRG", "BRG2", "LENGTH"}),
         }
     end
 

@@ -56,6 +56,7 @@ constexpr double ROCK           = 0.050;   // wing rock rolling moment coefficie
 // wing and engine); idle and broken are estimates.
 constexpr double DQ_PROP_IDLE   = 0.50;    // engine idling, blades at low pitch
 constexpr double DQ_PROP_FEATH  = 0.30;    // engine stopped, blades feathered
+constexpr double PROP_REV_TIME  = 3.0;     // s, blades from normal pitch to reverse or back (reported by a pilot)
 constexpr double DQ_PROP_BROKEN = 0.60;    // bent or broken blades, stopped
 // Knife-edge calibration: side force of the fuselage and fin, and rudder power
 constexpr double CY_BETA        = 0.95;    // per rad
@@ -355,7 +356,8 @@ struct A29BState {
     double ap_roll_cmd_filt  = 0.0; // rate-limited smooth AP roll command
 
     // Ground reverse/beta, engine thermal limits, combat damage & structural limits
-    bool   prop_reverse      = false;
+    bool   prop_reverse      = false; // selected by the pilot
+    double prop_rev_pos      = 0.0;   // blades: 0 = normal pitch, 0.5 = flat (no thrust), 1 = full reverse
     double eng_overheat_tmr  = 0.0;
     double eng_health        = 1.0; // 1.0 healthy -> 0.0 destroyed
     bool   eng_limit_warn    = false;
@@ -566,6 +568,7 @@ void reset_common_state() {
     S.ap_pitch_cmd_filt = 0.0;
     S.ap_roll_cmd_filt  = 0.0;
     S.prop_reverse      = false;
+    S.prop_rev_pos      = 0.0;
     S.eng_overheat_tmr  = 0.0;
     S.eng_health        = 1.0;
     S.eng_limit_warn    = false;
@@ -757,6 +760,7 @@ void update_engine(double dt, double u_air) {
     // Ground Beta / Reverse Pitch (auto-disengages if airborne)
     const bool any_wow = (S.wow_nose || S.wow_left || S.wow_right);
     if (!any_wow || !S.engine_running) S.prop_reverse = false;
+    S.prop_rev_pos = clamp(S.prop_rev_pos + (S.prop_reverse ? dt : -dt) / PROP_REV_TIME, 0.0, 1.0);
 
     // Realistic turboprop thrust from shaft power + smooth momentum-theory low-speed induced velocity:
     // At V = 0: T_static_max ~ 16.2 kN (T/W ~ 0.42 at 3,900 kg — realistic Hartzell 5-blade
@@ -764,10 +768,7 @@ void update_engine(double dt, double u_air) {
     // Above ~120 kt: converges smoothly to P * eta / V (319 KTAS clean @ 10,000 ft).
     double v_fwd = std::max(u_air, 0.0);
     const double blades = (S.prop_health > 0.0) ? (0.4 + 0.6 * S.prop_health) : 0.0; // bent or broken blades
-    if (S.prop_reverse) {
-        double rev_pwr = MAX_SHAFT_PWR * clamp(0.25 + 0.75 * S.throttle_cmd, 0.25, 1.0) * pwr_alt_factor * S.eng_health;
-        S.thrust_n = -0.45 * blades * (rev_pwr * 0.84) / 62.0; // ~-3.5 kN idle beta to ~-7.3 kN full reverse
-    } else {
+    {
         double eta_prop = 0.84 * (1.0 - 0.20 * smoothstep(155.0, 205.0, v_fwd));
         double v_ind_low = 62.0 / (1.0 + (v_fwd / 35.0) * (v_fwd / 35.0));
         double v_eff_for_power = v_fwd + v_ind_low;
@@ -779,7 +780,14 @@ void update_engine(double dt, double u_air) {
             double idle_factor = (0.08 - S.torque_rel) / 0.08;
             prop_idle_drag = 0.5 * S.rho * v_fwd * v_fwd * DQ_PROP_IDLE * idle_factor * (1.0 - S.prop_feather);
         }
-        S.thrust_n = thrust_raw * blades - prop_idle_drag;
+        // The thrust fades until the blades are flat, and only then builds up backwards
+        const double forward = std::max(0.0, 1.0 - 2.0 * S.prop_rev_pos);
+        const double reverse = std::max(0.0, 2.0 * S.prop_rev_pos - 1.0);
+        S.thrust_n = thrust_raw * blades * forward - prop_idle_drag * (1.0 - reverse);
+        if (reverse > 0.0 && any_wow && S.engine_running) {     // never pushes backwards in the air
+            double rev_pwr = MAX_SHAFT_PWR * clamp(0.25 + 0.75 * S.torque_rel, 0.25, 1.0) * pwr_alt_factor * S.eng_health;
+            S.thrust_n -= reverse * 0.45 * blades * (rev_pwr * 0.84) / 62.0; // 1.8 kN at idle to 7.3 kN at full power
+        }
     }
 
     // Drag of a propeller that no longer turns under power
@@ -1706,7 +1714,8 @@ EXPORT_ED_FM_PHYSICS_IMP double ed_fm_get_param(unsigned param_enum) {
         case ED_FM_ENGINE_1_CORE_RELATED_THRUST:  return S.torque_rel;
         case ED_FM_PROPELLER_1_RPM:               return S.np_rpm * (2.0 * PI / 60.0); // rad/s for DCS 3ARG_PROC_BLUR
         case ED_FM_PROPELLER_1_PITCH: {           // radians for DCS 3ARG_PROC_BLUR
-            const double governed = S.prop_reverse ? -15.0 : (23.0 + 35.0 * S.torque_rel);
+            const double normal = 23.0 + 35.0 * S.torque_rel;
+            const double governed = normal + (-15.0 - normal) * S.prop_rev_pos;
             const double k = S.prop_feather * S.prop_feather * (3.0 - 2.0 * S.prop_feather);
             return (governed + (80.0 - governed) * k) * DEG2RAD; // 80 deg = prop_pitch_feather in A-29B.lua
         }

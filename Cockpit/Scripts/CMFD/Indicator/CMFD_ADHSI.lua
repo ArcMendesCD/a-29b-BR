@@ -3,6 +3,7 @@ dofile(LockOn_Options.script_path .. "CMFD/CMFD_pageID_defs.lua")
 dofile(LockOn_Options.script_path .. "Indicator/Indicator_defs.lua")
 dofile(LockOn_Options.script_path .. "Systems/avionics_api.lua")
 dofile(LockOn_Options.script_path .. "CMFD/CMFD_MAP_defs.lua")
+dofile(LockOn_Options.script_path .. "CMFD/Indicator/MAP_draw.lua")
 
 local CMFDNumber=get_param_handle("CMFDNumber")
 local CMFDNu = CMFDNumber:get()
@@ -48,6 +49,15 @@ local function add_texture(parent, x1, y1, x2, y2, cx, cy, size)
     mesh_poly.element_params = {BRIGHT}
     mesh_poly.controllers = {{"opacity_using_parameter", 0}}
     AddElementObject2(mesh_poly)
+end
+
+-- The same, without the thick aircraft of the texture: four pieces around it
+local function add_texture_around_ownship(parent, x1, y1, x2, y2, cx, cy, size)
+    local l, r, t, b = 260, 338, 565, 645
+    add_texture(parent, x1, y1, x2, t, cx, cy, size)
+    add_texture(parent, x1, t, l, b, cx, cy, size)
+    add_texture(parent, r, t, x2, b, cx, cy, size)
+    add_texture(parent, x1, b, x2, y2, cx, cy, size)
 end
 
 -- The page has three views (OSS 25): split, attitude only and map only. Each one is a branch of the page.
@@ -519,24 +529,24 @@ local function add_situation(hsi_y, HSI_radius, data_y)
     -- Outer purple circle outline
     object = addStrokeCircle(nil, 0.03, {0,0}, HSI_FYT_Origin.name, nil, nil, 0.5, 0.5, false, "CMFD_IND_MAGENTA")
     object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "ADHSI_FYT_DTK_DIST"}
-    object.controllers = {{"opacity_using_parameter", 0}, {"parameter_in_range", 1, -0.05, 1.299999}, {"move_up_down_using_parameter", 1, 0.075 * HSI_radius}}
+    object.controllers = {{"opacity_using_parameter", 0}, {"parameter_in_range", 1, -0.05, 1.299999}, {"move_up_down_using_parameter", 1, GetScale() * HSI_radius}}
     object.thickness = 0.01
 
     -- Inner purple circle fill
     object = addMesh(nil, nil, nil, {0,0}, "triangles", HSI_FYT_Origin.name, nil, "CMFD_IND_MAGENTA")
     object = SetMeshCircle(object, 0.02, 10)
     object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "ADHSI_FYT_DTK_DIST"}
-    object.controllers = {{"opacity_using_parameter", 0}, {"parameter_in_range", 1, -0.05, 1.299999}, {"move_up_down_using_parameter", 1, 0.075 * HSI_radius}}
+    object.controllers = {{"opacity_using_parameter", 0}, {"parameter_in_range", 1, -0.05, 1.299999}, {"move_up_down_using_parameter", 1, GetScale() * HSI_radius}}
 
     -- No DTK text
     object = addStrokeText(nil, "", CMFD_STRINGDEFS_DEF_X08, "LeftCenter", {0,0}, HSI_FYT_Origin.name, nil, {" %02.0f"}, CMFD_FONT_MAGENTA)
     object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_NAV_FYT", "CMFD_NAV_FYT_DTK_BRG", "AVIONICS_HDG", "ADHSI_FYT_DTK_DIST", "ADHSI_DTK"}
-    object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 5, 0}, {"text_using_parameter", 1, 0}, {"move_up_down_using_parameter", 4, 0.075 * HSI_radius}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 3, -math.rad(1)}, }
+    object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 5, 0}, {"text_using_parameter", 1, 0}, {"move_up_down_using_parameter", 4, GetScale() * HSI_radius}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 3, -math.rad(1)}, }
 
     -- DTK text
     object = addStrokeText(nil, "", CMFD_STRINGDEFS_DEF_X08, "LeftCenter", {0,0}, HSI_FYT_Origin.name, nil, {" D"}, CMFD_FONT_MAGENTA)
     object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "CMFD_NAV_FYT", "CMFD_NAV_FYT_DTK_BRG", "AVIONICS_HDG", "ADHSI_FYT_DTK_DIST", "ADHSI_DTK"}
-    object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 5, 1}, {"text_using_parameter", 1, 0}, {"move_up_down_using_parameter", 4, 0.075 * HSI_radius}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 3, -math.rad(1)}, }
+    object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 5, 1}, {"text_using_parameter", 1, 0}, {"move_up_down_using_parameter", 4, GetScale() * HSI_radius}, {"rotate_using_parameter", 2, math.rad(1)}, {"rotate_using_parameter", 3, -math.rad(1)}, }
 
     object = addStrokeCircle(nil, 0.02, {0, 1.3 * HSI_radius}, HSI_FYT_Origin.name, nil, nil, 0.5, 0.5, true, "CMFD_IND_MAGENTA")
     object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "ADHSI_FYT_DTK_DIST"}
@@ -615,6 +625,9 @@ local function add_situation(hsi_y, HSI_radius, data_y)
     object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT", "AVIONICS_ANS_MODE", "ADHSI_ILS_FREQ"}
     object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, AVIONICS_ANS_MODE_IDS.ILS}, {"text_using_parameter", 2,0}}
 
+    stroke_thickness, stroke_fuzziness = 0.5, 0.5
+    add_ownship(HSI_Origin.name)
+
     -- DME DATA Indicator
     object = addStrokeText(nil, "", CMFD_STRINGDEFS_DEF_X08, "LeftCenter", {-0.6, data_y}, nil, nil, {"DME\n%2.1f\n", "%02.0f:", "%02.0f\n"}, CMFD_FONT_W)
     object.element_params = {"CMFD"..tostring(CMFDNu).."_BRIGHT",  "ADHSI_VOR_HDG", "ADHSI_VOR_DIST", "ADHSI_VOR_MIN", "ADHSI_VOR_SEC", "AVIONICS_ANS_MODE"}
@@ -629,7 +642,7 @@ end
 add_view(ADHSI_VIEW_IDS.SPLIT, "SPLIT")
 add_attitude(0.7, 1, 0.45, 0.665)
 add_situation(CMFD_MAP.SPLIT_Y, CMFD_MAP.SPLIT_RADIUS, -0.086)
-add_texture(default_parent, 0, 0, 600, 800, 300, 400)
+add_texture_around_ownship(default_parent, 0, 0, 600, 800, 300, 400)
 
 add_view(ADHSI_VIEW_IDS.ADI, "ADI")
 add_attitude(0.195, 1.45, 0.66, -0.3)
@@ -638,6 +651,6 @@ add_texture(addPlaceholder(nil, {-0.02, 0.195}).name, 205, 70, 378, 370, 294, 19
 add_view(ADHSI_VIEW_IDS.HSI, "HSI")
 add_heading()
 add_situation(CMFD_MAP.HSI_Y, CMFD_MAP.HSI_RADIUS, 1.0)
-add_texture(addPlaceholder(nil, {-0.0026, CMFD_MAP.HSI_Y}).name, 135, 420, 465, 752, 299, 586, CMFD_MAP.HSI_RADIUS / CMFD_MAP.SPLIT_RADIUS)
+add_texture_around_ownship(addPlaceholder(nil, {-0.0026, CMFD_MAP.HSI_Y}).name, 135, 420, 465, 752, 299, 586, CMFD_MAP.HSI_RADIUS / CMFD_MAP.SPLIT_RADIUS)
 add_texture(default_parent, 15, 510, 60, 625, 300, 400)         -- arrows of RAD and HDG
 add_texture(default_parent, 545, 510, 592, 625, 300, 400)

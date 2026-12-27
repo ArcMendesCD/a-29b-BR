@@ -1326,3 +1326,67 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 - **Change:** body straightened and centred, hinge node 187 moved to z = 0, thickness scaled by height to 2.5 mm less than the fin, shoulder edge moved up to 9 mm (18 mm in the horn) towards the fin, trim tab rebuilt in the axes of its cut-out. Same triangles, UV, `itype` and file size. Same change in the four LODs and in `A-29B-oblomok-rudder.edm`. The collision model did not change.
 - **Checks outside DCS (`Dev/leme`):** trailing edge within 0.1 mm of the centre at all heights; step at the joint 6.5 mm or less (up to 31.9 mm before); at full rudder the skin passes the fin by 9 mm to each side (0 and 19 mm before); view from behind before and after; ModelViewer2 opens the models.
 - **Status:** released in `v2.1.1` at the request of Pipo. No DCS result recorded yet. Rollback: `Dev/leme/antes/`.
+
+## HUD: symbols outside of the glass and tilted bomb fall line (2026-12-27, confirmed in DCS by Pipo, `v2.2.0`)
+
+Two reports from pilots. Lua only, branch `pipo/hud-fixes`.
+
+- **Symbols outside of the glass, seen from the side:**
+  - Cause: the clip mask in `HUD/Indicator/HUD_BASE.lua` was one flat shape, wider than the glass and 17 to 66 mm away from the two plates of the combiner. In a simulation with the head 10 cm to the right, 11.5% of the area that could show symbols was outside of the glass.
+  - Fix: the outer mask is now the outline of the two plates (`UFCP_hud_glass_fwd_low`, `UFCP_hud_glass_aft_low`), placed with `set_origin_to_cockpit_shape`, as the C-130J does. It is depth tested, so the frame should also hide the symbols. The old shape stays as the inner limit, so the normal view should not change.
+  - Simulated result: 0% outside with the head 10 cm to the side, 0.2% at 13 cm. If the glass mesh changes in the `.EDM`, update the table `glass_plates`.
+- **Bomb fall line tilted in a dive with crosswind:**
+  - Cause: `Systems/hud.lua` used the plain heading difference as the sideways position of the FPM, while the pipper from the DLL uses exact angles in the axes of the aircraft. At 250 kt with 20 kt of crosswind the FPM was drawn at 92 mrad in a 30 degree dive and 113 mrad at 45 degrees, instead of 80.
+  - Fix: the FPM now uses the velocity vector in the axes of the aircraft. It matches the exact geometry in 200,000 random cases, and level flight stays the same within 0.1 mrad.
+  - The impact point already used the real wind (`SightDevice::get_real_wind`), but only the wind at the height of the aircraft. DRIFT C/O still centers only the FPM, so the line tilts when it is on.
+- **To check in DCS:** HUD complete in the normal view, by day and night; head close to the canopy on both sides; CCIP in a dive with crosswind.
+- **To undo:** revert the commit; the old files are also in `Dev/hud_vaza/antes`.
+
+## CMFD pages: five fixes (2026-12-27, confirmed in DCS by Pipo, `v2.2.0`)
+
+Lua only, branch `pipo/mfd-fixes`, found in a review of all the CMFD pages.
+
+- **Wind on the `NAV` `A/C` page (`Systems/CMFD/nav.lua`):** it used the vertical axis instead of the east axis, so crosswind showed as zero, and the direction was reversed. It now shows where the wind comes from, with the same reference as `TRK`. `get_heading` also returned the opposite for exactly east and west.
+- **`DTE` disk reads (`Systems/CMFD/dte.lua`):** `GENERAL.lua` was read 50 times per second, also with the page closed. It is now read at the start and with each load button.
+- **`DTE` false failures:** readers of data that is not used yet always failed, so `MPD`, `DB`, `PROG`, `INV`, `SIM INV` and `MSMD` blinked as failed. Now each file is checked, every file of the group is read, and an empty file has nothing to load. A missing file, or data that no system uses, still fails. Maps without a folder in `DTC` (only Caucasus, Nevada and Syria have one) still show failures.
+- **`SMS` keys 25 and 26 of the left CMFD (`Systems/CMFD/sms.lua`):** they selected `DTOS` and `CCRP` without a bomb selected.
+- **`MENU 1` (`Systems/CMFD/menu1.lua`):** `MSMD RST` and `SG RST` now work as on `MENU 2`.
+- **Checked outside of DCS:** the real code with stubs: 5,184 wind cases, the three maps, a map without files, all the keys above.
+- **Left out:** the automatic magnetic variation on the UFCP `NAV MISC` page is still a wrong number (`Systems/UFCP/nav.lua`).
+
+## FLIR turret in grey (2026-12-27, confirmed in DCS by Pipo, `v2.2.0`)
+
+Branch `pipo/flir-grey`, textures only: `A29_safire_ii.dds` and `A29_safire_ii_RoughMet.dds`. The model did not change.
+
+- **Reason:** the turret was almost black (31, 31, 34). Photos of A-29s of the US Air Force on Wikimedia Commons show it in the medium grey of the fuselage.
+- **Change:** body paint in (128, 132, 139), a little darker than the grey below the wings of the default livery; matt and not metallic. The FLIR logo is now dark. Lenses, screws, warning labels, mount and the black cable at the back are the same.
+- **All liveries:** the turret has one texture, so it is grey with every livery.
+- **Checked outside of DCS:** same size, BC7 format and mipmaps as before; before and after drawn on the 3D model.
+
+## CMFD HUD page: copy of the HUD (2026-12-27, confirmed in DCS by Pipo, `v2.2.0`)
+
+Branch `pipo/cmfd-hud`, Lua only: `CMFD/Indicator/CMFD_HUD.lua` and one font in `CMFD/materials.lua`.
+
+- **Before:** the page was only the title `HUD` over the picture of the FLIR. The HUD camera is disabled in `device_init.lua`.
+- **Now:** the page loads the symbols of the real HUD (`HUD/Indicator/HUD_GRID.lua`) in a separate space and converts each one to the size of the CMFD. Same data, same modes. A change in the HUD symbols shows on the CMFD too. It works on the four CMFDs.
+- **Differences from the HUD:** the brightness is the one of the CMFD, so it stays readable with the HUD dimmed; `HUD OFF` shows without HUD power; the range arc of the rocket sight (`piper_range`, a command that only the HUD of `avSimplest.dll` has) is a complete circle.
+- **No outside view:** a forward camera would draw the scenery once more, with an FPS cost.
+- **Units:** in DCS the HUD scale is the view distance * 0.001 (read in `CockpitBase.dll`). 0.000664 is taken from the position of `PTR-HUD-CENTER`, an estimate. It changes only the ILS bars, the AoA bracket and the air to air gun sight, which have gains without this scale.
+- **Checked outside of DCS:** the 423 HUD elements against their copies in navigation, CCIP and rockets: same visibility, texts and position. The other CMFD pages have the same elements as before.
+- **To check in DCS:** text size, line thickness, FPS and loading time (about 425 more elements per CMFD).
+
+## HSD page for navigation; thin aircraft on the HSD and ADHSI (2026-12-27, confirmed in DCS by Pipo, `v2.2.0`)
+
+Branch `pipo/hsd-nav`, Lua only. Asked by Pipo: thinner aircraft on both pages, larger compass rose on the HSD, and a page that helps who is navigating.
+
+- **Aircraft:** it was part of the texture `a29b_cmfd.png` (not changed). The pages now draw the texture around it and `add_ownship` (`MAP_draw.lua`) draws thin lines, with the wing at our position.
+- **HSD, size:** the radius of the rose goes from 0.30 of half the page to 0.90 in `DEP` (more of what is ahead) and 0.62 in `CTR`. A grey ring shows half of the range, with its number. The smallest range is now 10 NM (was 20).
+- **HSD, new on the map:** lines of the route between the waypoints from 00 to the first empty one (24 lines at most), heading box, selected heading (cyan), ground track (green diamond). The arrow of the selected waypoint goes to the inner ring when its part of the rose is not on the page.
+- **HSD, below the line:** selected waypoint (bearing, distance, time), ground speed, track and wind.
+- **Buttons that did nothing:** `ROUT` hides the route, and `ROUTE` shows the number of the last waypoint.
+- **Fixed, scale:** the waypoints, areas and contact lines of the HSD, and the selected waypoint of the ADHSI, used 0.075 m for half of the page instead of `GetScale()` (0.065 m). They were 15 % too far from us, compared with the rose and the SAM rings.
+- **Fixed, clutter:** the waypoints and lines of the HSD had no side limits and were drawn over the button labels. Everything is now cut at the rose and at the sides (`hsd_map`, `inside_map`, `line_in_map`).
+- **Checked outside of DCS:** drawings of `DEP`, `CTR`, GPS mode, waypoint behind, 10 / 20 / 40 NM and the ADHSI views; the drawn waypoint against its exact position; 320 elements fewer per CMFD; update cost about the same.
+- **First test in DCS failed:** all the CMFD pages were drawn on top of each other. `dcs.log`: `CMFD_HSD.lua:128: attempt to index field 'element_params' (a string value)`. DCS gives a table with one item, stored in an element, back as the item itself; the code added items to it after `Add`. The page file stopped there and the pages that were already loaded lost their conditions. **Rule:** build `element_params` and `controllers` complete, then set them once; never index them on the element. Fixed; the offline test now copies this behaviour and gives the same error with the old code.
+- **To check in DCS:** line thickness, wind, route with a real mission, rear CMFDs.
+- **Result:** tested in DCS by Pipo on 2026-12-27, together with the other changes of that day, and approved ("everything perfect"). The items were not reported one by one.
