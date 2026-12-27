@@ -38,7 +38,7 @@ To open it, press the bottom button of the page already shown, then pick `FLIR` 
 | `CODE` | type the laser code |
 | `SLEW` | TDC speed: `LOW`, `MED`, `HGH`. With TDC buttons instead of axes the FLIR moves slower |
 
-`LASER FIRING` means that the laser is on. `LASER MASKED` means that the turret refused it, usually because it has no power. Since `v1.4.1` the airframe no longer blocks the FLIR.
+`LASER FIRING` means that the laser is on. If it is refused or stops, the page says why: `FLIR NOT READY` (still cooling down), `FLIR FAILED` (damaged), `LASER NOT READY`, `LASER OFF: CAGE`, `LASER OFF: LOOK` (looking at a waypoint) or `LASER STOPPED`. Press `LASR` again to fire. Since `v1.4.1` the airframe no longer blocks the FLIR.
 
 ### Before you start
 - The FLIR takes one **AN/AAQ-28 Litening** from the stock of the base. If the base has none, the FLIR is not available.
@@ -86,5 +86,5 @@ A **diamond** shows where the FLIR points: `F`, or `L` while the laser fires. A 
 |---|---|
 | The FLIR does not move | the arrow (section 2), and `CAGE` not boxed |
 | The bomb does not leave | `MASS` LIVE, `LATE ARM` ON, `CCRP` on the SMS page, target tracked, button **held** |
-| The bomb leaves but misses | laser on until impact, no `LASER MASKED`, code not changed after release |
+| The bomb leaves but misses | laser on until impact, no `LASER STOPPED`, code not changed after release |
 | CCIP takes too long to release | in level flight the button may have to be held for more than a minute; use CCRP |

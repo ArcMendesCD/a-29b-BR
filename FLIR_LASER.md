@@ -32,7 +32,7 @@ Make the FLIR page buttons work, speed up the slew, enable the track command and
 | OSS 3 POL | white hot / black hot |
 | OSS 4 TRK | track / break track, same as TDC Depress; boxed while tracking |
 | OSS 5 CAGE | cage / uncage; boxed while caged |
-| OSS 6 LASR | laser on / off; boxed while firing. `LASER FIRING` over the picture while it fires, `LASER MASKED` if the turret refuses (airframe in the way or no power) |
+| OSS 6 LASR | laser on / off; boxed while firing. `LASER FIRING` over the picture while it fires, and the reason when it is refused or stops (last section) |
 | OSS 13 CODE | shows the code and opens the entry |
 | OSS 14 SLEW | LOW / MED / HGH |
 | CMFD GAIN knob | sensor gain up / down |
@@ -227,3 +227,30 @@ Base with limited munitions, 2 AN/AAQ-28 and 0 FLIR. The trials are only on the 
 - **Stock checked in DCS by Pipo:** 2 AN/AAQ-28 in the base, spawn with our FLIR, 1 left in the rearming window.
 - **Still a hypothesis for multiplayer:** not tested on a server.
 - **Possible next step:** the ventral tank and the smoke pods have automatic numbers too, so they can have the same problem. Not changed.
+
+## Turret model out of step with the picture, and false `LASER MASKED` (December 27, 2026)
+
+- **Report:** the turret seems to look forward again while the picture stays locked behind, with `LASER MASKED`. Branch `pipo/flir-sync`.
+- **Cause 1, turret model:** `avSimplest.dll` sent `angle / pi * 0.5` to arguments 11 and 12. The model keys (1 = 180 degrees) and `CockpitBase.dll` use `angle / pi`. The model showed half of the angle: with the picture at 180 degrees, the turret was at 90. It comes from the original DLL.
+- **Cause 2, laser:** the DCS laser (`avRangefinder`, at FLIR + 0x708) heats up. After use it is refused until it is below 340 K, and it stops at 500 K. It also has 1,200 s of life, less 5 s for each switch on and off, and then fails until repair. The page showed any refusal as `LASER MASKED`, although the airframe mask was removed in `v1.4.1`. That this is what the player saw is likely, not confirmed.
+- **Fix in `bin/avSimplest.dll`** (SHA-256 `c056e677...`, 38 bytes, `Dev/dll_v7/patch.py`):
+
+| Where (rva) | Change |
+|---|---|
+| 0x469B, 0x46D6 | the multiplication by 0.5 is gone |
+| 0x4638 | in place of the weapon type checks disabled in `v2.1.0`: the laser goes back to 288 K and 1,200 s of life in every frame |
+
+- **Messages** (`Systems/CMFD/flir.lua`, `CMFD/Indicator/CMFD_FLIR.lua`), 4 s each:
+
+| Message | Meaning |
+|---|---|
+| `FLIR NOT READY` | the FLIR is still cooling down or has no power |
+| `FLIR FAILED` | the FLIR is damaged, needs repair |
+| `LASER NOT READY` | the FLIR is fine but the laser did not start |
+| `LASER OFF: CAGE` | `CAGE` switched it off |
+| `LASER OFF: LOOK` | the look at a waypoint or point switched it off |
+| `LASER STOPPED` | it went off and nobody asked for it |
+
+- **Checked outside DCS:** the update function of both DLLs with a false payload, 2,294 positions: largest model error 90 degrees before, 0.0000 now; the laser is cold and new in every case and no other field changes. All messages checked with the Lua of DCS.
+- **Status:** released in `v2.1.1` at the request of Pipo, not tested in DCS yet. To check: the turret in the F2 view with the target ahead, to the side and behind. It is not known if the arguments reach the model on the rail station of `v2.1.0`.
+- **Rollback:** `Dev/dll_v7/antes/`.

@@ -16,7 +16,7 @@ local FLIR_LCODE_EDIT = get_param_handle("FLIR_LCODE_EDIT")
 local FLIR_LCODE_TEXT = get_param_handle("FLIR_LCODE_TEXT")
 local FLIR_LCODE_BLINK = get_param_handle("FLIR_LCODE_BLINK")
 local FLIR_SLEW_NAME = get_param_handle("FLIR_SLEW_NAME")
-local FLIR_LASER_MSG = get_param_handle("FLIR_LASER_MSG")     -- 0 none, 1 firing, 2 refused by the turret
+local FLIR_LASER_MSG = get_param_handle("FLIR_LASER_MSG")     -- LASER_MSG, below
 
 FLIR_LASER_CODE:set(FLIR_CONFIG.laser_code_default)
 FLIR_LASER_CODE_SET:set(0)
@@ -153,20 +153,75 @@ end
 
 -- Laser message -------------------------------------------------------------
 
-local laser_asked = -1      -- s since LASR was pressed to fire, -1 when idle
+local function press(command, value)
+    local flir = GetDevice(devices.FLIR)
+    flir:SetCommand(command, value or 1)
+    flir:SetCommand(command, 0)
+end
 
--- avSimplest.dll refuses the laser without a word when the airframe masks the turret or it has no power
+-- FLIR_LASER_MSG, same order as the texts in CMFD_FLIR.lua
+local LASER_MSG = {NONE = 0, FIRING = 1, NOT_READY = 2, FAILED = 3, REFUSED = 4, OFF_CAGE = 5, OFF_LOOK = 6, STOPPED = 7}
+local LASER_MSG_TIME = 4
+
+local laser_asked = -1      -- s since LASR was pressed to fire, -1 when idle
+local laser_was_on = false
+local laser_off_time = 0    -- s since the laser went off
+local laser_off_msg         -- why it is going off, nil when nobody asked for it
+local laser_warning, laser_warning_time = LASER_MSG.NONE, 0
+
+local function laser_warn(msg)
+    laser_warning, laser_warning_time = msg, msg == LASER_MSG.NONE and 0 or LASER_MSG_TIME
+end
+
+-- What the FLIR itself says: 1 to 3 cooling down, 4 damaged, 5 ready
+local function laser_fault(other)
+    local status = FLIR.STATUS:get()
+    if status == 4 then return LASER_MSG.FAILED end
+    if status ~= 5 then return LASER_MSG.NOT_READY end
+    return other
+end
+
+-- avSimplest.dll refuses or stops the laser without a word
 local function update_laser_msg()
-    local msg = 0
+    if laser_warning_time > 0 then
+        laser_warning_time = laser_warning_time - update_time_step
+        if laser_warning_time <= 0 then laser_warn(LASER_MSG.NONE) end
+    end
+
     if FLIR_LASER_ON:get() == 1 then
         laser_asked = -1
-        msg = math.floor(get_absolute_model_time() * 4) % 4 == 3 and 0 or 1
+        laser_was_on, laser_off_time = true, 0
+        laser_warn(LASER_MSG.NONE)
+        FLIR_LASER_MSG:set(math.floor(get_absolute_model_time() * 4) % 4 == 3 and LASER_MSG.NONE or LASER_MSG.FIRING)
+        return
+    end
+
+    if laser_was_on then
+        -- The other parameters may arrive a little later than FLIR_LASER_ON
+        laser_off_time = laser_off_time + update_time_step
+        if laser_off_time > 0.1 then
+            laser_warn(laser_off_msg or laser_fault(FLIR.CAGED:get() == 1 and LASER_MSG.OFF_CAGE or LASER_MSG.STOPPED))
+            laser_was_on, laser_off_msg = false, nil
+        end
     elseif laser_asked >= 0 then
         laser_asked = laser_asked + update_time_step
-        if laser_asked > 4 then laser_asked = -1
-        elseif laser_asked > 0.4 then msg = 2 end
+        if laser_asked > 0.4 then
+            laser_asked = -1
+            laser_warn(laser_fault(LASER_MSG.REFUSED))
+        end
     end
-    FLIR_LASER_MSG:set(msg)
+    FLIR_LASER_MSG:set(laser_warning)
+end
+
+-- LASR button. The turret keeps the laser on for at least 1 s, so the reason waits for it to go off.
+local function laser_button()
+    laser_warn(LASER_MSG.NONE)
+    if FLIR_LASER_ON:get() == 1 then
+        laser_asked, laser_off_msg = -1, LASER_MSG.NONE
+    else
+        laser_asked, laser_off_msg = 0, nil
+    end
+    press(flir_commands.LaserOn)
 end
 
 -- Look at a point ------------------------------------------------------------
@@ -200,12 +255,6 @@ local TURRET_SLAVED = 2     -- FLIR_MODE while the turret follows a point
 
 local look = {step = "idle", mode = 0, time = 0, steady = 0, error = 0, tries = 0, after = nil, msg_time = 0}
 
-local function press(command, value)
-    local flir = GetDevice(devices.FLIR)
-    flir:SetCommand(command, value or 1)
-    flir:SetCommand(command, 0)
-end
-
 local function look_message(msg)
     FLIR_LOOK_MSG:set(msg)
     look.msg_time = 3
@@ -235,7 +284,7 @@ local function look_start(mode, waypoint)
     if FLIR.STATUS:get() ~= TURRET_READY then return look_message(LOOK_MSG.NOT_READY) end
     slew_stop(GetDevice(devices.FLIR))
     if FLIR_LASER_ON:get() == 1 then
-        laser_asked = -1
+        laser_asked, laser_off_msg = -1, LASER_MSG.OFF_LOOK
         press(flir_commands.LaserOn)
     end
     if FLIR.CAGED:get() == 1 then press(flir_commands.Cage) end
@@ -371,10 +420,7 @@ local flir_oss = {
     [3] = function() press(flir_commands.Polarity) end,
     [4] = function() if not look_cancel() then press(flir_commands.TrackBrk) end end,
     [5] = function() if not look_cancel(flir_commands.Cage) then press(flir_commands.Cage) end end,
-    [6] = function()
-        laser_asked = FLIR_LASER_ON:get() == 1 and -1 or 0
-        press(flir_commands.LaserOn)
-    end,
+    [6] = laser_button,
     [11] = next_track_type,
     [10] = flir_look_waypoint,
     [13] = function() code_edit(true) end,

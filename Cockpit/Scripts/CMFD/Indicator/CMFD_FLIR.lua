@@ -239,8 +239,16 @@ object = addStrokeText(nil, "WPN 1688", CMFD_STRINGDEFS_DEF_X08, "LeftTop", {0.1
 object.element_params = {CMFD_BRIGHT, "FLIR_STATUS", "FLIR_LCODE_EDIT"}
 object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, 1, 1}, {"parameter_compare_with_number", 2, 0}, {"text_from_lua_function", CMFD_TEXT.FLIR_WPN_CODE, 0.2}}
 
--- Laser message over the picture
-for number, msg in ipairs({{"LASER FIRING", CMFD_FONT_R}, {"LASER MASKED", CMFD_FONT_Y}}) do
+-- Laser message over the picture, LASER_MSG in Systems/CMFD/flir.lua
+for number, msg in ipairs({
+    {"LASER FIRING", CMFD_FONT_R},
+    {"FLIR NOT READY", CMFD_FONT_Y},
+    {"FLIR FAILED", CMFD_FONT_Y},
+    {"LASER NOT READY", CMFD_FONT_Y},
+    {"LASER OFF: CAGE", CMFD_FONT_Y},
+    {"LASER OFF: LOOK", CMFD_FONT_Y},
+    {"LASER STOPPED", CMFD_FONT_Y},
+}) do
     object = addStrokeText(nil, msg[1], CMFD_STRINGDEFS_DEF_X15, "CenterCenter", {0, 0.6}, FLIR_Video.name, nil, nil, msg[2])
     object.element_params = {CMFD_BRIGHT, "FLIR_LASER_MSG"}
     object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, number}}
