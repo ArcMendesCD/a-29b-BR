@@ -282,7 +282,7 @@ int main() {
     ed_fm_set_current_state_body_axis(0,0,0, 15.0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0);
     ed_fm_set_command(10026, 1.0f); // CMD_PROP_REVERSE toggle ON
     ed_fm_set_command(2004, -0.5f); // ~75% throttle in reverse
-    for (int i = 0; i < 60; ++i) ed_fm_simulate(dt);
+    for (int i = 0; i < 1200; ++i) ed_fm_simulate(dt);
     double rev_fx = 0, rev_fy = 0, rev_fz = 0, rev_px = 0, rev_py = 0, rev_pz = 0;
     ed_fm_add_local_force(rev_fx, rev_fy, rev_fz, rev_px, rev_py, rev_pz);
 
@@ -291,7 +291,7 @@ int main() {
     ed_fm_suspension_feedback(0, &susp_air);
     ed_fm_suspension_feedback(1, &susp_air);
     ed_fm_suspension_feedback(2, &susp_air);
-    for (int i = 0; i < 120; ++i) ed_fm_simulate(dt);
+    for (int i = 0; i < 600; ++i) ed_fm_simulate(dt);
     double air_fx = 0, air_fy = 0, air_fz = 0, air_px = 0, air_py = 0, air_pz = 0;
     ed_fm_add_local_force(air_fx, air_fy, air_fz, air_px, air_py, air_pz);
 
@@ -684,6 +684,35 @@ int main() {
         ed_fm_on_planned_failure("l_engine"); run(10); const bool eng = !S.engine_running && !S.eng_fire;
         const bool need = ed_fm_need_to_be_repaired(); ed_fm_repair();
         ok &= check(hyd && stays && eng && need && !S.fail_hyd && !ed_fm_need_to_be_repaired(), "Planned hydraulic and engine failures, and repair");
+    }
+
+    // Reverse takes 3 s each way, without jumps, and never pushes backwards in the air
+    {
+        const double PITCH_REV = -15.0 * DEG2RAD;
+        ed_fm_suspension_info ground{}, air{}; ground.struct_compression = 0.1;
+        auto wheels = [&](const ed_fm_suspension_info& w) { for (int i = 0; i < 3; ++i) ed_fm_suspension_feedback(i, &w); };
+        ed_fm_hot_start(); ed_fm_repair(); ed_fm_unlimited_fuel(true);
+        ed_fm_set_atmosphere(0.0, 288.15, 340.29, 1.225, 101325.0, 0, 0, 0);
+        ed_fm_set_current_state_body_axis(0,0,0, 40.0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0);
+        wheels(ground); S.throttle_cmd = 0.0;
+        for (int i = 0; i < 1000; ++i) ed_fm_simulate(dt);
+        double jump = 0.0, last = S.thrust_n;
+        auto step = [&] { ed_fm_simulate(dt); jump = std::max(jump, std::fabs(S.thrust_n - last)); last = S.thrust_n; };
+        auto pitch = [] { return ed_fm_get_param(ED_FM_PROPELLER_1_PITCH); };
+        const double normal = pitch(), idle = S.thrust_n;
+        double in = 0.0, out = 0.0, half = 0.0;
+        ed_fm_set_command(10026, 1.0f);
+        while (pitch() > PITCH_REV + 1e-6 && in < 10.0) { step(); in += dt; if (std::fabs(in - 1.5) < dt / 2) half = S.thrust_n; }
+        const double full = S.thrust_n;
+        ed_fm_set_command(10026, 1.0f);
+        while (pitch() < normal - 1e-6 && out < 10.0) { step(); out += dt; }
+        std::printf("Reverse: in %.2f s, out %.2f s, thrust %.0f / %.0f / %.0f N, back to %.0f N, largest step %.1f N\n", in, out, idle, half, full, S.thrust_n, jump);
+        ok &= check(std::fabs(in - 3.0) < 0.05 && std::fabs(out - 3.0) < 0.05 && full < -1500.0 && half > full / 2 && std::fabs(S.thrust_n - idle) < 1.0 && jump < 60.0,
+                    "Reverse takes 3 s each way without jumps");
+        ed_fm_set_command(10026, 1.0f); for (int i = 0; i < 600; ++i) ed_fm_simulate(dt);
+        S.throttle_cmd = 1.0; wheels(air); double lowest = 1e9;
+        for (int i = 0; i < 1200; ++i) { ed_fm_simulate(dt); lowest = std::min(lowest, S.thrust_n); }
+        ok &= check(!S.prop_reverse && lowest > -700.0 && S.thrust_n > 8000.0, "Airborne: reverse is cancelled, no reverse thrust, full power returns");
     }
 
     return ok ? 0 : 1;
