@@ -1316,4 +1316,4 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 - **Bracket, change:** rebuilt as one bent sheet (4.5 mm fold) and the curved plate, 2,580 triangles, smooth normals, 0.5 mm bevels and UV of their own. Same place, size, thickness and bolts. The old vertices stay in the file, unused, so the other indices do not change. `itype` is the same (1).
 - **Texture:** dark brushed metal with worn edges and marks around the bolts, in a free 512x256 square (pixels 512-1024, 768-1024) of `a29b_canopy_v12.dds` and `_RoughMet.dds`. Only its BC7 blocks change (7 mip levels).
 - **Checks outside DCS:** only render nodes 53 and 56 differ in the EDM; no pixel changed outside the square; ModelViewer2 opens the model twice.
-- **Status:** installed, not tested in DCS yet. Scripts: `Dev/hud_furo` (`patch.py`, `bracket.py`). Rollback: `Dev/hud_furo/antes/`.
+- **Status:** added to `v2.1.0` (zip replaced on December 27, 2026) at the request of Pipo. No DCS result recorded yet. Scripts: `Dev/hud_furo` (`patch.py`, `bracket.py`). Rollback: `Dev/hud_furo/antes/`.
