@@ -48,19 +48,82 @@ for i = 0, (#verts-3) do
     j = j + 3
 end
 
-local total_field_of_view           = CreateElement "ceMeshPoly"
-total_field_of_view.name            = "total_field_of_view"
-total_field_of_view.primitivetype   = "triangles"
-total_field_of_view.vertices        = verts
-total_field_of_view.material        = HUD_MAT_BASE1
-total_field_of_view.indices         = inds
-total_field_of_view.init_pos        = {0, 0, 0}
-total_field_of_view.init_rot        = {0, 0, -44.5} -- degree NOT rad
-total_field_of_view.h_clip_relation = h_clip_relations.REWRITE_LEVEL
-total_field_of_view.level           = HUD_NOCLIP_LEVEL
-total_field_of_view.collimated      = false
-total_field_of_view.isvisible       = false
-Add(total_field_of_view)
+-- Clip mask: the two combiner glasses, as in Cockpit_A-29B.EDM. The old mask was one flat shape wider than the glass
+-- and away from it, so from the side the symbols showed outside of the glass.
+-- Meters, in the axes of the cockpit model {forward, up, right}, 1 mm in front of the face on the pilot side.
+local glass_plates = {
+    { -- forward glass, UFCP_hud_glass_fwd_low
+        {0.7030, -0.0668, -0.0648},
+        {0.7065, -0.0696, -0.0639},
+        {0.7094, -0.0720, -0.0614},
+        {0.7114, -0.0735, -0.0576},
+        {0.7121, -0.0741, -0.0531},
+        {0.7121, -0.0741, 0.0492},
+        {0.7114, -0.0735, 0.0537},
+        {0.7094, -0.0720, 0.0575},
+        {0.7065, -0.0696, 0.0600},
+        {0.7030, -0.0668, 0.0609},
+        {0.5446, 0.0600, 0.0609},
+        {0.5411, 0.0628, 0.0600},
+        {0.5382, 0.0652, 0.0575},
+        {0.5362, 0.0668, 0.0537},
+        {0.5355, 0.0673, 0.0492},
+        {0.5355, 0.0673, -0.0531},
+        {0.5362, 0.0668, -0.0576},
+        {0.5382, 0.0652, -0.0614},
+        {0.5411, 0.0628, -0.0639},
+        {0.5446, 0.0600, -0.0648},
+    },
+    { -- aft glass, UFCP_hud_glass_aft_low
+        {0.6538, -0.0880, -0.0648},
+        {0.6572, -0.0908, -0.0639},
+        {0.6602, -0.0931, -0.0614},
+        {0.6622, -0.0947, -0.0576},
+        {0.6629, -0.0953, -0.0531},
+        {0.6629, -0.0953, 0.0492},
+        {0.6622, -0.0947, 0.0537},
+        {0.6602, -0.0931, 0.0575},
+        {0.6572, -0.0908, 0.0600},
+        {0.6538, -0.0880, 0.0609},
+        {0.4954, 0.0388, 0.0609},
+        {0.4919, 0.0416, 0.0600},
+        {0.4889, 0.0440, 0.0575},
+        {0.4870, 0.0456, 0.0537},
+        {0.4863, 0.0461, 0.0492},
+        {0.4863, 0.0461, -0.0531},
+        {0.4870, 0.0456, -0.0576},
+        {0.4889, 0.0440, -0.0614},
+        {0.4919, 0.0416, -0.0639},
+        {0.4954, 0.0388, -0.0648},
+    },
+}
+
+for n, plate in ipairs(glass_plates) do
+    local glass_verts, glass_inds = {}, {}
+    for i, p in ipairs(plate) do
+        glass_verts[i] = {p[3] / GetScale(), p[2] / GetScale(), p[1] / GetScale()}
+    end
+    for i = 1, #plate - 2 do
+        glass_inds[#glass_inds + 1] = 0
+        glass_inds[#glass_inds + 1] = i
+        glass_inds[#glass_inds + 1] = i + 1
+    end
+
+    local glass           = CreateElement "ceMeshPoly"
+    glass.name            = "hud_glass_" .. n
+    glass.primitivetype   = "triangles"
+    glass.vertices        = glass_verts
+    glass.indices         = glass_inds
+    glass.material        = HUD_MAT_BASE1
+    glass.init_pos        = {0, 0, 0}
+    glass.h_clip_relation = h_clip_relations.REWRITE_LEVEL
+    glass.level           = HUD_NOCLIP_LEVEL
+    glass.collimated      = false
+    glass.isvisible       = false
+    glass.z_enabled       = true -- no symbols where the frame hides the glass
+    glass.controllers     = {{"set_origin_to_cockpit_shape"}}
+    Add(glass)
+end
 
 -- Crop Area
 local clipPoly               = CreateElement "ceMeshPoly"
