@@ -1353,4 +1353,13 @@ Lua only, branch `pipo/mfd-fixes`, found in a review of all the CMFD pages.
 - **`MENU 1` (`Systems/CMFD/menu1.lua`):** `MSMD RST` and `SG RST` now work as on `MENU 2`.
 - **Checked outside of DCS:** the real code with stubs: 5,184 wind cases, the three maps, a map without files, all the keys above.
 - **Left out:** the automatic magnetic variation on the UFCP `NAV MISC` page is still a wrong number (`Systems/UFCP/nav.lua`).
+
+## FLIR turret in grey (2026-12-27, confirmed in DCS by Pipo)
+
+Branch `pipo/flir-grey`, textures only: `A29_safire_ii.dds` and `A29_safire_ii_RoughMet.dds`. The model did not change.
+
+- **Reason:** the turret was almost black (31, 31, 34). Photos of A-29s of the US Air Force on Wikimedia Commons show it in the medium grey of the fuselage.
+- **Change:** body paint in (128, 132, 139), a little darker than the grey below the wings of the default livery; matt and not metallic. The FLIR logo is now dark. Lenses, screws, warning labels, mount and the black cable at the back are the same.
+- **All liveries:** the turret has one texture, so it is grey with every livery.
+- **Checked outside of DCS:** same size, BC7 format and mipmaps as before; before and after drawn on the 3D model.
 - **Result:** tested in DCS by Pipo on 2026-12-27, together with the other changes of that day, and approved ("everything perfect"). The items were not reported one by one.
