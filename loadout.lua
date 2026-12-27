@@ -284,7 +284,7 @@ declare_loadout(
 declare_loadout(
 	{
 		category		= CAT_PODS,
-		CLSID			= "{FLIR-STAR-SAFIRE}",
+		CLSID			= "{FLIR-STAR-SAFIRE-SHAPE}",
 		attribute		= {4,	15,	44,	WSTYPE_PLACEHOLDER},			
 		Weight			= 47.2 + 11.1 + 1.1 + 2.1, 
 		Count 			= 1,
@@ -312,5 +312,25 @@ declare_loadout(
 		{
 			OPTIC  = {"FLIR Star Safire"},
 		},
+	}
+)
+
+-- The FLIR of the aircraft (by Pipo): declared as a rail with the AN/AAQ-28 as its load, as the pods on the
+-- rail of the F-14. The stock is the one of the AN/AAQ-28, the model is ours. Needs the avSimplest.dll that
+-- accepts a rail on the FLIR station. The entry above only registers the model, no pylon uses it. See FLIR_LASER.md
+declare_loadout(
+	{
+		category		= CAT_PODS,
+		CLSID			= "{FLIR-STAR-SAFIRE}",
+		attribute		= {4,	4,	32,	111},
+		wsTypeOfWeapon	= {4,	15,	44,	101},
+		Weight			= 47.2 + 11.1 + 1.1 + 2.1,
+		Count 			= 1,
+		Cx_pil			= 0.0005949,
+		Picture			= "starsafire.png",
+		PictureBlendColor= '0xffffffff',
+		displayName		= _("FLIR Star Safire Turret"),
+		Elements		= { { ShapeName = "FLIR-STAR-SAFIRE", IsAdapter = true, } },
+		Sensors			= { OPTIC  = {"FLIR Star Safire"}, },
 	}
 )

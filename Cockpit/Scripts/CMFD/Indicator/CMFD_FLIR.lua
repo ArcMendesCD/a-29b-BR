@@ -168,7 +168,12 @@ local FLIR_Info = addPlaceholder(nil, {0, -0.9}, CMFD_FLIR_origin.name)
 
 object = addStrokeText(nil, "FLIR DEGRADED\nOR NOT AVAILABLE", CMFD_STRINGDEFS_DEF_X15, "CenterCenter", {0, 0}, FLIR_Info.name, nil, {"%s"}, CMFD_FONT_R)
 object.element_params = {CMFD_BRIGHT, "FLIR_STATUS"}
-object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, 2, -1}}
+object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, 1, -1}}   -- 0: no FLIR on the pylon or no power
+
+-- 1, 2 and 3: the camera is starting (27 + 23 + 65 s in CockpitBase.dll), 5: ready
+object = addStrokeText(nil, "FLIR COOLING\nPLEASE WAIT", CMFD_STRINGDEFS_DEF_X15, "CenterCenter", {0, aspect / 4 - 0.3}, CMFD_FLIR_origin.name, nil, nil, CMFD_FONT_Y)
+object.element_params = {CMFD_BRIGHT, "FLIR_STATUS"}
+object.controllers = {{"opacity_using_parameter", 0}, {"parameter_in_range", 1, 0.5, 4.5}}
 
 local FLIR_Info_On = addPlaceholder(nil, {0, 0}, FLIR_Info.name)
 object = addStrokeText(nil, "TARGET", CMFD_STRINGDEFS_DEF_X08, "LeftTop", {-0.5,0.25}, FLIR_Info_On.name)

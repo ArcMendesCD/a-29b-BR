@@ -1291,7 +1291,7 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 - **Checks outside DCS (`Dev/rear_switch_v1`):** every lever of 17 devices tried from both cockpits, cold and hot start; clicks against the connectors of the EDM; movement of each rear part; earlier tests of the CMFDs, pages and phone; ModelViewer2 opens the model.
 - **Status:** **Approved by Pipo in DCS** on December 26, 2026 (one player), for `v2.0.0`. If a rear lever starts in the wrong position, the log line `A-29B crew: now in seat` lists the levers that differ. Two-player synchronisation is still unknown.
 
-## Fixes for v2.0.1: FLIR, displays, autopilot lights, phone (December 27, 2026)
+## Fixes released in v2.1.0: FLIR, displays, autopilot lights, phone (December 27, 2026)
 
 - **Goal (Pipo):** list of defects and requests after `v2.0.0`. Branch `pipo/fixes-v2.0.1`.
 - **FLIR stuck after LOOK / WPT of the UFCP:** the time limit ran only while that UFCP page was open, and `avSimplest.dll` points the turret on every frame until then, so TDC, TRACK and CAGE did nothing. The look now runs in `Systems/CMFD/flir.lua`, with any page open. It ends on the point, after 10 s, or with TDC, TRK, TYPE, CAGE or WPT.

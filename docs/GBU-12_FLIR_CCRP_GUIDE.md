@@ -40,6 +40,10 @@ To open it, press the bottom button of the page already shown, then pick `FLIR` 
 
 `LASER FIRING` means that the laser is on. `LASER MASKED` means that the turret refused it, usually because it has no power. Since `v1.4.1` the airframe no longer blocks the FLIR.
 
+### Before you start
+- The FLIR takes one **AN/AAQ-28 Litening** from the stock of the base. If the base has none, the FLIR is not available.
+- After power on, the camera takes about 2 minutes. The page shows `FLIR COOLING / PLEASE WAIT` until the picture appears. In an air start it is ready at once.
+
 ### Point the FLIR at a waypoint
 1. Select the waypoint (UFCP up / down).
 2. Press `WPT` on the FLIR page, or the key `FLIR to Waypoint` (no default key). The laser goes off and a cage or track is released.
