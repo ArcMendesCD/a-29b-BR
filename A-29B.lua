@@ -199,6 +199,7 @@ A_29B =  {
 			
 		
 		}, -- end of engines_nozzles
+		sounderName	 = "Aircraft/Planes/A-29B", -- engine and propeller sounds: Sounds/Sounders
 		crew_size	 = 2,
 		crew_members = 
 		{

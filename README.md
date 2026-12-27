@@ -58,7 +58,7 @@
 
 ## Summary of Improvements (by Pipo)
 
-> **Latest Release:** [`v2.1.1`](https://github.com/peniku/a-29b-BR/releases/tag/v2.1.1) — Download `A-29B-v2.1.1.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
+> **Latest Release:** [`v2.1.2`](https://github.com/peniku/a-29b-BR/releases/tag/v2.1.2) — Download `A-29B-v2.1.2.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
 >
 > **Quick guide:** [active display, FLIR and GBU-12 in CCRP](docs/GBU-12_FLIR_CCRP_GUIDE.md).
 
@@ -185,6 +185,7 @@
 | **Autopilot lights by state** (red, yellow, green), HDG bug that keeps moving while held, and tighter turns on the ground | `v2.1.0` |
 | **FLIR turret in step with the picture**, a laser that does not overheat or wear out, and messages that say why it stopped | `v2.1.1` |
 | **Rudder centred, straight and as thick as the fin at the joint** | `v2.1.1` |
+| **Own engine and propeller sounds**, outside and in the cockpit, instead of the P-51 propeller and the Su-25 jet ([details](AIRCRAFT_SOUND.md)) | `v2.1.2` |
 
 ---
 
@@ -243,6 +244,17 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 [A-29 Super Tucano](https://forums.eagle.ru/topic/265017-a-29-super-tucano/)
 
 # Changelog
+
+## Version 2.1.2 (by Pipo) - 27 Dec 2026
+
+Full notes in [`RELEASE_NOTES_v2.1.2.md`](./release_notes/RELEASE_NOTES_v2.1.2.md). Includes everything from `v2.1.1`.
+
+### Added
+- Own engine, propeller and turbine sounds, outside and in the cockpit (`Sounds/Sounders/Aircraft/Planes/A-29B.lua`, `sounderName` in `A-29B.lua`).
+- Cockpit sounds for wind, buffet before the stall and at high G, and the air around gear and flaps (`Systems/airframe_sound.lua`).
+
+### Fixed
+- DCS played the P-51 propeller outside and the Su-25 jet engine in the cockpit.
 
 ## Version 2.1.1 (by Pipo) - 27 Dec 2026 (hotfix)
 

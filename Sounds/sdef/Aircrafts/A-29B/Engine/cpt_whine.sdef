@@ -1,0 +1,7 @@
+wave = "Effects/Aircrafts/A-29B/Engine/cpt_whine"
+gain = 0.11
+inner_radius = 10
+outer_radius = 100
+attack = 0.05
+release = 0.2
+nodoppler = true

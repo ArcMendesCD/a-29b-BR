@@ -1,0 +1,12 @@
+wave = "Effects/Aircrafts/A-29B/Engine/ext_whine"
+gain = 0.20
+inner_radius = 18
+outer_radius = 900
+direction = {1, 0, 0}
+cone_inner_angle = 70
+cone_outer_angle = 150
+cone_outer_gain = 0.4
+position = {2.6, 0, 0}
+attack = 0.05
+release = 0.15
+nodoppler = false
