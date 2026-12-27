@@ -1327,7 +1327,7 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 - **Checks outside DCS (`Dev/leme`):** trailing edge within 0.1 mm of the centre at all heights; step at the joint 6.5 mm or less (up to 31.9 mm before); at full rudder the skin passes the fin by 9 mm to each side (0 and 19 mm before); view from behind before and after; ModelViewer2 opens the models.
 - **Status:** released in `v2.1.1` at the request of Pipo. No DCS result recorded yet. Rollback: `Dev/leme/antes/`.
 
-## CMFD pages: five fixes (2026-12-27, not tested in DCS)
+## CMFD pages: five fixes (2026-12-27, confirmed in DCS by Pipo)
 
 Lua only, branch `pipo/mfd-fixes`, found in a review of all the CMFD pages.
 
@@ -1338,3 +1338,4 @@ Lua only, branch `pipo/mfd-fixes`, found in a review of all the CMFD pages.
 - **`MENU 1` (`Systems/CMFD/menu1.lua`):** `MSMD RST` and `SG RST` now work as on `MENU 2`.
 - **Checked outside of DCS:** the real code with stubs: 5,184 wind cases, the three maps, a map without files, all the keys above.
 - **Left out:** the automatic magnetic variation on the UFCP `NAV MISC` page is still a wrong number (`Systems/UFCP/nav.lua`).
+- **Result:** tested in DCS by Pipo on 2026-12-27, together with the other changes of that day, and approved ("everything perfect"). The items were not reported one by one.
