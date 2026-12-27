@@ -1327,7 +1327,7 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 - **Checks outside DCS (`Dev/leme`):** trailing edge within 0.1 mm of the centre at all heights; step at the joint 6.5 mm or less (up to 31.9 mm before); at full rudder the skin passes the fin by 9 mm to each side (0 and 19 mm before); view from behind before and after; ModelViewer2 opens the models.
 - **Status:** released in `v2.1.1` at the request of Pipo. No DCS result recorded yet. Rollback: `Dev/leme/antes/`.
 
-## HUD: symbols outside of the glass and tilted bomb fall line (2026-12-27, not tested in DCS)
+## HUD: symbols outside of the glass and tilted bomb fall line (2026-12-27, confirmed in DCS by Pipo)
 
 Two reports from pilots. Lua only, branch `pipo/hud-fixes`.
 
@@ -1341,3 +1341,4 @@ Two reports from pilots. Lua only, branch `pipo/hud-fixes`.
   - The impact point already used the real wind (`SightDevice::get_real_wind`), but only the wind at the height of the aircraft. DRIFT C/O still centers only the FPM, so the line tilts when it is on.
 - **To check in DCS:** HUD complete in the normal view, by day and night; head close to the canopy on both sides; CCIP in a dive with crosswind.
 - **To undo:** revert the commit; the old files are also in `Dev/hud_vaza/antes`.
+- **Result:** tested in DCS by Pipo on 2026-12-27, together with the other changes of that day, and approved ("everything perfect"). The items were not reported one by one.
