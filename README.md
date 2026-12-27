@@ -192,6 +192,7 @@
 | **HUD symbols stay inside the glass**, and the bomb fall line is correct in a dive with crosswind | `v2.2.0` |
 | **CMFD fixes:** waypoint distances, wind, `DTE`, `SMS` and `MENU 1` buttons | `v2.2.0` |
 | **FLIR turret in grey**, as in photos of the real aircraft | `v2.2.0` |
+| **Open canopy sound:** louder propeller, exhaust and turbine, and wind if the canopy is lost in flight | `v2.2.0` |
 
 ---
 
@@ -258,6 +259,7 @@ Full notes in [`RELEASE_NOTES_v2.2.0.md`](./release_notes/RELEASE_NOTES_v2.2.0.m
 ### Added
 - `HSD`: route lines, half range ring, heading, selected heading, ground track, waypoint data, ground speed and wind.
 - `HUD` page of the CMFDs: copy of the HUD symbols, loaded from the HUD itself.
+- Cockpit sound with the canopy open or lost (`Systems/airframe_sound.lua`).
 
 ### Changed
 - `HSD`: compass rose up to three times larger, smallest range 10 NM. Thin aircraft symbol on the `HSD` and `ADHSI`.
