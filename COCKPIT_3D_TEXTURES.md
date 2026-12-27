@@ -1317,3 +1317,12 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 - **Texture:** dark brushed metal with worn edges and marks around the bolts, in a free 512x256 square (pixels 512-1024, 768-1024) of `a29b_canopy_v12.dds` and `_RoughMet.dds`. Only its BC7 blocks change (7 mip levels).
 - **Checks outside DCS:** only render nodes 53 and 56 differ in the EDM; no pixel changed outside the square; ModelViewer2 opens the model twice.
 - **Status:** added to `v2.1.0` (zip replaced on December 27, 2026) at the request of Pipo. No DCS result recorded yet. Scripts: `Dev/hud_furo` (`patch.py`, `bracket.py`). Rollback: `Dev/hud_furo/antes/`.
+
+## Rudder off centre and thinner than the fin (December 27, 2026, `v2.1.1`)
+
+- **Report:** seen from behind, the rudder looks off centre. Branch `pipo/flir-sync`.
+- **Measured (`Shapes/a-29b.EDM`, mesh 52, nodes 187 and 188, neutral position):** hinge 12.9 mm to the left, body turned 1.39 degrees, trailing edge 22 to 24 mm to the left above the trim tab and 12 mm beside it, so a 12 mm step. The body was also 10 to 19 mm thinner per side than the fin at the joint.
+- **Cause:** the rudder of the original model was already off centre and turned, but there the fin was 11 mm off too. The model of `v1.0.0` has the fin on the centre line and the rudder in its old place; the step also appears there.
+- **Change:** body straightened and centred, hinge node 187 moved to z = 0, thickness scaled by height to 2.5 mm less than the fin, shoulder edge moved up to 9 mm (18 mm in the horn) towards the fin, trim tab rebuilt in the axes of its cut-out. Same triangles, UV, `itype` and file size. Same change in the four LODs and in `A-29B-oblomok-rudder.edm`. The collision model did not change.
+- **Checks outside DCS (`Dev/leme`):** trailing edge within 0.1 mm of the centre at all heights; step at the joint 6.5 mm or less (up to 31.9 mm before); at full rudder the skin passes the fin by 9 mm to each side (0 and 19 mm before); view from behind before and after; ModelViewer2 opens the models.
+- **Status:** released in `v2.1.1` at the request of Pipo. No DCS result recorded yet. Rollback: `Dev/leme/antes/`.

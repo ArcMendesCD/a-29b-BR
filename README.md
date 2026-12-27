@@ -58,7 +58,7 @@
 
 ## Summary of Improvements (by Pipo)
 
-> **Latest Release:** [`v2.1.0`](https://github.com/peniku/a-29b-BR/releases/tag/v2.1.0) — Download `A-29B-v2.1.0.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
+> **Latest Release:** [`v2.1.1`](https://github.com/peniku/a-29b-BR/releases/tag/v2.1.1) — Download `A-29B-v2.1.1.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
 >
 > **Quick guide:** [active display, FLIR and GBU-12 in CCRP](docs/GBU-12_FLIR_CCRP_GUIDE.md).
 
@@ -183,6 +183,8 @@
 | **The FLIR uses the AN/AAQ-28 Litening stock of the base**, with our own model kept (for bases with limited munitions; multiplayer test pending) | `v2.1.0` |
 | **FLIR to a waypoint and track type buttons** (`WPT`, `TYPE`), and a start-up message while the camera cools | `v2.1.0` |
 | **Autopilot lights by state** (red, yellow, green), HDG bug that keeps moving while held, and tighter turns on the ground | `v2.1.0` |
+| **FLIR turret in step with the picture**, a laser that does not overheat or wear out, and messages that say why it stopped | `v2.1.1` |
+| **Rudder centred, straight and as thick as the fin at the joint** | `v2.1.1` |
 
 ---
 
@@ -241,6 +243,18 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 [A-29 Super Tucano](https://forums.eagle.ru/topic/265017-a-29-super-tucano/)
 
 # Changelog
+
+## Version 2.1.1 (by Pipo) - 27 Dec 2026 (hotfix)
+
+Full notes in [`RELEASE_NOTES_v2.1.1.md`](./release_notes/RELEASE_NOTES_v2.1.1.md). Includes everything from `v2.1.0`.
+
+### Changed
+- The laser of the FLIR no longer overheats or wears out (`bin/avSimplest.dll`).
+- `LASER MASKED` was replaced by messages with the reason: `FLIR NOT READY`, `FLIR FAILED`, `LASER NOT READY`, `LASER OFF: CAGE`, `LASER OFF: LOOK`, `LASER STOPPED`.
+
+### Fixed
+- The FLIR turret model turned only half of the angle of the picture (`bin/avSimplest.dll`).
+- Rudder off centre, turned by 1.4 degrees, thinner than the fin and with a step in the trailing edge (`Shapes/a-29b.EDM`, its LODs and `A-29B-oblomok-rudder.edm`).
 
 ## Version 2.1.0 (by Pipo) - 27 Dec 2026 (hotfix)
 
