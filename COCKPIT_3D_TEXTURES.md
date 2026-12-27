@@ -1327,7 +1327,7 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 - **Checks outside DCS (`Dev/leme`):** trailing edge within 0.1 mm of the centre at all heights; step at the joint 6.5 mm or less (up to 31.9 mm before); at full rudder the skin passes the fin by 9 mm to each side (0 and 19 mm before); view from behind before and after; ModelViewer2 opens the models.
 - **Status:** released in `v2.1.1` at the request of Pipo. No DCS result recorded yet. Rollback: `Dev/leme/antes/`.
 
-## CMFD HUD page: copy of the HUD (2026-12-27, not tested in DCS)
+## CMFD HUD page: copy of the HUD (2026-12-27, confirmed in DCS by Pipo)
 
 Branch `pipo/cmfd-hud`, Lua only: `CMFD/Indicator/CMFD_HUD.lua` and one font in `CMFD/materials.lua`.
 
@@ -1338,3 +1338,4 @@ Branch `pipo/cmfd-hud`, Lua only: `CMFD/Indicator/CMFD_HUD.lua` and one font in 
 - **Units:** in DCS the HUD scale is the view distance * 0.001 (read in `CockpitBase.dll`). 0.000664 is taken from the position of `PTR-HUD-CENTER`, an estimate. It changes only the ILS bars, the AoA bracket and the air to air gun sight, which have gains without this scale.
 - **Checked outside of DCS:** the 423 HUD elements against their copies in navigation, CCIP and rockets: same visibility, texts and position. The other CMFD pages have the same elements as before.
 - **To check in DCS:** text size, line thickness, FPS and loading time (about 425 more elements per CMFD).
+- **Result:** tested in DCS by Pipo on 2026-12-27, together with the other changes of that day, and approved ("everything perfect"). The items were not reported one by one.
