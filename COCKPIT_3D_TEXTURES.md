@@ -1290,3 +1290,19 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 - **CMFD:** each rear display has its own power switch.
 - **Checks outside DCS (`Dev/rear_switch_v1`):** every lever of 17 devices tried from both cockpits, cold and hot start; clicks against the connectors of the EDM; movement of each rear part; earlier tests of the CMFDs, pages and phone; ModelViewer2 opens the model.
 - **Status:** **Approved by Pipo in DCS** on December 26, 2026 (one player), for `v2.0.0`. If a rear lever starts in the wrong position, the log line `A-29B crew: now in seat` lists the levers that differ. Two-player synchronisation is still unknown.
+
+## Fixes for v2.0.1: FLIR, displays, autopilot lights, phone (December 27, 2026)
+
+- **Goal (Pipo):** list of defects and requests after `v2.0.0`. Branch `pipo/fixes-v2.0.1`.
+- **FLIR stuck after LOOK / WPT of the UFCP:** the time limit ran only while that UFCP page was open, and `avSimplest.dll` points the turret on every frame until then, so TDC, TRACK and CAGE did nothing. The look now runs in `Systems/CMFD/flir.lua`, with any page open. It ends on the point, after 10 s, or with TDC, TRK, TYPE, CAGE or WPT.
+- **WPT button (OSS 12 of the FLIR page) and key `FLIR to Waypoint`** (FLIR and HOTAS categories, no default key): laser off, cage and track released, turret to the selected waypoint at terrain height, then AREA track. Messages: `NO WAYPOINT`, `WPT NOT VISIBLE`, `FLIR NOT READY`.
+- **TYPE button (OSS 11):** AREA, POINT, INR. POINT could not be reached before: the TRACK command of `avSimplest.dll` always went from AREA to INR. The DLL now also accepts the value 2 of that command, which changes between AREA and POINT; the value 1 is as before. 27 bytes at rva 79EE to 7A08, SHA-256 starts with `0a65b480ed74708c` (before `67f7c9d9cd049fc6`). The laser and code patches are unchanged.
+- **POL, not fixed:** the button changes the state and the legend (WHOT / BHOT), but `eqLitening_TGP::get_screen` returns the same picture mode (7) for both, so the picture is never inverted. The mode number of a black hot picture in DCS is not known; it can only be found by trying values in the game (result stored at rva 17898).
+- **TDC by button:** `slew_button = 0.35` in `FLIR/flir_config.lua` (was full deflection). The axes are unchanged. The input files keep their values, or DCS would drop the bindings of the pilots.
+- **HDG button held:** 1 degree per press; after 0.4 s 15 degrees per second, after 1.5 s 45 degrees per second (`Systems/CMFD/adhsi.lua`).
+- **HUD symbols on the CMFD:** the HUD used clip level 9, also used by the CMFDs and the UFCP. It now uses 13 (`HUD/Indicator/HUD_defs.lua`). Cause deduced from the code.
+- **AP lights:** AP red when on without a mode, green with one. HDG, NAV, ALT, APR and GS yellow until they get there, then green. Limits in `Systems/autopilot.lua`: HDG and NAV 2 degrees, ALT 15 m and almost level.
+- **`Cockpit_A-29B.EDM` and `A29_alarms.dds`:** yellow HDG and ALT legends added (arguments 603 and 604; NAV, APR and GS already had them). The click point of OSS 22 of the right CMFD was on top of OSS 21, in both cockpits; it is now halfway between OSS 21 and OSS 23, as on the left CMFD. Nothing else changed in the two files.
+- **Phone:** `Map waypoint` accepts typed coordinates (touch the coordinates), and `Weapons` has the guide `FLIR to a waypoint`. That app never had a terrain picture: it draws range rings, airfields, waypoints, the route and SAM rings.
+- **Checks outside DCS (`Dev/fixes_v2.0.1`):** simulated turret (look, arrival, cancel in six ways, hidden point, track types), AP lights, held HDG, phone coordinates; the patched DLL run against the old one; all CMFD pages load the same in front and behind; ModelViewer2 opens the model twice.
+- **Status:** **not tested in DCS.** To check: the items above, first the mission load and the FLIR with TDC, laser and code. Rollback: `Dev/fixes_v2.0.1/antes/`.

@@ -51,7 +51,8 @@ local wpt = {}              -- x, y: centre of the map (nil: our position); numb
 local groups = {[PHONE_APP.CHECKLIST] = PHONE_CHECKLISTS, [PHONE_APP.WEAPONS] = PHONE_GUIDES}
 local TITLES = {[PHONE_APP.HOME] = "Home", [PHONE_APP.SA] = "Situation", [PHONE_APP.CHECKLIST] = "Checklist",
     [PHONE_APP.AIRFIELDS] = "Nearest airfields", [PHONE_APP.WEAPONS] = "Weapons guide",
-    [PHONE_APP.NOTES] = "Notepad", [PHONE_APP.WAYPOINT] = "Map waypoint"}
+    [PHONE_APP.NOTES] = "Notepad", [PHONE_APP.WAYPOINT] = "Map waypoint",
+    [PHONE_APP.COORDS] = "Coordinates"}
 local place = {}            -- per app: selected line of the list, and page open with its line
 local shown = {first = 1, count = 0, list = false}      -- lines on the screen, for the touch zones
 local shown_page
@@ -307,6 +308,96 @@ local function show_waypoint()
         .. string.format("%02d", number))
 end
 
+------------------------------------------------------------------ waypoint from typed coordinates
+-- Degrees and minutes with three decimals, like the map waypoint page and the UFCP. Digits not typed count as zero.
+local COORDS = {
+    {name = "Latitude", key = "lat", degrees = 2, limit = 90, positive = "N", negative = "S"},
+    {name = "Longitude", key = "lon", degrees = 3, limit = 180, positive = "E", negative = "W"},
+}
+local coord = {field = 1, message = nil}
+
+local function open_coords()
+    local lat, lon = Terrain.convertMetersToLatLon(map_center())
+    coord = {field = 1, lat = {digits = "", negative = lat < 0}, lon = {digits = "", negative = lon < 0}}
+    app = PHONE_APP.COORDS
+end
+
+local function coord_text(field)
+    local entry = coord[field.key]
+    local digits = entry.digits .. string.rep("_", field.degrees + 5 - #entry.digits)
+    local d = field.degrees
+    return string.format("%s %s %s.%s", entry.negative and field.negative or field.positive,
+        digits:sub(1, d), digits:sub(d + 1, d + 2), digits:sub(d + 3))
+end
+
+-- nil without the degrees or out of the limits
+local function coord_value(field)
+    local entry = coord[field.key]
+    local d = field.degrees
+    if #entry.digits < d then return nil end
+    local digits = entry.digits .. string.rep("0", d + 5 - #entry.digits)
+    local minutes = tonumber(digits:sub(d + 1)) / 1000
+    local value = tonumber(digits:sub(1, d)) + minutes / 60
+    if minutes >= 60 or value > field.limit then return nil end
+    return entry.negative and -value or value
+end
+
+local function show_coords_on_map()
+    local values = {}
+    for i, field in ipairs(COORDS) do
+        values[i] = coord_value(field)
+        if not values[i] then
+            coord.field, coord.message = i, "Check the " .. field.name:lower()
+            return
+        end
+    end
+    local ok, x, y = pcall(Terrain.convertLatLonToMeters, values[1], values[2])
+    if not ok or not x or not y then
+        coord.message = "Not on this map"
+        return
+    end
+    wpt = {x = x, y = y, number = not wpt.saved and wpt.number or nil}
+    app = PHONE_APP.WAYPOINT
+end
+
+local function press_coord(key)
+    local field = COORDS[coord.field]
+    local entry = coord[field.key]
+    coord.message = nil
+    if key == "NEXT" then
+        coord.field = coord.field % #COORDS + 1
+    elseif key == "SHOW" then
+        show_coords_on_map()
+    elseif key == "DEL" then
+        entry.digits = entry.digits:sub(1, -2)
+    elseif key == "N/S E/W" then
+        entry.negative = not entry.negative
+    elseif #entry.digits < field.degrees + 5 then
+        entry.digits = entry.digits .. key
+        if coord.field == 1 and #entry.digits == field.degrees + 5 then coord.field = 2 end
+    end
+end
+
+local function show_coords()
+    local lines = {}
+    for i, field in ipairs(COORDS) do lines[i] = {field.name, coord_text(field)} end
+    lines[3] = {" "}
+    lines[4] = {"Degrees, minutes 00 00.000", nil, PHONE_STYLE.DIM}
+    lines[5] = {"SHOW: see it on the map", nil, PHONE_STYLE.DIM}
+    lines[6] = {coord.message or " ", nil, PHONE_STYLE.HEADING}
+    show_lines(lines, coord.field, true)
+end
+
+local function touch_coords(row, column)
+    if row <= #COORDS then
+        coord.field, coord.message = row, nil
+        return
+    end
+    for _, key in ipairs(PHONE_COORD_KEYS[math.floor((row - PHONE_COORD_ROW) / 2) + 1] or {}) do
+        if column >= key[2] and column <= key[3] then return press_coord(key[1]) end
+    end
+end
+
 local WPT_ACTIONS = {
     ["LEFT"] = function() pan(-0.05, 0) end, ["RIGHT"] = function() pan(0.05, 0) end,
     ["UP"] = function() pan(0, 0.05) end, ["DOWN"] = function() pan(0, -0.05) end,
@@ -323,6 +414,8 @@ local function touch_waypoint(row, column)
         end
     elseif row >= 4 then                    -- same places as the zones of the 3D model
         pan((column - 3.5) * 0.34, 1.48 - (row - 1) * 0.2 - PHONE.MAP_Y)
+    else
+        open_coords()
     end
 end
 
@@ -344,6 +437,8 @@ local function show()
         show_sa()
     elseif app == PHONE_APP.WAYPOINT then
         show_waypoint()
+    elseif app == PHONE_APP.COORDS then
+        show_coords()
     elseif app == PHONE_APP.NOTES then
         show_notes()
     elseif app == PHONE_APP.AIRFIELDS then
@@ -364,6 +459,8 @@ local function move(step)
         range_index = clamp(range_index - (step > 0 and 1 or -1), app == PHONE_APP.SA and SA_FIRST_RANGE or 1, #RANGES)
     elseif app == PHONE_APP.NOTES then
         note_line = clamp(note_line + (step > 0 and 1 or -1), 1, PHONE.NOTES)
+    elseif app == PHONE_APP.COORDS then
+        coord.field = clamp(coord.field + (step > 0 and 1 or -1), 1, #COORDS)
     elseif not state.open then
         local count = groups[app] and #groups[app] or math.min(#airfields, AIRFIELDS_LISTED)
         if count > 0 then
@@ -386,6 +483,8 @@ local function select(touched)
         press_key("NEXT")
     elseif app == PHONE_APP.WAYPOINT then
         save_waypoint()
+    elseif app == PHONE_APP.COORDS then
+        press_coord("SHOW")
     elseif app ~= PHONE_APP.SA and not state.open then
         if groups[app] or airfields[state.list] then state.open, state.line = state.list, 1 end
     elseif app == PHONE_APP.CHECKLIST then
@@ -401,6 +500,8 @@ local function back()
         on = false
     elseif place[app].open then
         place[app].open = nil
+    elseif app == PHONE_APP.COORDS then
+        app = PHONE_APP.WAYPOINT
     else
         app = PHONE_APP.HOME
     end
@@ -430,6 +531,8 @@ local function touch(zone)
             if row <= PHONE.NOTES then note_line = row elseif row >= PHONE.KEYS_ROW and key then press_key(key) end
         elseif app == PHONE_APP.WAYPOINT then
             touch_waypoint(row, column)
+        elseif app == PHONE_APP.COORDS then
+            touch_coords(row, column)
         elseif app == PHONE_APP.SA then     -- the range is in line 2
             if row <= 2 then range_index = range_index < #RANGES and range_index + 1 or SA_FIRST_RANGE end
         elseif shown.list and shown.first + row - 1 <= shown.count then

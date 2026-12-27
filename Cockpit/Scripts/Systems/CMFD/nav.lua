@@ -586,11 +586,14 @@ function update_flir()
     
     if  wpt_set >= 0 then
         FLIR.look_wpt = wpt_set
-        if nav_fyt_list[FLIR.look_wpt+1]~=nil then
+        local fyt = nav_fyt_list[FLIR.look_wpt+1]
+        if fyt ~= nil then
             FLIR.LOOK_WPT:set(FLIR.look_wpt)
-            FLIR.LOOK_ALT:set(nav_fyt_list[FLIR.look_wpt+1].altitude / 3.28084)
-            FLIR.LOOK_LAT:set(nav_fyt_list[FLIR.look_wpt+1].lat_m)
-            FLIR.LOOK_LON:set(nav_fyt_list[FLIR.look_wpt+1].lon_m)
+            -- The FLIR looks at the ground: the altitude of a mission waypoint is the one to fly
+            local ok, height = pcall(Terrain.GetHeight, fyt.lat_m, fyt.lon_m)
+            FLIR.LOOK_ALT:set(ok and height or (fyt.altitude or 0) / 3.28084)
+            FLIR.LOOK_LAT:set(fyt.lat_m)
+            FLIR.LOOK_LON:set(fyt.lon_m)
         end
         FLIR.LOOK_WPT_SET:set(-1)
     end

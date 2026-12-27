@@ -22,7 +22,8 @@ PHONE = {
     MAP_Y = -0.2, MAP_RADIUS = 0.88, MAP_EDGE = 0.96,
 }
 
-PHONE_APP = {HOME = 0, SA = 1, CHECKLIST = 2, AIRFIELDS = 3, WEAPONS = 4, NOTES = 5, WAYPOINT = 6}
+PHONE_APP = {HOME = 0, SA = 1, CHECKLIST = 2, AIRFIELDS = 3, WEAPONS = 4, NOTES = 5, WAYPOINT = 6,
+    COORDS = 7}             -- opened from the waypoint app, without an icon
 PHONE_KEYS = {}             -- six in each line
 for key in ("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-/"):gmatch(".") do PHONE_KEYS[#PHONE_KEYS + 1] = key end
 for _, key in ipairs({"SPACE", "DEL", "NEXT"}) do PHONE_KEYS[#PHONE_KEYS + 1] = key end
@@ -30,5 +31,14 @@ for _, key in ipairs({"SPACE", "DEL", "NEXT"}) do PHONE_KEYS[#PHONE_KEYS + 1] = 
 PHONE_WPT_BUTTONS = {
     {{"LEFT", 1, 1}, {"RIGHT", 2, 2}, {"UP", 3, 3}, {"DOWN", 4, 4}, {"OUT", 5, 5}, {"IN", 6, 6}},
     {{"WP -", 1, 1}, {"SAVE", 2, 4}, {"WP +", 5, 5}, {"ME", 6, 6}},
+}
+-- Coordinates of the waypoint: each line of keys uses two lines of text, from line 8. {text, first column, last column}
+PHONE_COORD_ROW = 8
+PHONE_COORD_KEYS = {
+    {{"1", 1, 2}, {"2", 3, 4}, {"3", 5, 6}},
+    {{"4", 1, 2}, {"5", 3, 4}, {"6", 5, 6}},
+    {{"7", 1, 2}, {"8", 3, 4}, {"9", 5, 6}},
+    {{"N/S E/W", 1, 2}, {"0", 3, 4}, {"DEL", 5, 6}},
+    {{"NEXT", 1, 3}, {"SHOW", 4, 6}},
 }
 PHONE_STYLE = {NORMAL = 1, DIM = 2, GREEN = 3, HEADING = 4}

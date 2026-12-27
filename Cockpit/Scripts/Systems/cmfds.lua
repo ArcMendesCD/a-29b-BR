@@ -108,6 +108,7 @@ dev:listen_command(device_commands.CMFD1ButtonBright)
 for command = device_commands.CMFD3OSS1, device_commands.CMFD4ButtonBright do dev:listen_command(command) end
 
 dev:listen_command(Keys.DisplayMngt)
+dev:listen_command(Keys.FlirWaypoint)       -- works with any page on the displays
 
 
 local CMFDNumber=get_param_handle("CMFDNumber")
@@ -397,6 +398,10 @@ function SetCommand(command,value)
         return 0
     elseif command == device_commands.NAV_INC_FYT or command == device_commands.NAV_DEC_FYT or command == device_commands.NAV_SET_FYT then
         SetCommandNav(command, value)
+        return 0
+    end
+    if command == Keys.FlirWaypoint then
+        if value == 1 then flir_look_waypoint() end
         return 0
     end
     if command == Keys.DisplayMngt then

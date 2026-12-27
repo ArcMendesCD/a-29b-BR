@@ -4,7 +4,7 @@ dofile(LockOn_Options.script_path .. "HUD/HUD_ID_defs.lua")
 dofile(LockOn_Options.script_path .. "Systems/avionics_api.lua")
 dofile(LockOn_Options.script_path .. "Systems/weapon_system_api.lua")
 
-DEFAULT_LEVEL = 9
+DEFAULT_LEVEL = HUD_DEFAULT_LEVEL
 default_material = HUD_TEX_IND2
 default_parent = page_root_name
 additive_alpha		= true

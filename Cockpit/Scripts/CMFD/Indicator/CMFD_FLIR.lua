@@ -220,6 +220,9 @@ flir_oss(5, "CAGE")
 flir_oss_box(5, 5, "FLIR_CAGED", 1)
 flir_oss(6, "LASR")
 flir_oss_box(6, 5, "FLIR_LASER_ON", 1)
+flir_oss(11, "TYPE\nAREA", "FLIR_TRK_NAME", "TYPE\n%s")
+flir_oss(12, "WPT\n01", "CMFD_NAV_FYT", "WPT\n%02.0f")
+flir_oss_box(12, 4, "FLIR_LOOK_ON", 2)
 flir_oss(13, "CODE\n1688", "FLIR_LASER_CODE", "CODE\n%04.0f")
 flir_oss(14, "SLEW\nMED", "FLIR_SLEW_NAME", "SLEW\n%s")
 
@@ -235,6 +238,13 @@ object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_n
 for number, msg in ipairs({{"LASER FIRING", CMFD_FONT_R}, {"LASER MASKED", CMFD_FONT_Y}}) do
     object = addStrokeText(nil, msg[1], CMFD_STRINGDEFS_DEF_X15, "CenterCenter", {0, 0.6}, FLIR_Video.name, nil, nil, msg[2])
     object.element_params = {CMFD_BRIGHT, "FLIR_LASER_MSG"}
+    object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, number}}
+end
+
+-- Look at waypoint message, LOOK_MSG in Systems/CMFD/flir.lua
+for number, msg in ipairs({"NO WAYPOINT", "WPT NOT VISIBLE", "FLIR NOT READY"}) do
+    object = addStrokeText(nil, msg, CMFD_STRINGDEFS_DEF_X15, "CenterCenter", {0, 0.45}, FLIR_Video.name, nil, nil, CMFD_FONT_Y)
+    object.element_params = {CMFD_BRIGHT, "FLIR_LOOK_MSG"}
     object.controllers = {{"opacity_using_parameter", 0}, {"parameter_compare_with_number", 1, number}}
 end
 

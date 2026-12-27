@@ -196,10 +196,20 @@ end
 add_param_text(waypoint, "PHONE_WPT_POS", TEXT, "LeftCenter", -0.92, 1.5, WHITE)
 add_param_text(waypoint, "PHONE_WPT_FROM", TEXT, "LeftCenter", -0.92, 1.3, CYAN)
 add_param_text(waypoint, "PHONE_WPT_INFO", TEXT, "LeftCenter", -0.92, 1.1, CYAN)
+add_key(waypoint, 0.72, 1.3, 0.46, 0.18, "TYPE", KEY_TEXT)        -- lines 1 to 3 open the coordinates
 for line, buttons in ipairs(PHONE_WPT_BUTTONS) do
     for _, button in ipairs(buttons) do
         local x, y = ((button[2] + button[3]) / 2 - 3.5) * 0.32, line == 1 and -1.26 or -1.6
         add_key(waypoint, x, y, (button[3] - button[2] + 1) * 0.32 - 0.02, 0.3, button[1] ~= "SAVE" and button[1], KEY_TEXT)
         if button[1] == "SAVE" then add_param_text(waypoint, "PHONE_WPT_ACTION", TEXT, "CenterCenter", x, y, WHITE) end
+    end
+end
+
+-- Coordinates of the waypoint: the text uses the lines above
+local coords = add_app(PHONE_APP.COORDS)
+for line, keys in ipairs(PHONE_COORD_KEYS) do
+    for _, key in ipairs(keys) do
+        add_key(coords, ((key[2] + key[3]) / 2 - 3.5) * 0.32, 1.38 - (PHONE_COORD_ROW - 1 + (line - 1) * 2) * 0.2,
+            (key[3] - key[2] + 1) * 0.32 - 0.02, 0.38, key[1], #key[1] > 4 and KEY_TEXT or TEXT)
     end
 end

@@ -133,6 +133,7 @@ Keys =
     AutoStart                = __custom_counter(),
     AutoStop                 = __custom_counter(),
     ThrottleRate             = __custom_counter(), -- axis read by FM/src/A29B_EFM.cpp (10043)
+    FlirWaypoint             = __custom_counter(), -- FLIR to the selected waypoint (Systems/CMFD/flir.lua)
 
 }
 
