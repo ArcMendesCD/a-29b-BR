@@ -1326,3 +1326,15 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 - **Change:** body straightened and centred, hinge node 187 moved to z = 0, thickness scaled by height to 2.5 mm less than the fin, shoulder edge moved up to 9 mm (18 mm in the horn) towards the fin, trim tab rebuilt in the axes of its cut-out. Same triangles, UV, `itype` and file size. Same change in the four LODs and in `A-29B-oblomok-rudder.edm`. The collision model did not change.
 - **Checks outside DCS (`Dev/leme`):** trailing edge within 0.1 mm of the centre at all heights; step at the joint 6.5 mm or less (up to 31.9 mm before); at full rudder the skin passes the fin by 9 mm to each side (0 and 19 mm before); view from behind before and after; ModelViewer2 opens the models.
 - **Status:** released in `v2.1.1` at the request of Pipo. No DCS result recorded yet. Rollback: `Dev/leme/antes/`.
+
+## CMFD HUD page: copy of the HUD (2026-12-27, not tested in DCS)
+
+Branch `pipo/cmfd-hud`, Lua only: `CMFD/Indicator/CMFD_HUD.lua` and one font in `CMFD/materials.lua`.
+
+- **Before:** the page was only the title `HUD` over the picture of the FLIR. The HUD camera is disabled in `device_init.lua`.
+- **Now:** the page loads the symbols of the real HUD (`HUD/Indicator/HUD_GRID.lua`) in a separate space and converts each one to the size of the CMFD. Same data, same modes. A change in the HUD symbols shows on the CMFD too. It works on the four CMFDs.
+- **Differences from the HUD:** the brightness is the one of the CMFD, so it stays readable with the HUD dimmed; `HUD OFF` shows without HUD power; the range arc of the rocket sight (`piper_range`, a command that only the HUD of `avSimplest.dll` has) is a complete circle.
+- **No outside view:** a forward camera would draw the scenery once more, with an FPS cost.
+- **Units:** in DCS the HUD scale is the view distance * 0.001 (read in `CockpitBase.dll`). 0.000664 is taken from the position of `PTR-HUD-CENTER`, an estimate. It changes only the ILS bars, the AoA bracket and the air to air gun sight, which have gains without this scale.
+- **Checked outside of DCS:** the 423 HUD elements against their copies in navigation, CCIP and rockets: same visibility, texts and position. The other CMFD pages have the same elements as before.
+- **To check in DCS:** text size, line thickness, FPS and loading time (about 425 more elements per CMFD).
