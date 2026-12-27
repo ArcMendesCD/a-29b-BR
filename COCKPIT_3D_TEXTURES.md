@@ -1306,3 +1306,14 @@ SALVO box, side air outlet (right), canopy handle, coiled cord, ribbed glareshie
 - **Phone:** `Map waypoint` accepts typed coordinates (touch the coordinates), and `Weapons` has the guide `FLIR to a waypoint`. That app never had a terrain picture: it draws range rings, airfields, waypoints, the route and SAM rings.
 - **Checks outside DCS (`Dev/fixes_v2.0.1`):** simulated turret (look, arrival, cancel in six ways, hidden point, track types), AP lights, held HDG, phone coordinates; the patched DLL run against the old one; all CMFD pages load the same in front and behind; ModelViewer2 opens the model twice.
 - **Status:** **tested in DCS by Pipo** on December 27, 2026 (one player): "everything else worked perfectly". Still to see: the WPT button in its new place. Rollback: `Dev/fixes_v2.0.1/antes/`.
+
+## HUD post holes and compass bracket (December 27, 2026)
+
+- **Goal:** two reports after `v2.1.0`: smears on the front posts of the HUD support, and a compass bracket that shows its triangles and has no texture. Branch `pipo/hud-bolt-holes`.
+- **HUD posts, cause:** the bolt hole of each front post (mesh 53, `a29_ufcp`) comes from the original model of 2022. The 8 vertices around it, on the flat face, had normals turned 10 to 59 degrees towards the hole wall. A software render of the file reproduces the smear.
+- **HUD posts, change:** those 16 vertices have the normal and the tangent frame of the flat face. Positions, UV and triangles are the same.
+- **Bracket, cause:** the 96 triangles (mesh 56, `a29b_canopy_v12`) used one single point of the texture, and the large face was a twisted quad made of two flat triangles.
+- **Bracket, change:** rebuilt as one bent sheet (4.5 mm fold) and the curved plate, 2,580 triangles, smooth normals, 0.5 mm bevels and UV of their own. Same place, size, thickness and bolts. The old vertices stay in the file, unused, so the other indices do not change. `itype` is the same (1).
+- **Texture:** dark brushed metal with worn edges and marks around the bolts, in a free 512x256 square (pixels 512-1024, 768-1024) of `a29b_canopy_v12.dds` and `_RoughMet.dds`. Only its BC7 blocks change (7 mip levels).
+- **Checks outside DCS:** only render nodes 53 and 56 differ in the EDM; no pixel changed outside the square; ModelViewer2 opens the model twice.
+- **Status:** added to `v2.1.0` (zip replaced on December 27, 2026) at the request of Pipo. No DCS result recorded yet. Scripts: `Dev/hud_furo` (`patch.py`, `bracket.py`). Rollback: `Dev/hud_furo/antes/`.

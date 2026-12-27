@@ -31,11 +31,15 @@ It now takes one **AN/AAQ-28 Litening** from the base. In single player, on a ba
 - **Phone:** the map waypoint app accepts typed coordinates, and there is a new guide, `FLIR to a waypoint`.
 - **Ground:** the nose wheel turns more below 16 kt. The calculated radius at 5 kt goes from 8.8 m to 3.9 m.
 - **Fixed:** HUD symbols drawn on the CMFDs, and the click point of OSS 22 of the right CMFD.
+- **Cockpit model:** no more smears around the bolt holes of the HUD support. The compass bracket was rebuilt, with a brushed metal texture.
 
 ## Known issues
 - The `POL` button changes the legend, but does not invert the picture.
 - The ventral tank and the smoke pods still use stock numbers given by DCS, so they may be "not available" on some servers.
 - The other known issues of [`v2.0.0`](https://github.com/peniku/a-29b-BR/releases/tag/v2.0.0) still apply.
+
+## Updated on December 27, 2026
+The zip was replaced under the same version to add the two cockpit model fixes. If you downloaded `v2.1.0` earlier that day, download it again. Nothing else changed.
 
 ## Installation
 1. Download **`A-29B-v2.1.0.zip`** below. It is the full module, not a patch.
