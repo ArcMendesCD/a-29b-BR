@@ -408,6 +408,7 @@ struct A29BState {
     void*  h_stick_pitch    = nullptr;
     void*  h_stick_roll     = nullptr;
     void*  h_rudder_pedal   = nullptr;
+    void*  h_crew_seat      = nullptr;
     void*  h_gear_target    = nullptr;
     void*  h_flaps_target   = nullptr;
     void*  h_eng_limit_warn = nullptr;
@@ -437,6 +438,30 @@ struct A29BState {
     void*  h_ap_gs_pitch    = nullptr;
 };
 
+// Stick and pedals drawn in the rear seat. The commands of the other player come over the network in steps: a long movement is a
+// ramp (rate limit in update_controls), but a small step ends at once and the stick trembles. Drawing only, not the flight.
+struct DrawnControl {
+    bool   ready = false;
+    double held = 0.0, speed = 0.0, shown = 0.0;
+    double update(double value, bool rear, double dt) {
+        if (!rear || !ready) {
+            ready = true; held = shown = value; speed = 0.0;
+            return value;
+        }
+        const double DEAD_ZONE = 0.015;     // of the travel from the centre
+        if (value > held + DEAD_ZONE) held = value - DEAD_ZONE;
+        else if (value < held - DEAD_ZONE) held = value + DEAD_ZONE;
+        // The faster the movement, the lighter the filter, so a long one is not late
+        const double TWO_PI = 6.283185307179586;
+        const double wanted = (held - shown) * TWO_PI * 1.2;
+        speed += (wanted - speed) * (1.0 - std::exp(-dt * TWO_PI * 2.0));
+        const double cutoff = std::min(8.0, 1.2 + 1.5 * std::fabs(speed));     // Hz
+        shown += (held - shown) * (1.0 - std::exp(-dt * TWO_PI * cutoff));
+        return shown;
+    }
+};
+DrawnControl drawn_pitch, drawn_roll, drawn_rudder;
+
 A29BState S;
 
 double total_external_fuel();
@@ -456,6 +481,7 @@ void init_cockpit_params_if_needed() {
         S.h_stick_pitch    = get_h("EFM_STICK_PITCH");
         S.h_stick_roll     = get_h("EFM_STICK_ROLL");
         S.h_rudder_pedal   = get_h("EFM_RUDDER_PEDAL");
+        S.h_crew_seat      = get_h("CREW_SEAT");       // crew.lua: 1 = this player is in the rear
         S.h_gear_target    = get_h("EFM_GEAR_TARGET");
         S.h_flaps_target   = get_h("EFM_FLAPS_TARGET");
         S.h_eng_limit_warn = get_h("EFM_ENG_LIMIT_WARN");
@@ -487,19 +513,23 @@ void init_cockpit_params_if_needed() {
     }
 }
 
-void sync_cockpit_params() {
+void sync_cockpit_params(double dt) {
     init_cockpit_params_if_needed();
     if (!S.param_api_init) return;
     if (S.param_api.pfn_ed_cockpit_update_parameter_with_number) {
         auto set_n = S.param_api.pfn_ed_cockpit_update_parameter_with_number;
+        double seat = 0.0;
+        if (S.h_crew_seat && S.param_api.pfn_ed_cockpit_parameter_value_to_number)
+            S.param_api.pfn_ed_cockpit_parameter_value_to_number(S.h_crew_seat, seat, false);
+        const bool rear = seat > 0.5;
         if (S.h_efm_ready)      set_n(S.h_efm_ready,      1.0);
         if (S.h_ng)             set_n(S.h_ng,             S.ng_rel);
         if (S.h_ng_valid)       set_n(S.h_ng_valid,       1.0);
         if (S.h_left_brake)     set_n(S.h_left_brake,     S.brake_left_eff * 2.0 - 1.0);
         if (S.h_right_brake)    set_n(S.h_right_brake,    S.brake_right_eff * 2.0 - 1.0);
-        if (S.h_stick_pitch)    set_n(S.h_stick_pitch,    S.pitch_input);
-        if (S.h_stick_roll)     set_n(S.h_stick_roll,     S.roll_input);
-        if (S.h_rudder_pedal)   set_n(S.h_rudder_pedal,   S.rudder_input);
+        if (S.h_stick_pitch)    set_n(S.h_stick_pitch,    drawn_pitch.update(S.pitch_input, rear, dt));
+        if (S.h_stick_roll)     set_n(S.h_stick_roll,     drawn_roll.update(S.roll_input, rear, dt));
+        if (S.h_rudder_pedal)   set_n(S.h_rudder_pedal,   drawn_rudder.update(S.rudder_input, rear, dt));
         if (S.h_gear_target)    set_n(S.h_gear_target,    S.gear_target);
         if (S.h_flaps_target)   set_n(S.h_flaps_target,   S.flaps_target);
         if (S.h_eng_limit_warn) set_n(S.h_eng_limit_warn, S.eng_limit_warn ? 1.0 : 0.0);
@@ -952,7 +982,7 @@ void update_controls(double dt) {
     S.nws_angle_rad = -S.rudder_input * (nws_max * DEG2RAD) * nws_gain;
 
     // Sync cockpit animation, lever-sync, and AP HDG parameters
-    sync_cockpit_params();
+    sync_cockpit_params(dt);
 }
 
 void compute_aerodynamics(double dt) {
@@ -1686,6 +1716,8 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_release() {
     S.h_stick_pitch  = nullptr;
     S.h_stick_roll   = nullptr;
     S.h_rudder_pedal = nullptr;
+    S.h_crew_seat    = nullptr;
+    drawn_pitch = drawn_roll = drawn_rudder = DrawnControl();
     S.h_gear_target    = nullptr;
     S.h_flaps_target   = nullptr;
     S.h_eng_limit_warn = nullptr;

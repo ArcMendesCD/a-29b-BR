@@ -715,5 +715,31 @@ int main() {
         ok &= check(!S.prop_reverse && lowest > -700.0 && S.thrust_n > 8000.0, "Airborne: reverse is cancelled, no reverse thrust, full power returns");
     }
 
+    // Stick drawn in the rear seat: commands in steps, as over the network
+    {
+        auto run = [&](double size, double period, double rate, bool rear, double noise) {
+            DrawnControl d; double in = 0.0, target = 0.0, next = 0.0, last = 0.0, v0 = 0.0, shake = 0.0, late = 0.0; std::srand(3);
+            for (int i = 0; i < int(12.0 / dt); ++i) {
+                const double t = i * dt, real = size * std::sin(6.283185 * t / period);
+                if (t >= next) { next += 1.0 / rate; target = real + noise * (2.0 * std::rand() / RAND_MAX - 1.0); }
+                in = move_toward(in, target, 7.0 * dt);
+                const double out = d.update(in, rear, dt), v = (out - last) / dt; last = out;
+                if (t > 1.0) { shake = std::max(shake, std::fabs(v - v0)); late = std::max(late, std::fabs(out - real)); }
+                v0 = v;
+            }
+            return std::pair<double, double>(shake, late);
+        };
+        for (double rate : {10.0, 20.0, 30.0}) {
+            const auto a = run(0.08, 1.5, rate, false, 0.01), b = run(0.08, 1.5, rate, true, 0.01), c = run(0.0, 1.5, rate, true, 0.012), e = run(0.8, 3.0, rate, true, 0.0), f = run(0.8, 3.0, rate, false, 0.0);
+            std::printf("Rear stick, %2.0f commands/s: speed jump %.2f -> %.2f, still hand %.3f, furthest behind: short %.3f, long %.3f (before %.3f)\n", rate, a.first, b.first, c.first, b.second, e.second, f.second);
+            ok &= check(b.first < 0.15 * a.first && c.first < 0.02 && b.second < 0.07 && e.second < 0.30, "Rear stick does not tremble and follows the pilot");
+        }
+        DrawnControl d; double worst = 0.0;
+        for (int i = 0; i < 500; ++i) { const double x = std::sin(i * 0.37); worst = std::max(worst, std::fabs(d.update(x, false, dt) - x)); }
+        ok &= check(worst == 0.0, "Front stick is drawn as before");
+        for (int i = 0; i < 1000; ++i) d.update(1.0, true, dt);
+        ok &= check(d.update(1.0, true, dt) > 0.98, "Rear stick reaches the end of the travel");
+    }
+
     return ok ? 0 : 1;
 }
