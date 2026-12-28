@@ -22,7 +22,7 @@ end
 
 -- Arguments of the cockpit model, and values shown on the displays
 local ARGUMENTS = {{"battery", 961}, {"generator", 962}, {"gear", 821}, {"flaps", 912}, {"throttle", 911}, {"mass", 781}, {"late_arm", 782}}
-local VALUES = {"CMFD1Format", "CMFD2Format", "CMFD3Format", "CMFD4Format", "CMFD_IND1", "CMFD_IND2", "CMFDDoi", "CMFD1_BRIGHT", "FLIR_STATUS", "WPN_AG_QTY", "UFCP_BRIGHT", "DC"}
+local VALUES = {"CMFD1Format", "CMFD2Format", "CMFD3Format", "CMFD4Format", "CMFD_IND1", "CMFD_IND2", "CMFDDoi", "CMFD1_BRIGHT", "FLIR_STATUS", "WPN_AG_QTY", "WPN_POS_1_TEXT", "WPN_POS_2_TEXT", "WPN_POS_4_TEXT", "WPN_POS_5_TEXT", "UFCP_BRIGHT", "DC"}
 local handles = {}
 for i, name in ipairs(VALUES) do handles[i] = get_param_handle(name) end
 

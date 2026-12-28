@@ -1513,3 +1513,13 @@ Sharing the state is safer than repeating the key presses: a lost or repeated pr
 - **Fix (`SYNC/src/A29B_sync.cpp`):** the memory comes from `malloc` of the same library, and our own destructor function ends the shared values first (`device_delete`).
 - **Checked outside DCS with the real `CockpitBase.dll`:** the old code stops at the first release; the new one releases 200 devices and the heap is intact. The communication test still passes.
 - **Status:** not tested in DCS. To check: with one and with two players, eject, change aircraft and leave the mission.
+
+### 2026-12-27 — Weapons with two players: SMS of the rear seat, and the Hellfire that the rear player does not see (branch `pipo/crew-controls`)
+
+- **Report (test build 3b, Pipo in the rear):** with 4 Hellfires the pilot fired one. For the rear player all of them left the wings, the SMS still said 4, and neither the missile (F6) nor the explosion was seen. The pilot saw both.
+- **SMS:** each PC reads its own stock and the one of the rear PC did not change (`WPN_AG_QTY` stayed 4 in `dcs.log`). New `Systems/crew_weapons.lua`: the pilot's PC shares the number of each station, whether the launcher is still there, and the gun rounds; the rear PC shows these. `weapon_system.lua` reads the stations through it. Without the other player nothing changes.
+- **Missile not seen, probable cause, NOT confirmed:** the Hellfire is our own weapon with `WSTYPE_PLACEHOLDER`, so DCS gives it a number while loading, in load order (see `FLIR_LASER.md`). With other modules or mods installed the two PCs can have different numbers, and the rear PC then does not know what was fired. In the log of the rear PC a Mk-82, a DCS weapon with a fixed number, arrived with its name, and twice the mission script got an event about an object that does not exist. The number on the pilot's PC was not read.
+- **Would be the same for:** the Piranha, the tank and the smoke pods, which also use the placeholder. Not tested.
+- **To confirm:** with two players each PC now writes `A-29B crew: stores of this PC` in `dcs.log`, with the number of each weapon. Compare both logs. If they differ, the options are a fixed number of our own (one was refused for the FLIR pod: no model) or the Hellfire of DCS, whose seeker sees only 8 degrees.
+- **Checked outside DCS:** two simulated players with the real `CockpitBase.dll`: firing, empty station, lost launcher, gun burst, rearming, the other player leaving. The list of shared values is now full (64). **Status:** not tested in DCS.
+- **Not covered:** weapons fired by the rear player while he has the control.

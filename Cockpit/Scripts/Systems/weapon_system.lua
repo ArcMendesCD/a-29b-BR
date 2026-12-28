@@ -7,6 +7,8 @@ dofile(LockOn_Options.script_path.."utils.lua")
 dofile(LockOn_Options.script_path.."Systems/weapon_system_api.lua")
 dofile(LockOn_Options.script_path.."Systems/avionics_api.lua")
 dofile(LockOn_Options.script_path.."Systems/weapon_system_drag.lua")
+dofile(LockOn_Options.script_path.."Systems/crew_sync_api.lua")
+dofile(LockOn_Options.script_path.."Systems/crew_weapons.lua")
 
 startup_print("weapon: load")
 
@@ -146,11 +148,21 @@ end
 
 -- dofile(LockOn_Options.script_path.."dump.lua")
 
+local function station_info_of(i) return crew_weapons_station(i, dev:get_station_info(i)) end
+
+-- Once in each update(): the numbers of this PC go to the other player
+local function update_crew_weapons()
+    local infos = {}
+    for i = 0, 4 do infos[i] = dev:get_station_info(i) end
+    crew_weapons_update(update_time_step, infos, wpn_guns_l)
+    wpn_guns_l, wpn_guns_r = crew_weapons_rounds(wpn_guns_l), crew_weapons_rounds(wpn_guns_r)
+end
+
 local function update_storages()
     wpn_sto_total_count = {}
     local drag = 0
     for i = 0, station_count-1 do
-        local station_info = dev:get_station_info(i)
+        local station_info = station_info_of(i)
         -- dump("STA", station_info )
         drag = drag + wpn_station_drag(i, station_info)
         local wname = get_wpn_weapon_name(station_info["CLSID"])
@@ -265,12 +277,12 @@ end
 local function update_aa_sel_next(byname)
     local name = ""
     if wpn_aa_sel ~= 0  then 
-        local station = dev:get_station_info(wpn_aa_sel - 1)
+        local station = station_info_of(wpn_aa_sel - 1)
         name = station["CLSID"]
     end
     local sequence = sms_search_sequence[wpn_aa_sel + 1]
     for k, pos in pairs(sequence) do
-        station = dev:get_station_info(pos - 1)
+        station = station_info_of(pos - 1)
         if station.weapon.level3 == wsType_AA_Missile and station["count"] > 0 then
             -- log.info("name=".. (get_wpn_weapon_name(name) or " ") .." sms_name=" .. (get_wpn_weapon_name(station["CLSID"]) or " ") .. " "..tostring(byname).." "..tostring(not byname))
             if (not byname) or name == station["CLSID"] then
@@ -1075,6 +1087,7 @@ function update()
 
     time_elapsed = time_elapsed + update_time_step
     update_cm_program()
+    update_crew_weapons()
     update_storages()
     update_lost_wing()
     update_master_mode_changed()
@@ -1255,7 +1268,7 @@ function SetCommand(command,value)
             wpn_ej_timeout = 0.5;
             for i=1,5 do
                 local param = get_param_handle("WPN_POS_"..tostring(i).."_SEL")
-                local station = dev:get_station_info(i-1)
+                local station = station_info_of(i-1)
                 if station.weapon.level3 ~= wsType_AA_Missile and (station.count > 0 or station.container) then
                     set_wpn_sto_jet(i,1)
                     param:set(1)
