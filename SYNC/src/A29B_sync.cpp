@@ -34,7 +34,7 @@ constexpr std::size_t DEVICE_SPACE = 0x400;     // avLuaDevice is 0xC0 in DCS 2.
 constexpr std::size_t SYNCABLE_SPACE = 0x80;    // avSyncable is 0x10
 constexpr std::size_t TYPE_KEY = 0x10;
 constexpr int SLOTS = 16;
-enum { SLOT_UPDATE = 6, SLOT_COCKPIT_EVENT = 5, SLOT_POST_INITIALIZE = 7, SLOT_NET_STREAM = 12 };
+enum { SLOT_DELETE = 1, SLOT_UPDATE = 6, SLOT_COCKPIT_EVENT = 5, SLOT_POST_INITIALIZE = 7, SLOT_NET_STREAM = 12 };
 
 // std::function<void(u32, float)> as the Microsoft library stores it: 7 words of space and a pointer to the callable.
 // The callable is one of our static objects, so nothing is allocated or freed by the other side.
@@ -262,7 +262,18 @@ bool device_net_stream(void* device, u8 player, u8 flag, void* stream)
     return dcs.sync_net(ext(device).sync, player, flag, stream);
 }
 
-// Replaces four functions of this device only. False if the class is not the expected one.
+// DCS closes the cockpit with this function and not with factory_destroy(): it ends the object and gives the memory to
+// free() of ucrtbase.dll. So the memory must come from malloc() of the same library, see factory_create().
+void* device_delete(void* device, unsigned flags)
+{
+    Extension& e = ext(device);
+    if (e.active) dcs.sync_destruct(e.sync);
+    e.active = false;
+    vtable_of(device) = const_cast<void**>(old_vtable);
+    return reinterpret_cast<void* (*)(void*, unsigned)>(old_vtable[SLOT_DELETE])(device, flags);
+}
+
+// Replaces five functions of this device only. False if the class is not the expected one.
 bool hook(void* device)
 {
     void* const* vtable = static_cast<void* const*>(vtable_of(device));
@@ -270,6 +281,7 @@ bool hook(void* device)
         vtable[SLOT_POST_INITIALIZE] != dcs.slot_post || vtable[SLOT_NET_STREAM] != dcs.slot_net) return false;
     if (!old_vtable) {
         std::memcpy(new_vtable, vtable - 1, sizeof(new_vtable));
+        new_vtable[1 + SLOT_DELETE] = reinterpret_cast<void*>(&device_delete);
         new_vtable[1 + SLOT_UPDATE] = reinterpret_cast<void*>(&device_update);
         new_vtable[1 + SLOT_COCKPIT_EVENT] = reinterpret_cast<void*>(&device_cockpit_event);
         new_vtable[1 + SLOT_POST_INITIALIZE] = reinterpret_cast<void*>(&device_post_initialize);
@@ -287,7 +299,7 @@ void* factory_delete(Factory* self, unsigned) { return self; }
 
 void* factory_create(Factory*, const Identifier* identifier)
 {
-    void* device = _aligned_malloc(sizeof(Object), 16);
+    void* device = std::malloc(sizeof(Object));     // 16 byte alignment, and DCS releases it with free()
     if (!device) return nullptr;
     std::memset(device, 0, sizeof(Object));
     dcs.device_construct(device);
@@ -311,7 +323,7 @@ void factory_destroy(Factory*, void* device)
         vtable_of(device) = const_cast<void**>(old_vtable);
     }
     dcs.device_destruct(device);
-    _aligned_free(device);
+    std::free(device);
 }
 
 const void* const FACTORY_VTABLE[] = {
