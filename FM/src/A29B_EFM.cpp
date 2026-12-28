@@ -47,15 +47,30 @@ constexpr double PROP_HUB_Y     = -0.526;
 constexpr double PROP_DISK_AREA = PI * (PROP_DIAMETER * 0.5) * (PROP_DIAMETER * 0.5); // 4.479 m^2
 constexpr double MAX_SHAFT_PWR  = 1193120.0; // W (1,600 shp PT6A-68C)
 // Stall and high-alpha drag calibration (see compute_aerodynamics)
-constexpr double STALL_A0       = 13.6;    // deg, separation starts to reduce lift (clean)
+constexpr double STALL_A0       = 11.6;    // deg, separation starts to reduce lift (clean)
 constexpr double STALL_W        = 7.0;     // deg, width of the stall transition
-constexpr double CL_FLAPS       = 0.46;    // lift added by full flaps
+constexpr double STALL_FLAPS    = 2.0;     // deg, earlier separation with full flaps
+constexpr double STALL_GEAR     = 0.7;     // deg, earlier with the gear down
+constexpr double STALL_BRAKE    = 1.0;     // deg, later with the airbrake open
+constexpr double CL_FLAPS       = 0.38;    // lift added by full flaps
 constexpr double CD_SEP         = 5.0;     // per rad^2 above 10 deg
 constexpr double ROCK           = 0.050;   // wing rock rolling moment coefficient
-// Propeller drag areas (D/q, m^2). Feathered gives the ~10:1 glide quoted for the T-6B (similar
-// wing and engine); idle and broken are estimates.
-constexpr double DQ_PROP_IDLE   = 0.50;    // engine idling, blades at low pitch
-constexpr double DQ_PROP_FEATH  = 0.30;    // engine stopped, blades feathered
+// Drag. CD_INDEX is the drag of one point of drag index: the stores are added in weapon_system_drag.lua,
+// and the two guns, always on the aircraft, are added here.
+constexpr double CD_ZERO        = 0.0266;  // no guns, no underwing pylons
+constexpr double CD_INDEX       = 1.03e-4;
+constexpr double DI_GUNS        = 15.0;
+constexpr double OSWALD         = 0.805;
+constexpr double CD_BRAKE       = 0.0235;  // airbrake open
+// Engine and propeller
+constexpr double PROP_ETA       = 0.871;
+constexpr double PWR_SPEED_REF  = 1.0644;  // total / static pressure at Mach 0.30, reference of the power table
+constexpr double IDLE_POWER     = 160000.0; // W of thrust left at flight idle (blades governed at 100 % NP)
+constexpr double TQ_BLEED_POINT = 0.01;    // cockpit parameter ENG_BLEED_LOSS is in points of torque
+// Propeller drag areas (D/q, m^2). Broken is an estimate.
+constexpr double DQ_PROP_IDLE   = 0.09;    // flight idle
+constexpr double DQ_PROP_GROUND = 0.50;    // ground idle, blades flat
+constexpr double DQ_PROP_FEATH  = 0.0;     // stopped and feathered: already in CD_ZERO
 constexpr double PROP_REV_TIME  = 3.0;     // s, blades from normal pitch to reverse or back (reported by a pilot)
 constexpr double DQ_PROP_BROKEN = 0.60;    // bent or broken blades, stopped
 // Knife-edge calibration: side force of the fuselage and fin, and rudder power
@@ -64,6 +79,8 @@ constexpr double CY_BETA2       = 0.80;    // cross-flow, per rad^2
 constexpr double CY_DR          = 0.18;    // per rad of rudder
 constexpr double CN_DR          = 0.085;   // per rad of rudder
 constexpr double RUD_Q_LIMIT    = 0.20;    // rudder throw lost at high speed
+constexpr double VFE_KT         = 180.0;   // speed limit with flaps down, KCAS
+constexpr double VLO_KT         = 150.0;   // speed limit with gear down, KCAS
 constexpr double MAX_INT_FUEL   = 495.0;   // kg (usable internal fuel in A-29B.lua)
 
 // Physical control surface deflection limits (radians) — A-29B Super Tucano
@@ -334,7 +351,11 @@ struct A29BState {
     double prop_phase       = 0.0;   // 0..1 draw arg 407
     double prop_feather     = 0.0;   // 0 = governed pitch, 1 = feathered (blade angle and drag)
     double thrust_n         = 0.0;
-    double torque_rel       = 0.0;   // 0..1.1
+    double torque_rel       = 0.0;   // 0..1.05, asked by the throttle
+    double pwr_factor       = 1.0;   // 0..1, power available at this altitude, temperature and speed
+    double torque_out       = 0.0;   // torque_rel * pwr_factor: torque at the propeller, shown by the EICAS
+    double bleed_loss       = 0.0;   // points of torque lost (inertial separator) or gained (air conditioning off)
+    double ground_idle      = 1.0;   // 1 on the wheels, 0 in flight
     double fuel_flow_kgps   = 0.0;
     double itt_c            = 460.0; // T5 before turbine (C)
     double slipstream_mps   = 0.0;
@@ -402,6 +423,11 @@ struct A29BState {
     bool   param_api_init   = false;
     void*  h_efm_ready      = nullptr;
     void*  h_ng             = nullptr;
+    void*  h_torque         = nullptr;
+    void*  h_bleed_loss     = nullptr;
+    void*  h_drag_index     = nullptr;
+    bool   drag_known       = false; // false: estimate the drag of the stores from the mass
+    double drag_index       = 0.0;   // pylons and stores
     void*  h_ng_valid       = nullptr;
     void*  h_left_brake     = nullptr;
     void*  h_right_brake    = nullptr;
@@ -451,6 +477,9 @@ void init_cockpit_params_if_needed() {
         S.h_efm_ready      = get_h("EFM_READY");
         S.h_ng             = get_h("EFM_NG");
         S.h_ng_valid       = get_h("EFM_NG_VALID");
+        S.h_torque         = get_h("EFM_TORQUE");
+        S.h_bleed_loss     = get_h("ENG_BLEED_LOSS");  // engine.lua
+        S.h_drag_index     = get_h("WPN_DRAG_INDEX");  // weapon_system_drag.lua: 0 = not known yet, else index + 1
         S.h_left_brake     = get_h("LEFT_BRAKE_PEDAL");
         S.h_right_brake    = get_h("RIGHT_BRAKE_PEDAL");
         S.h_stick_pitch    = get_h("EFM_STICK_PITCH");
@@ -495,6 +524,7 @@ void sync_cockpit_params() {
         if (S.h_efm_ready)      set_n(S.h_efm_ready,      1.0);
         if (S.h_ng)             set_n(S.h_ng,             S.ng_rel);
         if (S.h_ng_valid)       set_n(S.h_ng_valid,       1.0);
+        if (S.h_torque)         set_n(S.h_torque,         S.torque_out);
         if (S.h_left_brake)     set_n(S.h_left_brake,     S.brake_left_eff * 2.0 - 1.0);
         if (S.h_right_brake)    set_n(S.h_right_brake,    S.brake_right_eff * 2.0 - 1.0);
         if (S.h_stick_pitch)    set_n(S.h_stick_pitch,    S.pitch_input);
@@ -522,6 +552,12 @@ void sync_cockpit_params() {
     }
     if (S.param_api.pfn_ed_cockpit_parameter_value_to_number) {
         auto get_n = S.param_api.pfn_ed_cockpit_parameter_value_to_number;
+        double drag_index_v = 0.0, bleed_v = 0.0;
+        if (S.h_drag_index)    get_n(S.h_drag_index,    drag_index_v, false);
+        if (S.h_bleed_loss)    get_n(S.h_bleed_loss,    bleed_v,    false);
+        S.drag_known = drag_index_v >= 1.0;
+        S.drag_index = clamp(drag_index_v - 1.0, 0.0, 400.0);
+        S.bleed_loss = clamp(bleed_v, -10.0, 10.0);
         double ap_on_v = 0.0, ap_hdg_v = 0.0, hdg_err_v = 0.0;
         double lat_act_v = 0.0, lat_bank_v = 0.0, gs_act_v = 0.0, gs_pitch_v = 0.0;
         if (S.h_ap_on)         get_n(S.h_ap_on,         ap_on_v,    false);
@@ -544,6 +580,7 @@ void sync_cockpit_params() {
 }
 
 void reset_common_state() {
+    S.ground_idle     = 1.0;
     S.force_body       = {0, 0, 0};
     S.moment_body      = {0, 0, 0};
     S.fuel_burned_step = 0.0;
@@ -659,6 +696,16 @@ void update_prop_strike(double dt) {
     }
 }
 
+// Part of the rated power that the engine can give: limited by altitude and temperature, helped a little by speed.
+// The gas generator cannot follow the torque limit of 100 % (1.0) above a few thousand feet, or on a hot day.
+double power_available() {
+    const double l = std::log(clamp(S.pressure_pa / 101325.0, 0.15, 1.10));
+    const double u = clamp((S.temperature_k - 288.15) / 100.0, -0.85, 0.50);
+    const double table = std::exp(0.0386 + 1.1693 * l - 1.0891 * u - 1.1853 * u * u + 0.9823 * u * l - 0.2891 * l * l);
+    const double ram   = std::pow(1.0 + 0.2 * S.mach * S.mach, 3.5) / PWR_SPEED_REF;
+    return clamp(table * std::max(1.0, ram) - TQ_BLEED_POINT * S.bleed_loss, 0.05, 1.0);
+}
+
 void update_engine(double dt, double u_air) {
     // Handle fuel starvation
     if (!has_any_fuel()) {
@@ -737,7 +784,7 @@ void update_engine(double dt, double u_air) {
     else                  S.prop_feather = std::min(1.0, S.prop_feather + dt / 5.0);
 
     // Engine thermal / torque limit monitoring (continuous >98.5% TQ / >845 C ITT)
-    if (S.engine_running && (S.torque_rel > 0.985 || S.itt_c > 845.0)) {
+    if (S.engine_running && (S.torque_out > 0.985 || S.itt_c > 845.0)) {
         S.eng_overheat_tmr += dt;
         S.eng_limit_warn = (S.eng_overheat_tmr > 30.0);
         if (!S.immortal && S.eng_overheat_tmr > 180.0) {
@@ -752,40 +799,39 @@ void update_engine(double dt, double u_air) {
         S.engine_starting = false;
     }
 
-    // Altitude density derating (PT6A-68C flat-rated to ~8,000 ft, service ceiling 35,000 ft ~ 100 fpm)
-    double sigma = clamp(S.rho / RHO_SL, 0.10, 1.15);
-    double pwr_alt_factor = (sigma > 0.78) ? 1.0 : std::pow(sigma / 0.78, 1.08);
-    double shaft_power = MAX_SHAFT_PWR * S.torque_rel * pwr_alt_factor * S.eng_health;
+    S.pwr_factor = power_available();
+    S.torque_out = S.torque_rel * S.pwr_factor;
+    double shaft_power = MAX_SHAFT_PWR * S.torque_out * S.eng_health;
 
     // Ground Beta / Reverse Pitch (auto-disengages if airborne)
     const bool any_wow = (S.wow_nose || S.wow_left || S.wow_right);
     if (!any_wow || !S.engine_running) S.prop_reverse = false;
     S.prop_rev_pos = clamp(S.prop_rev_pos + (S.prop_reverse ? dt : -dt) / PROP_REV_TIME, 0.0, 1.0);
 
-    // Realistic turboprop thrust from shaft power + smooth momentum-theory low-speed induced velocity:
-    // At V = 0: T_static_max ~ 16.2 kN (T/W ~ 0.42 at 3,900 kg — realistic Hartzell 5-blade
-    // 1,600 shp takeoff acceleration, still far below 1.0 so never hovers like a drone!)
-    // Above ~120 kt: converges smoothly to P * eta / V (319 KTAS clean @ 10,000 ft).
+    // Thrust from shaft power and propeller efficiency, with the induced velocity at low speed (16.8 kN static)
     double v_fwd = std::max(u_air, 0.0);
     const double blades = (S.prop_health > 0.0) ? (0.4 + 0.6 * S.prop_health) : 0.0; // bent or broken blades
     {
-        double eta_prop = 0.84 * (1.0 - 0.20 * smoothstep(155.0, 205.0, v_fwd));
         double v_ind_low = 62.0 / (1.0 + (v_fwd / 35.0) * (v_fwd / 35.0));
         double v_eff_for_power = v_fwd + v_ind_low;
-        double thrust_raw = (shaft_power * eta_prop) / v_eff_for_power;
-
-        // Slight ram/idle thrust + windmilling prop drag at high speed & idle
-        double prop_idle_drag = 0.0;
-        if (v_fwd > 25.0 && S.torque_rel < 0.08 && S.np_rpm > 500.0 && S.prop_health > 0.0) {
-            double idle_factor = (0.08 - S.torque_rel) / 0.08;
-            prop_idle_drag = 0.5 * S.rho * v_fwd * v_fwd * DQ_PROP_IDLE * idle_factor * (1.0 - S.prop_feather);
+        // Flight idle still pushes a little at approach speed and only brakes near the maximum speed.
+        // On the wheels the blades go flat (ground idle) and brake.
+        S.ground_idle = move_toward(S.ground_idle, any_wow ? 1.0 : 0.0, dt / 1.0);
+        double idle_power = 0.0, prop_idle_drag = 0.0;
+        if (S.torque_rel < 0.15 && S.np_rpm > 500.0 && S.prop_health > 0.0) {
+            const double idle_factor = (0.15 - S.torque_rel) / 0.15 * (1.0 - S.prop_feather);
+            const double dq = DQ_PROP_IDLE + (DQ_PROP_GROUND - DQ_PROP_IDLE) * S.ground_idle;
+            prop_idle_drag = 0.5 * S.rho * v_fwd * v_fwd * dq * idle_factor;
+            if (S.engine_running) idle_power = IDLE_POWER * S.pwr_factor * idle_factor * (1.0 - S.ground_idle);
         }
+        double thrust_raw = (shaft_power * PROP_ETA + idle_power * S.eng_health) / v_eff_for_power;
+
         // The thrust fades until the blades are flat, and only then builds up backwards
         const double forward = std::max(0.0, 1.0 - 2.0 * S.prop_rev_pos);
         const double reverse = std::max(0.0, 2.0 * S.prop_rev_pos - 1.0);
         S.thrust_n = thrust_raw * blades * forward - prop_idle_drag * (1.0 - reverse);
         if (reverse > 0.0 && any_wow && S.engine_running) {     // never pushes backwards in the air
-            double rev_pwr = MAX_SHAFT_PWR * clamp(0.25 + 0.75 * S.torque_rel, 0.25, 1.0) * pwr_alt_factor * S.eng_health;
+            double rev_pwr = MAX_SHAFT_PWR * clamp(0.25 + 0.75 * S.torque_rel, 0.25, 1.0) * S.pwr_factor * S.eng_health;
             S.thrust_n -= reverse * 0.45 * blades * (rev_pwr * 0.84) / 62.0; // 1.8 kN at idle to 7.3 kN at full power
         }
     }
@@ -799,9 +845,9 @@ void update_engine(double dt, double u_air) {
     double rho_safe = std::max(S.rho, 0.15);
     S.slipstream_mps = std::sqrt(v_fwd * v_fwd + (2.0 * t_pos) / (rho_safe * PROP_DISK_AREA)) - v_fwd;
 
-    // Fuel flow (kg/s): ~0.032 kg/s idle to ~0.112 kg/s max power
+    // Fuel flow (kg/s): 0.034 at idle and 0.107 at full power at sea level. The idle part falls with the air pressure.
     if (S.ng_rel > 0.20) {
-        S.fuel_flow_kgps = (0.032 + 0.080 * S.torque_rel) * pwr_alt_factor;
+        S.fuel_flow_kgps = 0.0343 * clamp(S.pressure_pa / 101325.0, 0.1, 1.1) + 0.0733 * S.torque_out * std::pow(288.15 / clamp(S.temperature_k, 200.0, 330.0), 0.32);
     } else {
         S.fuel_flow_kgps = 0.0;
     }
@@ -1008,10 +1054,9 @@ void compute_aerodynamics(double dt) {
     // -------------------------------------------------------------------------
     // 1. Lift & Drag (full 360-deg smooth stall & post-stall flat-plate model)
     // -------------------------------------------------------------------------
-    // Calibrated on the EMB-314 flight test (Flight International, March 2002):
-    //   clean 4,065 kg: buffet at 100 kt (CL ~1.27), full aft stick stall at 94 kt (CLmax ~1.43),
-    //   benign, +-10 deg of wing rock, good control. Gear and flaps: ~84 kt, ~2,000 ft/min sink.
-    const double alpha_stall_pos = (STALL_A0 - 1.5 * S.flaps_pos) * DEG2RAD;
+    // The buffet, the wing rock and the good control in the stall follow the EMB-314 flight test
+    // (Flight International, March 2002). At 4,000 kg, engine idle: about 99 kt clean, 92 kt with flaps, 94 kt with gear and flaps.
+    const double alpha_stall_pos = (STALL_A0 - STALL_FLAPS * S.flaps_pos - STALL_GEAR * S.gear_pos + STALL_BRAKE * S.airbrake_pos) * DEG2RAD;
     const double alpha_stall_neg = -13.5 * DEG2RAD;
 
     double stall_blend = 0.0;
@@ -1029,13 +1074,12 @@ void compute_aerodynamics(double dt) {
                              * (1.0 + 0.45 * (1.0 - smoothstep(20.0 * DEG2RAD, 35.0 * DEG2RAD, abs_alpha)));
     const double CL          = cl_attached * (1.0 - stall_blend) + cl_post * stall_blend;
 
-    // Drag coefficient (clean CD0 = 0.0218 -> realistic ~319 KTAS max @ 10,000 ft)
-    // Plus parasite drag from external stores/pylons estimated from payload mass above clean weight
+    // Drag of pylons and stores from their drag index. Until the cockpit gives it: estimated from the mass.
     const double clean_mass  = 3356.0 + S.internal_fuel;
     const double stores_mass = std::max(0.0, S.mass - clean_mass);
-    const double cd_stores   = clamp(stores_mass / 1500.0, 0.0, 1.35) * 0.014;
+    const double cd_stores   = CD_INDEX * (DI_GUNS + (S.drag_known ? S.drag_index : 0.09 * std::min(stores_mass, 2000.0)));
 
-    const double k_induced   = (1.0 / (PI * ASPECT_RATIO * 0.80)) * ge_ind_mult;
+    const double k_induced   = (1.0 / (PI * ASPECT_RATIO * OSWALD)) * ge_ind_mult;
     const double sin_a       = std::sin(alpha);
     const double cos_a       = std::cos(alpha);
     const double sin_b       = std::sin(beta);
@@ -1050,7 +1094,7 @@ void compute_aerodynamics(double dt) {
     const double sep    = clamp(abs_alpha - 10.0 * DEG2RAD, 0.0, 10.0 * DEG2RAD);
     const double cd_sep = CD_SEP * sep * sep;
 
-    const double CD = 0.0218
+    const double CD = CD_ZERO
                     + cd_stores
                     + k_induced * CL * CL
                     + cd_sep
@@ -1058,7 +1102,7 @@ void compute_aerodynamics(double dt) {
                     + 0.38 * (sin_b * sin_b)
                     + 0.055 * S.flaps_pos
                     + 0.032 * S.gear_pos
-                    + 0.070 * S.airbrake_pos
+                    + CD_BRAKE * S.airbrake_pos
                     + cd_mach;
 
     S.last_cl = CL;
@@ -1142,7 +1186,7 @@ void compute_aerodynamics(double dt) {
     const double cl_rud  =  0.018 * delta_r;
 
     // Subtle realistic prop torque reaction (CW prop from cockpit -> slight left roll tendency)
-    const double prop_torque_roll = -0.14 * (S.torque_rel * 4200.0) * (1.0 - 0.6 * smoothstep(30.0, 100.0, V));
+    const double prop_torque_roll = -0.14 * (S.torque_out * 4200.0) * (1.0 - 0.6 * smoothstep(30.0, 100.0, V));
 
     double Mx_stab = (q * WING_AREA * WING_SPAN) * (cl_beta + cl_p + cl_r + cl_ail + cl_rock)
                    + (q_tail * WING_AREA * WING_SPAN) * cl_rud;
@@ -1159,7 +1203,7 @@ void compute_aerodynamics(double dt) {
 
     // P-factor (high AoA) + spiraling prop slipstream (takeoff roll & low-speed climb -> gentle left yaw +My)
     const double p_factor_my   = 0.06 * S.thrust_n * clamp(sin_a, 0.0, 0.5) * 0.45;
-    const double slipstream_my = 0.22 * (S.torque_rel * 4200.0) * (1.0 - 0.75 * smoothstep(25.0, 110.0, V));
+    const double slipstream_my = 0.22 * (S.torque_out * 4200.0) * (1.0 - 0.75 * smoothstep(25.0, 110.0, V));
 
     double My_stab = -(q * WING_AREA * WING_SPAN) * (cn_beta + cn_p)
                      -(q_tail * WING_AREA * WING_SPAN) * (cn_r + cn_bdot + cn_dr);
@@ -1181,7 +1225,7 @@ void compute_aerodynamics(double dt) {
 
     // -------------------------------------------------------------------------
     // 3. Structural Limits (Real A-29B: +7.0/-3.5 G clean, +5.5/-2.5 G loaded,
-    //    Vne ~350 KCAS, Vfe/Vlo ~150 KCAS) — progressive warning buffet then failure
+    //    Vne ~350 KCAS, Vfe 180 KCAS, Vlo 150 KCAS) — progressive warning buffet then failure
     // -------------------------------------------------------------------------
     const double ias_kt = S.ias_mps * MPS2KT;
     S.g_load = Fy_aero / std::max(S.mass * 9.81, 1000.0);
@@ -1197,10 +1241,10 @@ void compute_aerodynamics(double dt) {
     const bool over_vne = (ias_kt > 385.0);
     S.overspeed_timer = over_vne ? (S.overspeed_timer + dt) : std::max(0.0, S.overspeed_timer - dt);
 
-    const bool over_vfe = (S.flaps_pos > 0.25 && ias_kt > 175.0);
+    const bool over_vfe = (S.flaps_pos > 0.25 && ias_kt > VFE_KT + 25.0);
     S.flap_overspd_tmr = over_vfe ? (S.flap_overspd_tmr + dt) : std::max(0.0, S.flap_overspd_tmr - dt);
 
-    const bool over_vlo = (S.gear_pos > 0.25 && ias_kt > 175.0);
+    const bool over_vlo = (S.gear_pos > 0.25 && ias_kt > VLO_KT + 25.0);
     S.gear_overspd_tmr = over_vlo ? (S.gear_overspd_tmr + dt) : std::max(0.0, S.gear_overspd_tmr - dt);
 
     if (!S.immortal) {
@@ -1222,7 +1266,8 @@ void compute_aerodynamics(double dt) {
     const double g_warn    = smoothstep(g_lim_pos, g_break_pos, S.g_load)
                            + smoothstep(-g_lim_neg, -g_break_neg, -S.g_load);
     const double vne_warn  = smoothstep(340.0, 385.0, ias_kt);
-    const double cfg_warn  = ((S.flaps_pos > 0.25 || S.gear_pos > 0.25) ? smoothstep(150.0, 175.0, ias_kt) : 0.0);
+    const double cfg_warn  = std::max(S.flaps_pos > 0.25 ? smoothstep(VFE_KT, VFE_KT + 25.0, ias_kt) : 0.0,
+                                      S.gear_pos  > 0.25 ? smoothstep(VLO_KT, VLO_KT + 25.0, ias_kt) : 0.0);
 
     // Apply structural failure & combat wing damage aerodynamic consequences
     double fx_dmg = 0.0, fy_dmg = 0.0, mx_dmg = 0.0;
@@ -1257,7 +1302,7 @@ void compute_aerodynamics(double dt) {
     const bool on_wheels = S.wow_nose || S.wow_left || S.wow_right;
     S.stall_warn     = !on_wheels && ias_kt > 40.0 && alpha > buffet_a - 1.2 * DEG2RAD && alpha < 0.5 * PI;
     S.over_g_warn    = S.g_load > g_lim_pos || S.g_load < g_lim_neg;
-    S.overspeed_warn = ias_kt > 340.0 || ((S.flaps_pos > 0.25 || S.gear_pos > 0.25) && ias_kt > 155.0);
+    S.overspeed_warn = ias_kt > 340.0 || (S.flaps_pos > 0.25 && ias_kt > VFE_KT + 5.0) || (S.gear_pos > 0.25 && ias_kt > VLO_KT + 5.0);
 
     S.shake_amp = clamp(
         0.012 * S.torque_rel
@@ -1681,6 +1726,7 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_release() {
     S.h_efm_ready    = nullptr;
     S.h_ng           = nullptr;
     S.h_ng_valid     = nullptr;
+    S.h_torque = S.h_bleed_loss = S.h_drag_index = nullptr;
     S.h_left_brake   = nullptr;
     S.h_right_brake  = nullptr;
     S.h_stick_pitch  = nullptr;
@@ -1724,8 +1770,8 @@ EXPORT_ED_FM_PHYSICS_IMP double ed_fm_get_param(unsigned param_enum) {
         case ED_FM_ENGINE_1_OIL_PRESSURE:         return S.engine_running ? 450000.0 : 0.0;
         case ED_FM_ENGINE_1_FUEL_FLOW:            return S.fuel_flow_kgps;
         case ED_FM_ENGINE_1_COMBUSTION:           return S.engine_running ? 1.0 : 0.0;
-        case ED_FM_ENGINE_1_TORQUE:               return S.torque_rel * 4200.0;
-        case ED_FM_ENGINE_1_RELATIVE_TORQUE:      return S.torque_rel;
+        case ED_FM_ENGINE_1_TORQUE:               return S.torque_out * 4200.0;
+        case ED_FM_ENGINE_1_RELATIVE_TORQUE:      return S.torque_out;
         case ED_FM_ENGINE_1_OPERABILITY_FACTOR:   return 1.0;
         case ED_FM_ENGINE_1_FAN_PHASE:            return S.prop_phase * 2.0 * PI;
         case ED_FM_ENGINE_1_FLOW_SPEED:           return S.tas_mps + S.slipstream_mps;
@@ -1818,6 +1864,7 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_hot_start() {
 
 EXPORT_ED_FM_PHYSICS_IMP void ed_fm_hot_start_in_air() {
     reset_common_state();
+    S.ground_idle     = 0.0;
     S.engine_running  = true;
     S.engine_starting = false;
     S.ng_rel          = 0.94;

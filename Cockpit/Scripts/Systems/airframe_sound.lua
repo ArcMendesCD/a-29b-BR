@@ -10,7 +10,7 @@ make_default_activity(update_time_step)
 
 local sensor_data = get_base_data()
 local MPS_KT = 1.943844
-local STALL_AOA = 13.6      -- degrees, STALL_A0 of the flight model
+local STALL_AOA = 11.6      -- degrees, STALL_A0 of the flight model
 local SMOOTH = 0.2
 local CANOPY_ARG = 38       -- 0 closed, 0.9 open, more than 0.95 lost
 local IDLE_NG = 0.646       -- same as the flight model
@@ -78,7 +78,7 @@ function update()
     local shake = 0
     if not ground and ias > 50 then
         local aoa = math.deg(sensor_data.getAngleOfAttack())
-        local stall = STALL_AOA - 1.5 * flaps
+        local stall = STALL_AOA - 2 * flaps - 0.7 * gear
         shake = math.max(ramp(aoa, stall - 2, stall + 3), 0.7 * ramp(sensor_data.getVerticalAcceleration(), 5, 7.5)) * (0.5 + 0.5 * ramp(ias, 60, 180))
     end
     buffet_gain = buffet_gain + (shake - buffet_gain) * SMOOTH

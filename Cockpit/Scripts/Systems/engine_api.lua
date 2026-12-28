@@ -4,7 +4,8 @@ local ENGINE_ON_FIRE = get_param_handle("ENGINE_ON_FIRE")
 local ENGINE_FIRE_TEST = get_param_handle("ENGINE_FIRE_TEST")
 
 local EFM_NG = get_param_handle("EFM_NG")
-local EFM_NG_VALID = get_param_handle("EFM_NG_VALID")
+EFM_NG_VALID = get_param_handle("EFM_NG_VALID")
+EFM_TORQUE = get_param_handle("EFM_TORQUE")     -- 0..1.05, torque at the propeller
 
 -- Gas generator speed (Ng), 0..1. getEngineLeftRPM() is the propeller speed: DCS uses that value for the propeller blur.
 function get_engine_ng()

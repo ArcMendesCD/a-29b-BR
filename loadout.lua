@@ -1,6 +1,8 @@
+-- External fuel tanks. fuel: usable, kg (0.785 kg/L).
+local function fuel_tank(clsid, name, fuel, username)
 declare_loadout({
 	category		 = CAT_FUEL_TANKS,
-	CLSID			 = "{A-29B TANK}",
+	CLSID			 = clsid,
 	attribute		 =  {wsType_Air,wsType_Free_Fall,wsType_FuelTank,WSTYPE_PLACEHOLDER},
 
 
@@ -18,9 +20,9 @@ declare_loadout({
     }, -- end of TakeOffRWCategories
 
 	Picture			 = "ptb2.png",
-	displayName		 = _("A-29B Fuel Tank 230 kg / 508 lb (~287 L)"), -- fuel only: Weight - Weight_Empty; litres at 0.803 kg/L
-	Weight_Empty	 = 40.8,
-	Weight			 = 40.8 +  230.3,
+	displayName		 = _(name),
+	Weight_Empty	 = 42.3,
+	Weight			 = 42.3 + fuel,
 	Cx_pil			 = 0.002,
 	shape_table_data = 
 	{
@@ -29,7 +31,7 @@ declare_loadout({
 			file	= "A-29B TANK";
 			life	= 1;
 			fire	= { 0, 1};
-			username	= "A-29B TANK";
+			username	= username;
 			index	= WSTYPE_PLACEHOLDER;
 		},
 	},
@@ -40,6 +42,9 @@ declare_loadout({
 		}, 
 	}, 
 })
+end
+fuel_tank("{A-29B TANK}", "A-29B Wing Fuel Tank 243 kg / 536 lb (~310 L)", 243, "A-29B TANK")
+fuel_tank("{A-29B TANK VENTRAL}", "A-29B Ventral Fuel Tank 224 kg / 494 lb (~285 L)", 224, "A-29B TANK VENTRAL")     -- station 3 only
 
 declare_loadout(
 	{
