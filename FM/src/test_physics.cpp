@@ -809,6 +809,9 @@ int main() {
         fly(0, 288.15, 101325, 175, 1, 0, 0, 1, 0);            const bool quiet = !S.overspeed_warn;
         fly(0, 288.15, 101325, 190, 1, 0, 0, 1, 0);            const bool warned = S.overspeed_warn;
         ok &= check(quiet && warned, "Flap speed limit is 180 kt");
+        fly(0, 288.15, 101325, 317, 1, 0, 0, 0, 0);            const bool below = !S.overspeed_warn && !S.wing_damaged;
+        fly(0, 288.15, 101325, 323, 1, 0, 0, 0, 0);            const bool above = S.overspeed_warn && !S.wing_damaged;
+        ok &= check(below && above, "Never exceed speed: warning above 320 kt, no damage yet");
 
         S.immortal = false;
         ed_fm_repair(); ed_fm_unlimited_fuel(false); ed_fm_set_internal_fuel(495.0);

@@ -79,6 +79,8 @@ constexpr double CY_BETA2       = 0.80;    // cross-flow, per rad^2
 constexpr double CY_DR          = 0.18;    // per rad of rudder
 constexpr double CN_DR          = 0.085;   // per rad of rudder
 constexpr double RUD_Q_LIMIT    = 0.20;    // rudder throw lost at high speed
+constexpr double VNE_KT         = 320.0;   // warning and buffet start, KCAS
+constexpr double VNE_BREAK_KT   = 385.0;   // the wing fails above this, KCAS
 constexpr double VFE_KT         = 180.0;   // speed limit with flaps down, KCAS
 constexpr double VLO_KT         = 150.0;   // speed limit with gear down, KCAS
 constexpr double MAX_INT_FUEL   = 495.0;   // kg (usable internal fuel in A-29B.lua)
@@ -1291,7 +1293,7 @@ void compute_aerodynamics(double dt) {
     const bool over_g = (S.g_load > g_break_pos || S.g_load < g_break_neg);
     S.over_g_timer = over_g ? (S.over_g_timer + dt) : std::max(0.0, S.over_g_timer - 2.0 * dt);
 
-    const bool over_vne = (ias_kt > 385.0);
+    const bool over_vne = (ias_kt > VNE_BREAK_KT);
     S.overspeed_timer = over_vne ? (S.overspeed_timer + dt) : std::max(0.0, S.overspeed_timer - dt);
 
     const bool over_vfe = (S.flaps_pos > 0.25 && ias_kt > VFE_KT + 25.0);
@@ -1318,7 +1320,7 @@ void compute_aerodynamics(double dt) {
     // Progressive warning buffet before structural failure
     const double g_warn    = smoothstep(g_lim_pos, g_break_pos, S.g_load)
                            + smoothstep(-g_lim_neg, -g_break_neg, -S.g_load);
-    const double vne_warn  = smoothstep(340.0, 385.0, ias_kt);
+    const double vne_warn  = smoothstep(VNE_KT, VNE_BREAK_KT, ias_kt);
     const double cfg_warn  = std::max(S.flaps_pos > 0.25 ? smoothstep(VFE_KT, VFE_KT + 25.0, ias_kt) : 0.0,
                                       S.gear_pos  > 0.25 ? smoothstep(VLO_KT, VLO_KT + 25.0, ias_kt) : 0.0);
 
@@ -1355,7 +1357,7 @@ void compute_aerodynamics(double dt) {
     const bool on_wheels = S.wow_nose || S.wow_left || S.wow_right;
     S.stall_warn     = !on_wheels && ias_kt > 40.0 && alpha > buffet_a - 1.2 * DEG2RAD && alpha < 0.5 * PI;
     S.over_g_warn    = S.g_load > g_lim_pos || S.g_load < g_lim_neg;
-    S.overspeed_warn = ias_kt > 340.0 || (S.flaps_pos > 0.25 && ias_kt > VFE_KT + 5.0) || (S.gear_pos > 0.25 && ias_kt > VLO_KT + 5.0);
+    S.overspeed_warn = ias_kt > VNE_KT || (S.flaps_pos > 0.25 && ias_kt > VFE_KT + 5.0) || (S.gear_pos > 0.25 && ias_kt > VLO_KT + 5.0);
 
     S.shake_amp = clamp(
         0.012 * S.torque_rel

@@ -751,10 +751,11 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **Our model, 4,000 kg, before / now:** stall clean 93 / 99 kt, gear and flaps 85 / 95 kt; maximum speed 291 / 282 KCAS at sea level and 272 / 258 at 10,000 ft; engine-out glide from 10,000 ft 17 / 21 nm; full-power fuel at 10,000 ft 380 / 327 kg/h; climb to 20,000 ft at 4,540 kg on a warm day 10.6 / 14.5 min.
 - **Turn at sea level, full back stick after 18 s:** 141 kt and 2.2 g before, 158 kt and 2.5 g now. The tight turn does not lose more speed than before: this change does not answer that complaint. The trial drag of `Dev/bleed_v1` is not in it.
 - **Flap limit:** 180 kt (warning above 185, damage above 205). The gear keeps 150 / 155 / 175 kt.
+- **Never exceed speed (chosen by Pipo):** voice warning and buffet start at 320 kt instead of 340, as the kneeboard already said. The wing still fails above 385 kt.
 - **Fuel tanks:** `{A-29B TANK}` is now the wing tank, 243 kg; the new `{A-29B TANK VENTRAL}` has 224 kg and only fits station 3. Empty tanks weigh 42.3 kg. The old CLSID is still accepted on station 3, for saved missions. The FLIR and either tank on station 3 exclude each other. EICAS fuel totals stop at 1,205 kg.
 - **Also:** TK/L page speeds, stall angle of the buffet sound, kneeboard page 2.
 - **Measured, not changed:** take-off at 4,000 kg, sea level, flaps: 392 m on the ground and 658 m to 50 ft (before: 401 / 664 m), shorter than it should be. Landing roll from 107.5 kt: 672 m with a brake friction of 0.20.
 - **Not known:** whether DCS adds its own drag for stores (`Cx_pil`) or its own weight for the guns on an aircraft with an external flight model.
-- **Checks outside DCS:** all 49 checks of `test_physics.cpp` pass, 6 of them new. Two old checks were changed because they held the old model: the maximum lift (94 / 84 kt) and the drag of the idle and feathered propeller. The DLL has the same 46 exports and the same imports.
+- **Checks outside DCS:** all 50 checks of `test_physics.cpp` pass, 7 of them new. Two old checks were changed because they held the old model: the maximum lift (94 / 84 kt) and the drag of the idle and feathered propeller. The DLL has the same 46 exports and the same imports.
 - **To check in DCS:** stall, approach and flare, descent with the airbrake, maximum speed clean and with the FLIR, torque at altitude, tanks (weight, total, transfer, jettison) and an old mission with a tank on station 3.
 - **To undo:** restore the previous DLL together with the Lua files of this commit.
