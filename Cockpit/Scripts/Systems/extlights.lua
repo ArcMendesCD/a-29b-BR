@@ -2,6 +2,8 @@ dofile(LockOn_Options.script_path.."command_defs.lua")
 dofile(LockOn_Options.script_path.."REAR/REAR_switches.lua")
 dofile(LockOn_Options.script_path.."functions.lua")
 dofile(LockOn_Options.script_path.."Systems/electric_system_api.lua")
+dofile(LockOn_Options.script_path.."REAR/REAR_defs.lua")
+dofile(LockOn_Options.script_path.."Systems/crew_sync_api.lua")
 
 startup_print("extlights: load")
 
@@ -95,6 +97,33 @@ function SetCommand(command,value)
     end
 end
 
+-- Same lights for the two players: both PCs write the lights of the aircraft 50 times a second, and with different switches
+-- they flickered. A received change moves the lever of the other cockpit, as if the other player moved it here.
+local crew_switches = {     -- name, positions, lowest position, value now
+    {"ExtLightSearch", 2, 0, function() return searchlight end}, {"ExtLightBeacon", 2, 0, function() return beaconlight end},
+    {"ExtLightStrobe", 2, 0, function() return strobelight end}, {"ExtLightInfrared", 2, 0, function() return irlight end},
+    {"ExtLightNav", 2, 0, function() return navlight end}, {"ExtLightLng", 2, 0, function() return landlight end},
+    {"ExtLightNormal", 3, -1, function() return formationlight * 2 - 1 end}, {"ExtLightTaxi", 3, -1, function() return taxilight end},
+}
+local crew_lights = crew_share("LIGHTS", function()
+    local code, unit = 0, 1
+    for _, s in ipairs(crew_switches) do
+        code = code + unit * math.max(0, math.min(s[2] - 1, math.floor(s[4]() - s[3] + 0.5)))
+        unit = unit * s[2]
+    end
+    return code
+end, function(code)
+    local from_rear = REAR_CLICKS_INSTALLED and get_player_crew_index() == 0
+    for _, s in ipairs(crew_switches) do
+        local value = code % s[2] + s[3]
+        code = math.floor(code / s[2])
+        if value ~= math.floor(s[4]() + 0.5) then
+            dev:performClickableAction(from_rear and rear_switch_command(s[1]) or device_commands[s[1]], value, true)
+            SetCommand(device_commands[s[1]], value)
+        end
+    end
+end)
+
 local ExtLight_Nav_arg = 49
 local ExtLight_Landing_arg = 51
 local ExtLight_Strobe_arg = 83
@@ -139,10 +168,8 @@ local flashperminute_ext = 80
 
 function update_flashing_ext()
     -- exterior lights flash 80 flashes/minute, on for 0.54 seconds and off for 0.21 seconds.
-    flashcounter_ext = flashcounter_ext + (update_time_step*(flashperminute_ext/60))
-    if flashcounter_ext > flashperminute_ext then
-        flashcounter_ext = 0
-    end
+    -- From the time of the mission: the PCs of the two players flash together
+    flashcounter_ext = get_absolute_model_time() * flashperminute_ext / 60
 
     -- set flashing duty cycle here
     local a,b = math.modf(flashcounter_ext) -- extract the decimal part
@@ -158,12 +185,13 @@ local beacon_flashes_per_minute = 90
 local beacon_rotation = 0
 
 function update_beacon_rotation()
-    beacon_rotation = (beacon_rotation + update_time_step * beacon_flashes_per_minute / 60) % 1
+    beacon_rotation = (get_absolute_model_time() * beacon_flashes_per_minute / 60) % 1
     return beacon_rotation
 end
 
 local extlight_flashsteady=0
 function update()
+    crew_lights.update(update_time_step)
     local anticoll = update_anticoll_value()
     local flashon_ext = update_flashing_ext()
     local gear = get_aircraft_draw_argument_value(3)    -- right main gear extension

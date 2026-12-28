@@ -1,9 +1,9 @@
 -- Points for MARK and FIX, in degrees and feet. Each function returns nil when it has no point.
 
-local FLIR_TGT_AVAILABLE = get_param_handle("FLIR_TGT_AVAILABLE")
-local FLIR_TGT_LAT = get_param_handle("FLIR_TGT_LAT")
-local FLIR_TGT_LON = get_param_handle("FLIR_TGT_LON")
-local FLIR_TGT_ALT = get_param_handle("FLIR_TGT_ALT")
+local FLIR_TGT_AVAILABLE = get_param_handle("FLIR_PT_AVAILABLE")
+local FLIR_TGT_LAT = get_param_handle("FLIR_PT_LAT")
+local FLIR_TGT_LON = get_param_handle("FLIR_PT_LON")
+local FLIR_TGT_ALT = get_param_handle("FLIR_PT_ALT")
 
 local HUD_RANGE = 20000     -- m, longest distance searched
 local HUD_STEP = 100        -- m

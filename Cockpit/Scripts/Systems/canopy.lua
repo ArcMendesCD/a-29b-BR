@@ -2,6 +2,7 @@ dofile(LockOn_Options.common_script_path.."devices_defs.lua")
 dofile(LockOn_Options.script_path.."devices.lua")
 dofile(LockOn_Options.script_path.."Systems/alarm_api.lua")
 dofile(LockOn_Options.script_path.."command_defs.lua")
+dofile(LockOn_Options.script_path.."Systems/crew_sync_api.lua")
 
 local dev = GetSelf()
 
@@ -62,7 +63,13 @@ function post_initialize()
     canopy_move_snd = sndhost:create_sound("Aircrafts/A-29B/CanopyMove")
 end
 
+-- Same canopy for the two players, see extlights.lua. A jettisoned canopy (2) is not shared.
+local crew_canopy = crew_share("CANOPY", function()
+    if CANOPY_COMMAND <= 1 then return CANOPY_COMMAND end
+end, function(value) if CANOPY_COMMAND <= 1 then CANOPY_COMMAND = value end end)
+
 function update()
+    crew_canopy.update(update_time_step)
     local current_canopy_position = get_aircraft_draw_argument_value(canopy_ext_anim_arg)
     if current_canopy_position > 0.95 then
         CANOPY_COMMAND = 2 -- canopy was jettisoned

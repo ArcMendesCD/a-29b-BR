@@ -3,6 +3,7 @@ dofile(LockOn_Options.script_path.."REAR/REAR_switches.lua")
 dofile(LockOn_Options.script_path.."functions.lua")
 dofile(LockOn_Options.script_path.."Systems/electric_system_api.lua")
 dofile(LockOn_Options.script_path.."Systems/alarm_api.lua")
+dofile(LockOn_Options.script_path.."Systems/crew_sync_api.lua")
 
 startup_print("gear: load")
 
@@ -67,7 +68,17 @@ function SetCommand(command, value)
     end
 end
 
+-- One gear for the two players. Each PC has its own flight model, which draws the gear at its own position.
+local function gear_request(down) dispatch_action(nil, down == 1 and Keys.PlaneGearDown or Keys.PlaneGearUp) end
+local crew_gear = crew_share("GEAR", function()
+    if EFM_READY:get() > 0.5 then return EFM_GEAR_TARGET:get() >= 0.5 and 1 or 0 end
+end, gear_request)
+local crew_gear_retry = crew_keep_as_pilot("GEAR", function() return EFM_GEAR_TARGET:get() >= 0.5 and 1 or 0 end, gear_request)
+
 function update()
+    crew_gear.update(update_time_step)
+    crew_gear_retry(update_time_step)
+
     -- Sync 3D cockpit lever with actual EFM gear_target (reverts lever if WOW interlock blocks retraction)
     if EFM_READY:get() > 0.5 then
         local target = (EFM_GEAR_TARGET:get() >= 0.5) and 1 or 0
@@ -118,7 +129,10 @@ function update()
         gear_beep_suppressed = false
     end
 
+    -- With two players the rear seat follows the pilot: throttle and speed limits are his
     local warn_cond = (not wow) and (not gear_down) and (throttle < 0.25) and (ias_kt < 125.0) and (ralt_m < 500.0)
+    warn_cond = crew_pilot_alarm(CREW_ALARM.GEAR, warn_cond)
+    if not warn_cond and crew_pilot_alarm(CREW_ALARM.GEAR, nil) == false then gear_beep_suppressed = false end
     local want_warn = warn_cond and (not gear_beep_suppressed)
     if want_warn and not gear_warning_active then
         set_warning(WARNING_ID.LDG_GEAR, 1)
@@ -129,7 +143,7 @@ function update()
     end
 
     -- Landing gear overspeed damage notification + Master Warning (until acknowledged or repaired)
-    local gear_dmg = (EFM_GEAR_DAMAGED:get() >= 0.5)
+    local gear_dmg = crew_pilot_alarm(CREW_ALARM.GEAR_DAMAGE, EFM_GEAR_DAMAGED:get() >= 0.5)
     if gear_dmg and not gear_dmg_reported then
         gear_dmg_reported = true
         set_warning(WARNING_ID.GEAR_OVSPD, 1)

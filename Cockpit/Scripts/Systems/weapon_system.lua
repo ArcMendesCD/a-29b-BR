@@ -415,10 +415,10 @@ dofile(LockOn_Options.script_path.."FLIR/flir_config.lua")
 local FLIR = {
     STATUS = get_param_handle("FLIR_STATUS"),
     CAGED = get_param_handle("FLIR_CAGED"),
-    TGT_AVAILABLE = get_param_handle("FLIR_TGT_AVAILABLE"),
-    TGT_LAT = get_param_handle("FLIR_TGT_LAT"),
-    TGT_LON = get_param_handle("FLIR_TGT_LON"),
-    TGT_ALT = get_param_handle("FLIR_TGT_ALT"),
+    TGT_AVAILABLE = get_param_handle("FLIR_PT_AVAILABLE"),
+    TGT_LAT = get_param_handle("FLIR_PT_LAT"),
+    TGT_LON = get_param_handle("FLIR_PT_LON"),
+    TGT_ALT = get_param_handle("FLIR_PT_ALT"),
 }
 local WPN_CCRP_FLIR = get_param_handle("WPN_CCRP_FLIR")     -- 1: CCRP is aiming at the FLIR point
 local wpn_ccrp_flir_target

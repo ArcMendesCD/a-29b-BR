@@ -224,7 +224,7 @@ object.controllers = {{"opacity_using_parameter", 0}, {"parameter_in_range", 1, 
 flir_oss(5, "CAGE")
 flir_oss_box(5, 5, "FLIR_CAGED", 1)
 flir_oss(6, "LASR")
-flir_oss_box(6, 5, "FLIR_LASER_ON", 1)
+flir_oss_box(6, 5, "FLIR_LASER_ANY", 1)
 flir_oss(11, "TYPE\nAREA", "FLIR_TRK_NAME", "TYPE\n%s")
 flir_oss(10, "WPT\n01", "CMFD_NAV_FYT", "WPT\n%02.0f")
 flir_oss_box(10, 4, "FLIR_LOOK_ON", 2)

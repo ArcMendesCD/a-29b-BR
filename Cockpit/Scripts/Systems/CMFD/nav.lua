@@ -417,7 +417,11 @@ local function update_nav_set()
         local elv = CMFD_NAV_SET_ELV:get()
         local time = CMFD_NAV_SET_TIME:get()
         CMFD_NAV_SET_INDEX:set(-1)
+        nav_set_waypoint(wpt_set_index, lat, lon, elv, time)
+    end
+end
 
+function nav_set_waypoint(wpt_set_index, lat, lon, elv, time)
         nav_fyt_list[wpt_set_index] = {}
         nav_fyt_list[wpt_set_index].lat = lat
         nav_fyt_list[wpt_set_index].lon = lon
@@ -450,8 +454,16 @@ local function update_nav_set()
             nav_fyt_list[wpt_set_index].time_hours =  99
         end
         wpt_index = get_valid_wpt_list()
+end
+
+-- Code of the airfield at a point, or nil
+function nav_airfield_code(x, y)
+    for _, airdrome in pairs(Airdromes) do
+        if math.abs(airdrome.x - x) < 300 and math.abs(airdrome.y - y) < 300 then return airdrome.code end
     end
 end
+
+dofile(LockOn_Options.script_path.."Systems/CMFD/crew_nav.lua")
 
 local function calc_brg_dist_elev(dest_lat_m, dest_lon_m, dest_alt_m, orig_lat_m, orig_lon_m, orig_alt_m)
     local o_lat_m, o_alt_m, o_lon_m = sensor_data.getSelfCoordinates()
@@ -634,6 +646,7 @@ function update_nav()
     update_nav_set_oap()
     update_nav_get()
     update_nav_set()
+    crew_nav_update(update_time_step)
 
     if nav_fyt_list[nav_fyt+1] then
         -- local x, y, z = sensor_data:getSelfCoordinates()
@@ -664,7 +677,8 @@ function update_nav()
         hdg = math.deg(hdg) % 360
         if time > 100*60 then time = 100*60 end
 
-        if distance < (2 / 0.000539957) and distance > distance_last and nav_fyt_last == nav_fyt and UFCP_NAV_MODE:get() == UFCP_NAV_MODE_IDS.AUTO then
+        if distance < (2 / 0.000539957) and distance > distance_last and nav_fyt_last == nav_fyt and UFCP_NAV_MODE:get() == UFCP_NAV_MODE_IDS.AUTO
+            and not crew_nav_follower() then
             distance_last = distance
             nav_fyt_last = nav_fyt
             if ADHSI_DTK:get() == 0 then
