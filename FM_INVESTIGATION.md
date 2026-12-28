@@ -770,3 +770,10 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **Not known:** which PC calculates the flight while the rear player has the control. If it is the one in front, the stick of the rear player reaches it about 0.05 s later than before, plus the network.
 - **Stall alarm:** the voice came at 84 % of the maximum lift, about 9 kt before the stall, and also on peaks of 0.2 s (seen in `dcs.log`). Now it comes at 92 %, about 4 kt before, and the condition must last 0.3 s. The buffet still comes first. The stall itself did not change: at 140 kt and 4,000 kg clean it is at 2.0 G (60 degrees of bank), at 4,700 kg at 1.7 G (54 degrees).
 - **Checked outside DCS:** all 61 checks of `test_physics.cpp` pass, 3 of them new; two simulated players with the real `CockpitBase.dll`: both directions, joining, leaving and disagreement. **Status:** not tested in DCS.
+
+## Full aft stick at idle: the speed settles near the stall speed (2026-12-28, no change)
+
+- **Observation (Pipo and a second player, build 3c):** at idle and pulling, the aircraft slows to about 95 kt, drops the nose, gains speed and repeats.
+- **Simulated with the source of the DLL, 4,000 kg clean, idle, stick slowly to the stop and held:** the angle of attack stays at 14 to 15 degrees, just past the stall. The speed swings between 76 and 117 kt, the nose between -9 and +19 degrees, the bank stays within 8 degrees and the mean sink is 1,300 ft/min. At 4,700 kg: 83 to 126 kt and 1,900 ft/min. The model before the fit does the same (66 to 109 kt).
+- **Why:** past the stall the lift falls and the nose-down moment beats the elevator, so the nose drops until the speed is back. The mild stall is wanted. The speed goes lower only for a moment, after a steep climb: from 30 degrees up it reaches 45 kt. Full rudder in the stall rolls the aircraft into a steep dive.
+- **Decision:** kept.

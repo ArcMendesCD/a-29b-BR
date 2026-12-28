@@ -1542,3 +1542,10 @@ Sharing the state is safer than repeating the key presses: a lost or repeated pr
 - **Not shared on purpose:** the emergency jettison and the modes of the UFCP pages (MARK, FIX, ACAL). NAV and LANDING follow the landing gear of each PC.
 - **`A29B_sync.dll`:** room for 96 values instead of 64 (70 used). Same exports and imports.
 - **Checked outside DCS:** two simulated players with the real `CockpitBase.dll`, 1500 rounds of random changes over a slow link: both always end equal. **Status:** not tested in DCS.
+
+### 2026-12-28 — Autopilot shared by both seats (branch `pipo/missile-numbers`)
+
+- **Report (build 3c, Pipo):** the autopilot was not the same in both seats.
+- **Change:** `autopilot.lua` shares AP on/off and its modes, and `CMFD/adhsi.lua` the selected heading and the source of navigation (EGI, VOR, GPS, ILS), both ways. The PC of the player who has the control steers; the other one keeps the same modes ready for the hand-over. With ALT each PC holds its own altitude at the moment it gets the mode, a few metres apart at most in level flight.
+- **Not shared:** the override button while it is held, and the trim.
+- **Checked outside DCS:** the real `autopilot.lua` and `adhsi.lua` on two simulated players, with 1500 rounds of random buttons over a slow link: both always end equal, and no commands are sent while nothing changes. **Status:** not tested in DCS.
