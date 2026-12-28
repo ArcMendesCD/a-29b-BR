@@ -696,6 +696,8 @@ local function calculate_laser_missile(x, y, z)
     return 1, az, el, dist, dist / 300      -- about 300 m/s average
 end
 
+local WPN_CCIP_RANGE = get_param_handle("WPN_CCIP_RANGE")      -- range arc of the piper, HUD_GRID.lua
+
 local function  update_ccip()
     local valid = 0
     local az = 0
@@ -703,6 +705,7 @@ local function  update_ccip()
     local travel_dist = -1
     local fly_time = -1
     local breakaway = 0
+    local range = -1            -- m, straight line to the impact point
 
     local master_mode = get_avionics_master_mode()
     if ((master_mode == AVIONICS_MASTER_MODE_ID.CCIP or master_mode == AVIONICS_MASTER_MODE_ID.CCIP_R) and wpn_ag_sel > 0 and wpn_sto_count[wpn_ag_sel]>0) or (master_mode == AVIONICS_MASTER_MODE_ID.GUN or master_mode == AVIONICS_MASTER_MODE_ID.GUN_R)  then
@@ -744,6 +747,7 @@ local function  update_ccip()
                 local dist = 0;
 
                 valid = valid and dy < 0
+                range = math.sqrt(dx * dx + dy * dy + dz * dz)
                 az = dif_hdg
                 el = target_elevation
             end
@@ -762,20 +766,23 @@ local function  update_ccip()
                 local ix, iz = get_impact_point(y, dist)        -- this distance is horizontal
                 return ix, iz, ok, a, e, dist, time
             end))
+            range = math.sqrt(travel_dist * travel_dist + (y - (ccip_level or ccip_level_flat)) ^ 2)
         elseif wpn_sto_type[wpn_ag_sel] == WPN_WEAPON_TYPE_IDS.AG_UNGUIDED_ROCKET then
             valid, az, el, travel_dist = select(3, solve_ccip(flat, function(level)
                 local ok, a, e, dist = CalculateRocket()
                 local ix, iz = get_impact_point(level, dist or 0)
                 return ix, iz, ok, a, e, dist
             end))
+            range = travel_dist
             fly_time=travel_dist / gs
         end
     end
+    if not is_ccip_valid(valid) then range = -1 end
+    WPN_CCIP_RANGE:set(range or -1)
     if valid == 0 then
         az=0
         el=0
         fly_time=-1
-        range=-1
         breakaway = 0
     end
     WPN_CCIP_PIPER_AVAILABLE:set(valid)

@@ -119,7 +119,7 @@ local convert = {
     controllers = function(v)
         local out = {}
         for _, controller in ipairs(v) do
-            -- piper_range, the range arc of the rocket sight, exists only in the HUD: here the circle stays complete
+            -- piper_range exists only in the HUD device of avSimplest.dll
             if controller[1] ~= "piper_range" then
                 local copy = {}
                 for i, value in ipairs(controller) do copy[i] = value end

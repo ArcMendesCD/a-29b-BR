@@ -227,6 +227,25 @@ object.element_params = {"HUD_BRIGHT", "HUD_MAX_RANGE"}
 object.controllers = { {"opacity_using_parameter", 0},  {"parameter_compare_with_number", 1, 1},}
 
 
+-- Range arc of the gun and rocket pipers, read like a clock: a full circle is 12000 ft or more, then it unwinds
+-- 1000 ft for each hour. Marks at 6000 ft (in range) and 1000 ft (too close).
+-- The DLL has its own arc (piper_range), only for rockets and with a scale that is not visible here.
+local function add_range_arc(piper)
+	local radius, steps, step_range = 16, 24, 12000 / 24 / 3.28084
+	for i = 0, steps - 1 do
+		local arc = addStrokeCircle(nil, radius, {0,0}, piper, nil,
+			{math.pi / 2 - (i + 1) * 2 * math.pi / steps, math.pi / 2 - i * 2 * math.pi / steps})
+		arc.element_params = {"HUD_BRIGHT", "WPN_CCIP_RANGE"}
+		-- The first piece always stays: the arc never disappears while there is a piper
+		arc.controllers = {{"opacity_using_parameter", 0}, {"parameter_in_range", 1, i == 0 and -2 or i * step_range, 1000000}}
+	end
+	for _, hour in ipairs({1, 6}) do
+		local mark = addPlaceholder(nil, {0, 0}, piper)
+		mark.init_rot = {-30 * hour}
+		addStrokeLine(nil, 6, {0, radius}, 0, mark.name)
+	end
+end
+
 -- CCIP Gun
 local HUD_CCIP_GUN_origin = addPlaceholder(nil, {0,0})
 HUD_CCIP_GUN_origin.element_params = {"AVIONICS_MASTER_MODE", "WPN_MASS"}
@@ -235,13 +254,14 @@ HUD_CCIP_GUN_origin.controllers = {
 	{"parameter_compare_with_number", 1, WPN_MASS_IDS.LIVE},
 }
 -- CCIP Gun cue
-object = addStrokeCircle(nil, 16, {0,0}, HUD_CCIP_GUN_origin.name)
+object = addStrokeCircle(nil, 12, {0,0}, HUD_CCIP_GUN_origin.name)
 object.element_params = {"HUD_BRIGHT", "HUD_CCIP_PIPER_AZIMUTH", "HUD_CCIP_PIPER_ELEVATION"}
 object.controllers = {
 	{"opacity_using_parameter", 0}, 
 	{"move_left_right_using_parameter", 1, xScale},
 	{"move_up_down_using_parameter", 2, yScale},
 }
+add_range_arc(object.name)
 object = addStrokeCircle(nil, 1, {0,0}, object.name)
 
 -- CCIP Gun out of screen
@@ -273,18 +293,8 @@ object.controllers = {
 	{"move_left_right_using_parameter", 1, xScale},
 	{"move_up_down_using_parameter", 2, yScale},
 }
+add_range_arc(object.name)
 object = addStrokeCircle(nil, 1, {0,0}, object.name)
-object = addStrokeCircle(nil, 16, {0,0}, object.name)
-object.controllers = {{"piper_range"}}
-object.init_rot = {90}
-
-local rocket_piper = object
-object = addPlaceholder(nil, {0, 0}, rocket_piper.name)
-object.init_rot = {-30-90}
-object = addStrokeLine(nil, 6, {0, 16}, 0, object.name)
-object = addPlaceholder(nil, {0, 0}, rocket_piper.name)
-object.init_rot = {-180-90}
-object = addStrokeLine(nil, 6, {0, 16}, 0, object.name)
 
 
 -- CCIP out of screen
