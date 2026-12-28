@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <vector>
 #include "A29B_EFM.cpp"
 
 static bool check(bool cond, const char* msg) {
@@ -739,6 +740,23 @@ int main() {
         ok &= check(worst == 0.0, "Front stick is drawn as before");
         for (int i = 0; i < 1000; ++i) d.update(1.0, true, dt);
         ok &= check(d.update(1.0, true, dt) > 0.98, "Rear stick reaches the end of the travel");
+    }
+
+    // Propeller broken by the pilot, seen by the PC of the rear seat
+    {
+        ed_fm_hot_start(); ed_fm_repair(); ed_fm_unlimited_fuel(true); S.throttle_cmd = 0.3;
+        std::vector<float> args(500, 0.5f);
+        for (int i = 0; i < 500; ++i) { follow_pilot_propeller(false, 129.0); ed_fm_simulate(dt); }
+        bool front = S.prop_health == 1.0 && S.np_rpm > 1000.0;
+        for (int i = 0; i < 500; ++i) { follow_pilot_propeller(true, 1.0 + 16.0); ed_fm_simulate(dt); }
+        bool intact = S.prop_health == 1.0 && S.np_rpm > 1000.0;
+        ed_fm_set_draw_args_v2(args.data(), args.size()); intact &= args[407] == 0.5f && args[450] == 0.0f;
+        for (int i = 0; i < 1000; ++i) { follow_pilot_propeller(true, 1.0 + 128.0 + 16.0); ed_fm_simulate(dt); }
+        ed_fm_set_draw_args_v2(args.data(), args.size());
+        ok &= check(front && intact, "Pilot's propeller state is used only in the rear seat and only when broken");
+        ok &= check(S.np_rpm < 1.0 && args[450] == 1.0f && args[407] == 0.0f && !S.engine_running, "Rear seat: broken propeller stops and shows the bent blades");
+        follow_pilot_propeller(true, 1.0);
+        ok &= check(S.prop_health == 1.0 && !S.prop_broken_by_pilot, "Rear seat: propeller is whole again after the repair");
     }
 
     return ok ? 0 : 1;

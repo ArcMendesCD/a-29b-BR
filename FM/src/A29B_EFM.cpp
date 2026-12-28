@@ -409,6 +409,8 @@ struct A29BState {
     void*  h_stick_roll     = nullptr;
     void*  h_rudder_pedal   = nullptr;
     void*  h_crew_seat      = nullptr;
+    void*  h_crew_alarm     = nullptr;
+    bool   prop_broken_by_pilot = false; // rear seat: broken on the PC of the pilot
     void*  h_gear_target    = nullptr;
     void*  h_flaps_target   = nullptr;
     void*  h_eng_limit_warn = nullptr;
@@ -482,6 +484,7 @@ void init_cockpit_params_if_needed() {
         S.h_stick_roll     = get_h("EFM_STICK_ROLL");
         S.h_rudder_pedal   = get_h("EFM_RUDDER_PEDAL");
         S.h_crew_seat      = get_h("CREW_SEAT");       // crew.lua: 1 = this player is in the rear
+        S.h_crew_alarm     = get_h("CREW_ALARM");      // alarm.lua: 0 = nothing from the pilot, else bits + 1
         S.h_gear_target    = get_h("EFM_GEAR_TARGET");
         S.h_flaps_target   = get_h("EFM_FLAPS_TARGET");
         S.h_eng_limit_warn = get_h("EFM_ENG_LIMIT_WARN");
@@ -513,6 +516,22 @@ void init_cockpit_params_if_needed() {
     }
 }
 
+// The rear PC runs its own flight model, which may miss the ground strike of the pilot's. DCS then draws the stopped propeller
+// that comes over the network and the turning one of this DLL in turns.
+void follow_pilot_propeller(bool rear, double crew_alarm) {
+    constexpr int PROP_BROKEN = 128;    // CREW_ALARM in crew_sync_api.lua
+    if (!rear || crew_alarm < 0.5) return;
+    const bool broken = ((static_cast<int>(crew_alarm + 0.5) - 1) & PROP_BROKEN) != 0;
+    if (broken) {
+        S.prop_health = 0.0;
+        S.eng_health  = std::min(S.eng_health, 0.10);
+        S.prop_broken_by_pilot = true;
+    } else if (S.prop_broken_by_pilot) {     // repaired
+        S.prop_health = S.eng_health = 1.0;
+        S.prop_broken_by_pilot = false;
+    }
+}
+
 void sync_cockpit_params(double dt) {
     init_cockpit_params_if_needed();
     if (!S.param_api_init) return;
@@ -522,6 +541,10 @@ void sync_cockpit_params(double dt) {
         if (S.h_crew_seat && S.param_api.pfn_ed_cockpit_parameter_value_to_number)
             S.param_api.pfn_ed_cockpit_parameter_value_to_number(S.h_crew_seat, seat, false);
         const bool rear = seat > 0.5;
+        double crew_alarm = 0.0;
+        if (S.h_crew_alarm && S.param_api.pfn_ed_cockpit_parameter_value_to_number)
+            S.param_api.pfn_ed_cockpit_parameter_value_to_number(S.h_crew_alarm, crew_alarm, false);
+        follow_pilot_propeller(rear, crew_alarm);
         if (S.h_efm_ready)      set_n(S.h_efm_ready,      1.0);
         if (S.h_ng)             set_n(S.h_ng,             S.ng_rel);
         if (S.h_ng_valid)       set_n(S.h_ng_valid,       1.0);
@@ -1637,7 +1660,10 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_draw_args_v2(float* array, size_t size) 
     if (!array) return;
     draw_torn_wing(array, size);
     // Bent and broken blades (PROP_BENT in a-29b.EDM), shown in place of the parked ones once stopped
-    if (size > 450) array[450] = (S.prop_health <= 0.0 && S.np_rpm < 1.0) ? 1.0f : 0.0f;
+    const bool bent = S.prop_health <= 0.0 && S.np_rpm < 1.0;
+    if (size > 450) array[450] = bent ? 1.0f : 0.0f;
+    // One fixed angle, so the two players of the aircraft have the bent blades in the same place
+    if (size > 407 && bent) array[407] = 0.0f;
     if (size > 6) {
         if (strut_raw[0] >= 0.0f) array[1] = steady_strut(0, strut_raw[0]);
         if (strut_raw[1] >= 0.0f) array[6] = steady_strut(1, strut_raw[1]);
@@ -1669,7 +1695,7 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_draw_args_v2(float* array, size_t size) 
     if (size > 103) {
         array[103] = static_cast<float>(S.right_wheel_phase);
     }
-    // Note: Do NOT overwrite arg 407 here — DCS 3ARG_PROC_BLUR drives propeller
+    // Note: Do NOT overwrite arg 407 here while the propeller turns — DCS 3ARG_PROC_BLUR drives propeller
     // rotation/blur draw args automatically from ED_FM_PROPELLER_1_RPM / PITCH.
 }
 
@@ -1717,6 +1743,7 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_release() {
     S.h_stick_roll   = nullptr;
     S.h_rudder_pedal = nullptr;
     S.h_crew_seat    = nullptr;
+    S.h_crew_alarm   = nullptr;
     drawn_pitch = drawn_roll = drawn_rudder = DrawnControl();
     S.h_gear_target    = nullptr;
     S.h_flaps_target   = nullptr;

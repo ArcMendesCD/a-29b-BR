@@ -143,6 +143,7 @@ end
 
 -- Alarms of the pilot's PC for the rear one, see crew_pilot_alarm()
 local crew_present = crew_watch()
+local prop_damage = get_param_handle("EFM_PROP_DAMAGE")
 local crew_alarm = get_param_handle("CREW_ALARM")
 local gear_damaged, flaps_jammed = get_param_handle("EFM_GEAR_DAMAGED"), get_param_handle("EFM_FLAPS_JAMMED")
 local pilot_alarms
@@ -152,6 +153,7 @@ local crew_alarms = crew_share("ALARM", function()
     local bits = alarm_voice_active()
     for _, value in pairs(warnings) do if value.id == WARNING_ID.LDG_GEAR then bits = bits + CREW_ALARM.GEAR break end end
     return bits + (gear_damaged:get() >= 0.5 and CREW_ALARM.GEAR_DAMAGE or 0) + (flaps_jammed:get() >= 0.5 and CREW_ALARM.FLAPS_JAM or 0)
+        + (prop_damage:get() > 0.99 and CREW_ALARM.PROP_BROKEN or 0)
 end, function(bits) pilot_alarms = bits end)
 
 local function update_crew_alarms()
