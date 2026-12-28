@@ -1,4 +1,5 @@
 -- Switches of the rear cockpit, by Pipo. Each cockpit has its own levers; the aircraft obeys the last one that was moved.
+-- Systems/crew_switches.lua keeps most of the fixed position ones equal in the two cockpits.
 -- The rear lever uses the cockpit argument of the front one + REAR_ARG and its own command, device_commands.REAR_SWITCH_<line
 -- of the table>. The device receives it as the front command, and the param SW_REAR_<argument> tells which
 -- lever moved last: 1 = the rear one.

@@ -13,7 +13,7 @@ CREW_SYNC_VALUES = {
     {"LASE0", 2}, {"LASE1", 2},         -- laser of the FLIR of each seat: 0 off, 1 on, 2 switched off by the player
     {"FYT", 99},                        -- selected waypoint (CMFD/crew_nav.lua)
     {"GEAR", 1}, {"FLAPS", 1}, {"BRAKE", 100}, {"CANOPY", 1},
-    {"LIGHTS", 575},                    -- extlights.lua
+    {"SWITCH_A", 262143}, {"SWITCH_B", 531440}, {"SWITCH_C", 83},   -- crew_switches.lua
     {"ALARM", 255},                     -- alarms of the pilot's PC, see crew_pilot_alarm()
 }
 for seat = 0, 1 do                      -- one waypoint at a time from each seat: CMFD/crew_nav.lua
