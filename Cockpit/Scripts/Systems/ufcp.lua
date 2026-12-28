@@ -301,6 +301,7 @@ end
 dofile(LockOn_Options.script_path.."Systems/UFCP/main.lua")
 dofile(LockOn_Options.script_path.."Systems/UFCP/ufcp_com1.lua")
 dofile(LockOn_Options.script_path.."Systems/UFCP/ufcp_com2.lua")
+dofile(LockOn_Options.script_path.."Systems/UFCP/crew_com.lua")
 dofile(LockOn_Options.script_path.."Systems/UFCP/navaids.lua")
 dofile(LockOn_Options.script_path.."Systems/UFCP/vvvah.lua")
 dofile(LockOn_Options.script_path.."Systems/UFCP/dah.lua")
@@ -411,6 +412,8 @@ function update()
         UFCP_COM2_MODE:set(UFCP_COM_MODE_IDS.OFF)
     end
 
+
+    update_crew_com(update_time_step)
 
     if ufcp_on() then 
         UFCP_BRIGHT:set(ufcp_bright) 

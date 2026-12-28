@@ -383,7 +383,7 @@ local FLIR = {
     CAGED = get_param_handle("FLIR_CAGED"),
     AZ = get_param_handle("FLIR_AZ"),
     EL = get_param_handle("FLIR_EL"),
-    LASER_ON = get_param_handle("FLIR_LASER_ON"),
+    LASER_ON = get_param_handle("FLIR_LASER_ANY"),
 }
 local HUD_FLIR = {
     MARK = get_param_handle("HUD_FLIR_MARK"),       -- 0 hidden, 1 "F" FLIR, 2 "L" laser firing

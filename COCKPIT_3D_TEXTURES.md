@@ -1419,6 +1419,31 @@ Branch `pipo/hsd-nav`, Lua only. Asked by Pipo: thinner aircraft on both pages, 
 - **Test:** (1) alone: the mission loads, the log has `ready`, the code still changes in the CMFD and the UFCP. (2) Two players: the instructor joins after the pilot has changed the code; change it from each seat; the instructor leaves and joins again. (3) With a GBU-12, check that the bomb follows the code set by the other player.
 - **Rollback:** remove the DLL from `entry.lua`, and `CREW_SYNC` from `devices.lua` and `device_init.lua`.
 
+### Test build 2: result of the first two-player test, and what is shared now (2026-12-27)
+
+**Result of build 1 in DCS, on a server, Pipo in the rear seat:** the laser code follows in both directions. Not shared, as expected: radios, FLIR, waypoints. New findings: exterior lights and the gear flicker when the two seats disagree; gear warning and "speed" voice in the rear that the rear could not stop.
+
+**Cause of the flicker and of the false alarms:** each PC runs its own scripts and its own flight model, and each one writes the lights, gear, flaps, airbrake and canopy of the aircraft. The flight model in the rear never got the gear command, so it saw the gear down at high speed.
+
+**Shared now** (Lua only, the DLL is the same; list in `Systems/crew_sync_api.lua`):
+
+| What | Where | How |
+|---|---|---|
+| Radios COM 1 and COM 2, presets | `UFCP/crew_com.lua` | last change wins |
+| FLIR: point, zoom, polarity, cage | `CMFD/crew_flir.lua` | the last player to touch it holds it, the other turret follows (about 0.2 s behind) |
+| Laser on/off | `CMFD/crew_flir.lua` | both turrets fire; `LASER FIRING` and the HUD mark show if either fires. Each seat can switch it off |
+| Waypoints 0 to 99 (created, edited, offset, DTC) and the selected one | `CMFD/crew_nav.lua` | whole waypoint with a check sum and an answer, about 0.4 s each. Step of 1/1000 minute. The automatic change to the next waypoint is done by the pilot's PC |
+| Exterior lights | `extlights.lua` | the lever of the other cockpit moves too; flashing from the mission time |
+| Gear, flaps, airbrake, canopy | their scripts | the request goes to the flight model of both PCs |
+| Alarms: stall, over G, speed, pull up, gear, gear and flap damage | `alarm.lua`, `alarm_voice.lua` | the rear uses the ones of the pilot |
+
+- **Found in the tests:** DCS scales the values with 24 bit numbers, so whole numbers above 2^23 or in other ranges could arrive wrong by one. The ranges are now powers of 2.
+- **Tested outside the game** (`Dev/crew_sync/host_com.cpp`, real `CockpitBase.dll`, the real scripts of both players, simulated turret and flight model): each system from each seat, both at once, leaving and joining again, 6 random series with a slow link. All ended equal.
+- **Not tested in DCS.** To check: every line of the table; if a laser fired from the rear guides a bomb of the pilot; FLIR while slewing.
+- **Not shared:** mass, late arm, weapon selection, master mode, NAVAIDS, fuel and altimeter settings, HSD lines and areas.
+- **Open:** the picture of the FLIR appears only on the left rear display.
+- **Both players need the same build:** the list of values is part of the crew data.
+
 ### Study: what else has to be shared (nothing below is implemented)
 
 Read from the code. What DCS already does by itself between the two seats is not known: the `A-29B crew` log lines of two players will show it (battery, generator, gear, flaps, throttle, mass, late arm). Do not share what already follows.

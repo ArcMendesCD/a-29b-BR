@@ -1,6 +1,7 @@
 dofile(LockOn_Options.script_path.."command_defs.lua")
 dofile(LockOn_Options.script_path.."functions.lua")
 dofile(LockOn_Options.script_path.."Systems/weapon_system_api.lua")
+dofile(LockOn_Options.script_path.."Systems/crew_sync_api.lua")
 
 startup_print("airbrake: load")
 
@@ -27,7 +28,20 @@ dev:listen_command(iCommandPlaneAirBrakeOff)
 dev:listen_command(device_commands.speedbrake)
 dev:listen_command(device_commands.speedbrake_emer)
 
+-- Same airbrake for the two players: where it is going, in 1/100
+local crew_command, crew_time = nil, 0  -- command sent to the flight model: it also comes back to this script
+local crew_brake = crew_share("BRAKE", function()
+    if ABRAKE_COMMAND ~= 0 then return ABRAKE_COMMAND > 0 and 100 or 0 end
+    return math.floor(ABRAKE_TARGET * 100 + 0.5)
+end, function(value)
+    ABRAKE_COMMAND, ABRAKE_TARGET = 0, value / 100
+    crew_command, crew_time = value >= 50 and iCommandPlaneAirBrakeOn or iCommandPlaneAirBrakeOff, 0.3
+    dispatch_action(nil, crew_command, 1)
+end)
+
 function update()
+    crew_time = math.max(0, crew_time - update_time_step)
+    crew_brake.update(update_time_step)
 	if get_wpn_ventral_free() then 
         if (ABRAKE_COMMAND == -1 and ABRAKE_STATE > 0) or (ABRAKE_COMMAND == 0 and ABRAKE_TARGET < ABRAKE_STATE) then
             ABRAKE_STATE = ABRAKE_STATE - 0.01 -- lower airbrake in increments of 0.01 (50x per second)
@@ -72,6 +86,10 @@ local function get_elec_mon_dc_ok()
 end
 
 function SetCommand(command, value)
+    if crew_time > 0 and command == crew_command then
+        crew_time = 0
+        return
+    end
     debug_message_to_user("airbrake: command "..tostring(command).." = "..tostring(value))
 	if command == Keys.AirBrake then
         if get_elec_mon_dc_ok() then

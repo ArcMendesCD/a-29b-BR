@@ -1,6 +1,7 @@
 dofile(LockOn_Options.script_path.."command_defs.lua")
 dofile(LockOn_Options.script_path.."functions.lua")
 dofile(LockOn_Options.script_path.."Systems/alarm_api.lua")
+dofile(LockOn_Options.script_path.."Systems/crew_sync_api.lua")
 
 local dev = GetSelf()
 
@@ -43,7 +44,16 @@ function post_initialize()
     syncing = false
 end
 
+-- Same flaps for the two players, see gear.lua
+local function flaps_request(down) dispatch_action(nil, down == 1 and Keys.PlaneFlapsOn or Keys.PlaneFlapsOff) end
+local crew_flaps = crew_share("FLAPS", function()
+    if EFM_READY:get() > 0.5 then return EFM_FLAPS_TARGET:get() >= 0.5 and 1 or 0 end
+end, flaps_request)
+local crew_flaps_retry = crew_keep_as_pilot("FLAPS", function() return EFM_FLAPS_TARGET:get() >= 0.5 and 1 or 0 end, flaps_request)
+
 function update()
+    crew_flaps.update(update_time_step)
+    crew_flaps_retry(update_time_step)
     if EFM_READY:get() > 0.5 then
         local target = (EFM_FLAPS_TARGET:get() >= 0.5) and 1 or 0
         local lever  = get_cockpit_draw_argument_value(912)
@@ -56,7 +66,7 @@ function update()
     flaps_ind:set(get_aircraft_draw_argument_value(9))
 
     -- Flaps overspeed jam notification + Master Warning (until acknowledged or repaired)
-    local flaps_dmg = (EFM_FLAPS_JAMMED:get() >= 0.5)
+    local flaps_dmg = crew_pilot_alarm(CREW_ALARM.FLAPS_JAM, EFM_FLAPS_JAMMED:get() >= 0.5)
     if flaps_dmg and not flaps_dmg_reported then
         flaps_dmg_reported = true
         set_warning(WARNING_ID.FLAPS_OVSPD, 1)

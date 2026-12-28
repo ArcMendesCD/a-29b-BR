@@ -1,4 +1,5 @@
 dofile(LockOn_Options.script_path.."FLIR/flir_config.lua")
+dofile(LockOn_Options.script_path.."Systems/CMFD/crew_flir.lua")
 
 dev:listen_command(Keys.Cage)
 dev:listen_command(Keys.TDCX)
@@ -7,6 +8,7 @@ dev:listen_command(Keys.TDC_Depress)
 
 local FLIR_FOV = get_param_handle("FLIR_FOV")
 local FLIR_LASER_ON = get_param_handle("FLIR_LASER_ON")
+local FLIR_LASER_ANY = get_param_handle("FLIR_LASER_ANY")     -- crew_flir.lua
 local FLIR_LOS_DIST = get_param_handle("FLIR_LOS_DIST")
 
 -- Written here, read by the CMFD and UFCP pages
@@ -192,7 +194,10 @@ local function update_laser_msg()
         laser_asked = -1
         laser_was_on, laser_off_time = true, 0
         laser_warn(LASER_MSG.NONE)
+    end
+    if FLIR_LASER_ANY:get() == 1 then       -- this laser or the one of the other player
         FLIR_LASER_MSG:set(math.floor(get_absolute_model_time() * 4) % 4 == 3 and LASER_MSG.NONE or LASER_MSG.FIRING)
+        if FLIR_LASER_ON:get() ~= 1 then laser_was_on, laser_asked = false, -1 end
         return
     end
 
@@ -216,6 +221,7 @@ end
 -- LASR button. The turret keeps the laser on for at least 1 s, so the reason waits for it to go off.
 local function laser_button()
     laser_warn(LASER_MSG.NONE)
+    if crew_flir_laser_button() then return end
     if FLIR_LASER_ON:get() == 1 then
         laser_asked, laser_off_msg = -1, LASER_MSG.NONE
     else
@@ -281,10 +287,12 @@ local function look_cancel(after)
 end
 
 local function look_start(mode, waypoint)
+    crew_flir_take()
     if FLIR.STATUS:get() ~= TURRET_READY then return look_message(LOOK_MSG.NOT_READY) end
     slew_stop(GetDevice(devices.FLIR))
     if FLIR_LASER_ON:get() == 1 then
         laser_asked, laser_off_msg = -1, LASER_MSG.OFF_LOOK
+        crew_flir_laser_button()
         press(flir_commands.LaserOn)
     end
     if FLIR.CAGED:get() == 1 then press(flir_commands.Cage) end
@@ -299,6 +307,7 @@ end
 
 -- WPT button of the page and key "FLIR to Waypoint"
 function flir_look_waypoint()
+    crew_flir_take()
     if look_cancel() then return end
     if NAV_FYT_VALID:get() ~= 1 then return look_message(LOOK_MSG.NO_WPT) end
     look_start(2, NAV_FYT:get())
@@ -327,6 +336,7 @@ local function update_look()
     local request = FLIR_LOOK_REQ:get()
     if request ~= -1 then
         FLIR_LOOK_REQ:set(-1)
+        crew_flir_take()
         if request == 0 then look_cancel() else look_start(request, FLIR_LOOK_WPT:get()) end
     end
 
@@ -399,27 +409,60 @@ FLIR_TRK_NAME:set("---")
 
 -- TYPE button: AREA, POINT, INR and AREA again
 local function next_track_type()
+    crew_flir_take()
     if look_cancel() then return end        -- the release already ends in AREA
     if FLIR.CAGED:get() == 1 then press(flir_commands.Cage) end
     press(flir_commands.TrackBrk, track_type() == "AREA" and 2 or 1)
 end
 
+-- Turret of the player who does not hold the FLIR -----------------------------
+local crew_turret = {
+    press = press,
+    laser = function()
+        laser_warn(LASER_MSG.NONE)
+        laser_asked, laser_off_msg = -1, FLIR_LASER_ON:get() == 1 and LASER_MSG.NONE or nil
+        press(flir_commands.LaserOn)
+    end,
+    follow = function(x, y, z)
+        if FLIR.STATUS:get() ~= TURRET_READY or look.step == "release" then return end
+        if look.step ~= "follow" then
+            slew_stop(GetDevice(devices.FLIR))
+            FLIR_LOOK_ON:set(0)
+            look_step("follow")
+        end
+        FLIR_LOOK_LAT:set(x)
+        FLIR_LOOK_ALT:set(y)
+        FLIR_LOOK_LON:set(z)
+        FLIR_LOOK_MODE:set(1)
+    end,
+    busy = function() return look.step == "release" end,
+    cage = function() if not look_cancel(flir_commands.Cage) then press(flir_commands.Cage) end end,
+    release = function() if look.step == "follow" then look_cancel() end end,
+}
+
 -- Page ----------------------------------------------------------------------
 
 function update_flir_page()
     update_look()
+    crew_flir_update(crew_turret)
     update_slew(look.step ~= "idle")
     update_code()
     update_laser_msg()
-    FLIR_TRK_NAME:set(FLIR.CAGED:get() == 1 and "---" or track_type())
+    FLIR_TRK_NAME:set(FLIR.CAGED:get() == 1 and "---" or crew_flir_track_name() or track_type())
+end
+
+-- The zoom and the polarity do not end a look, only the one that follows the other player
+local function flir_take()
+    crew_flir_take()
+    if look.step == "follow" then look_cancel() end
 end
 
 local flir_oss = {
-    [1] = function() press(flir_commands.WFOV) end,
-    [2] = function() press(flir_commands.NFOV) end,
-    [3] = function() press(flir_commands.Polarity) end,
-    [4] = function() if not look_cancel() then press(flir_commands.TrackBrk) end end,
-    [5] = function() if not look_cancel(flir_commands.Cage) then press(flir_commands.Cage) end end,
+    [1] = function() flir_take() press(flir_commands.WFOV) end,
+    [2] = function() flir_take() press(flir_commands.NFOV) end,
+    [3] = function() flir_take() press(flir_commands.Polarity) end,
+    [4] = function() crew_flir_take() if not look_cancel() then press(flir_commands.TrackBrk) end end,
+    [5] = function() crew_flir_take() if not look_cancel(flir_commands.Cage) then press(flir_commands.Cage) end end,
     [6] = laser_button,
     [11] = next_track_type,
     [10] = flir_look_waypoint,
@@ -433,11 +476,11 @@ local flir_oss = {
 function SetCommandFlir(command,value, CMFD)
     if command == Keys.TDCX then
         slew_x = slew_input(command, value)
-        if math.abs(slew_x) > 0.2 then look_cancel() end
+        if math.abs(slew_x) > 0.2 then crew_flir_take() look_cancel() end
         return
     elseif command == Keys.TDCY then
         slew_y = slew_input(command, value)
-        if math.abs(slew_y) > 0.2 then look_cancel() end
+        if math.abs(slew_y) > 0.2 then crew_flir_take() look_cancel() end
         return
     elseif command == Keys.Cage then
         if value == 1 then flir_oss[5]() end
@@ -482,10 +525,10 @@ FLIR = {
     TRACKING = get_param_handle("FLIR_TRK"),
     CAGED = get_param_handle("FLIR_CAGED"),
     ZOOM = get_param_handle("FLIR_ZOOM"),
-    TGT_LAT = get_param_handle("FLIR_TGT_LAT"),
-    TGT_LON = get_param_handle("FLIR_TGT_LON"),
-    TGT_ALT = get_param_handle("FLIR_TGT_ALT"),
-    TGT_AVALILABLE = get_param_handle("FLIR_TGT_AVAILABLE"),
+    TGT_LAT = get_param_handle("FLIR_PT_LAT"),
+    TGT_LON = get_param_handle("FLIR_PT_LON"),
+    TGT_ALT = get_param_handle("FLIR_PT_ALT"),
+    TGT_AVALILABLE = get_param_handle("FLIR_PT_AVAILABLE"),
 }
 
 
@@ -519,6 +562,7 @@ function text_from_lua_function_flir (number)
 
         if status > 1 and status < 4 then return "INIT"
         elseif caged == 1 then return "CAGED"
+        elseif crew_flir_track_name() then return crew_flir_track_name()
         elseif mode == 5 then return "TRK"
         elseif mode == 6 then return "HDHLD"
         elseif mode == 2 then return "INRPT"
@@ -555,7 +599,7 @@ function text_from_lua_function_flir (number)
             return ""
         end
     elseif number == CMFD_TEXT.FLIR_TARGET then
-        if FLIR.TGT_AVALILABLE:get() ~= 0 then
+        if FLIR.TGT_AVALILABLE:get() == 1 then
             local lat = FLIR.TGT_LAT:get()
             local lon = FLIR.TGT_LON:get()
             local alt = FLIR.TGT_ALT:get()
