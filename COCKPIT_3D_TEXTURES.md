@@ -1523,3 +1523,12 @@ Sharing the state is safer than repeating the key presses: a lost or repeated pr
 - **To confirm:** with two players each PC now writes `A-29B crew: stores of this PC` in `dcs.log`, with the number of each weapon. Compare both logs. If they differ, the options are a fixed number of our own (one was refused for the FLIR pod: no model) or the Hellfire of DCS, whose seeker sees only 8 degrees.
 - **Checked outside DCS:** two simulated players with the real `CockpitBase.dll`: firing, empty station, lost launcher, gun burst, rearming, the other player leaving. The list of shared values is now full (64). **Status:** not tested in DCS.
 - **Not covered:** weapons fired by the rear player while he has the control.
+
+### 2026-12-28 — Fixed numbers for the Hellfire and the Piranha (branch `pipo/missile-numbers`)
+
+- **New from DCS (build 3c, Pipo in the rear, still on the ground):** the launchers of the pilot's Hellfires are drawn without missiles, while the SMS and the stock of the rear PC say 2 and 2. So the missiles are missing before any shot. On this PC the Hellfire has the number 544. The number on the pilot's PC was not read yet.
+- **How DCS gives the number:** `edObjects.dll` takes, for each table of models, the largest number in use + 1, one after the other. Any other module or mod changes the result, so two PCs can differ.
+- **Change, `missiles.lua`:** Hellfire 341 and Piranha 342, in `wsTypeOfWeapon` and in the `index` of the model. They were not found in the readable Lua files of DCS nor in the mods of Pipo; some files are encrypted. An automatic number cannot take them, because it always starts above the largest one.
+- **Risk:** the fixed number tried for the FLIR pod (9029) gave no model. Pods use another table and the reason is not known.
+- **To check in DCS:** alone first: missiles on the wing, launch, laser guidance, F6, and no `already declared in table MissileTable` with these names in `dcs.log`. Then with two players: missiles on the wing, F6 and explosion for the rear player.
+- **Not changed:** the tank and the smoke pods still have automatic numbers. **Status:** not tested in DCS. To undo: `WSTYPE_PLACEHOLDER` in the four places.
