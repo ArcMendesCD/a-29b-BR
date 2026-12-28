@@ -759,3 +759,14 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **Checks outside DCS:** all 50 checks of `test_physics.cpp` pass, 7 of them new. Two old checks were changed because they held the old model: the maximum lift (94 / 84 kt) and the drag of the idle and feathered propeller. The DLL has the same 46 exports and the same imports.
 - **To check in DCS:** stall, approach and flare, descent with the airbrake, maximum speed clean and with the FLIR, torque at altitude, tanks (weight, total, transfer, jettison) and an old mission with a tank on station 3.
 - **To undo:** restore the previous DLL together with the Lua files of this commit.
+
+## Throttle and stick only for the player who flies, and the stall alarm (2026-12-27, branch `pipo/crew-controls`)
+
+- **Report (two players, Pipo in the rear, test build 3b):** moving the rear throttle moved the rear lever and changed the engine sound only for the rear player. In turns at 140 kt, and right after take-off, the stall alarm came at once.
+- **Cause of the first one:** each PC has its own flight model and obeys its own lever, so the rear PC had its own engine power. Nothing shared the throttle.
+- **Change (idea of Pipo):** the player who does not have the control follows the other one. `crew.lua` reads the seat from the event `NetCrewMemberTakeControl` (first value), `crew_controls.lua` (new) shares throttle, stick and pedals, 20 times per second, and the flight model ignores the own lever, axes and keys meanwhile (`follow_other_player`). With `J` (request aircraft control) the roles turn around. After taking the control the stick is the own one at once; the power stays until the own lever moves 3 %.
+- **Safety:** without the other player, without data for 6 s, or if the two PCs disagree about who flies, each player has the own controls, as before.
+- **Not shared:** trim, wheel brakes and reverse.
+- **Not known:** which PC calculates the flight while the rear player has the control. If it is the one in front, the stick of the rear player reaches it about 0.05 s later than before, plus the network.
+- **Stall alarm:** the voice came at 84 % of the maximum lift, about 9 kt before the stall, and also on peaks of 0.2 s (seen in `dcs.log`). Now it comes at 92 %, about 4 kt before, and the condition must last 0.3 s. The buffet still comes first. The stall itself did not change: at 140 kt and 4,000 kg clean it is at 2.0 G (60 degrees of bank), at 4,700 kg at 1.7 G (54 degrees).
+- **Checked outside DCS:** all 61 checks of `test_physics.cpp` pass, 3 of them new; two simulated players with the real `CockpitBase.dll`: both directions, joining, leaving and disagreement. **Status:** not tested in DCS.

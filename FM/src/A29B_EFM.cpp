@@ -307,6 +307,12 @@ struct A29BState {
     double axis_rudder      = 0.0; // +1 right pedal (nose right)
     double throttle_cmd     = 0.0; // 0..1
 
+    // Two players: the one who does not fly follows the controls of the other (crew_controls.lua)
+    bool   crew_follow      = false;
+    double crew_throttle    = 0.0, crew_pitch = 0.0, crew_roll = 0.0, crew_yaw = 0.0;
+    double throttle_axis    = 0.0;   // where the own lever is, 0..1
+    double throttle_pickup  = -1.0;  // after taking the control: the power stays until the own lever moves from here
+
     int    key_pitch        = 0;   // -1 down, +1 up
     int    key_roll         = 0;   // -1 left, +1 right
     int    key_rudder       = 0;   // -1 left, +1 right
@@ -438,6 +444,9 @@ struct A29BState {
     void*  h_rudder_pedal   = nullptr;
     void*  h_crew_seat      = nullptr;
     void*  h_crew_alarm     = nullptr;
+    void*  h_crew_follow    = nullptr;
+    void*  h_crew_ctl[4]    = {};    // throttle, pitch, roll, yaw of the player who flies
+    void*  h_own_ctl[4]     = {};    // the same, of this PC
     bool   prop_broken_by_pilot = false; // rear seat: broken on the PC of the pilot
     void*  h_gear_target    = nullptr;
     void*  h_flaps_target   = nullptr;
@@ -468,13 +477,13 @@ struct A29BState {
     void*  h_ap_gs_pitch    = nullptr;
 };
 
-// Stick and pedals drawn in the rear seat. The commands of the other player come over the network in steps: a long movement is a
+// Stick and pedals drawn for the player who does not fly. The commands of the other player come over the network in steps: a long movement is a
 // ramp (rate limit in update_controls), but a small step ends at once and the stick trembles. Drawing only, not the flight.
 struct DrawnControl {
     bool   ready = false;
     double held = 0.0, speed = 0.0, shown = 0.0;
-    double update(double value, bool rear, double dt) {
-        if (!rear || !ready) {
+    double update(double value, bool follow, double dt) {
+        if (!follow || !ready) {
             ready = true; held = shown = value; speed = 0.0;
             return value;
         }
@@ -516,6 +525,10 @@ void init_cockpit_params_if_needed() {
         S.h_rudder_pedal   = get_h("EFM_RUDDER_PEDAL");
         S.h_crew_seat      = get_h("CREW_SEAT");       // crew.lua: 1 = this player is in the rear
         S.h_crew_alarm     = get_h("CREW_ALARM");      // alarm.lua: 0 = nothing from the pilot, else bits + 1
+        S.h_crew_follow    = get_h("CREW_FOLLOW");     // crew_controls.lua: 1 = the other player flies
+        const char* const CTL_IN[4]  = {"CREW_CTL_THROTTLE", "CREW_CTL_PITCH", "CREW_CTL_ROLL", "CREW_CTL_YAW"};
+        const char* const CTL_OUT[4] = {"EFM_CTL_THROTTLE", "EFM_CTL_PITCH", "EFM_CTL_ROLL", "EFM_CTL_YAW"};
+        for (int i = 0; i < 4; ++i) { S.h_crew_ctl[i] = get_h(CTL_IN[i]); S.h_own_ctl[i] = get_h(CTL_OUT[i]); }
         S.h_gear_target    = get_h("EFM_GEAR_TARGET");
         S.h_flaps_target   = get_h("EFM_FLAPS_TARGET");
         S.h_eng_limit_warn = get_h("EFM_ENG_LIMIT_WARN");
@@ -563,6 +576,20 @@ void follow_pilot_propeller(bool rear, double crew_alarm) {
     }
 }
 
+// ctl: throttle, pitch, roll, yaw. 0 = nothing received yet, else 1 + distance from the lower end of the travel
+void follow_other_player(bool follow, const double (&ctl)[4]) {
+    follow = follow && ctl[0] > 0.5 && ctl[1] > 0.5 && ctl[2] > 0.5 && ctl[3] > 0.5;
+    if (follow) {
+        S.crew_throttle = clamp(ctl[0] - 1.0, 0.0, 1.0);
+        S.crew_pitch    = clamp(ctl[1] - 2.0, -1.0, 1.0);
+        S.crew_roll     = clamp(ctl[2] - 2.0, -1.0, 1.0);
+        S.crew_yaw      = clamp(ctl[3] - 2.0, -1.0, 1.0);
+    } else if (S.crew_follow) {
+        S.throttle_pickup = S.throttle_axis;
+    }
+    S.crew_follow = follow;
+}
+
 void sync_cockpit_params(double dt) {
     init_cockpit_params_if_needed();
     if (!S.param_api_init) return;
@@ -576,15 +603,24 @@ void sync_cockpit_params(double dt) {
         if (S.h_crew_alarm && S.param_api.pfn_ed_cockpit_parameter_value_to_number)
             S.param_api.pfn_ed_cockpit_parameter_value_to_number(S.h_crew_alarm, crew_alarm, false);
         follow_pilot_propeller(rear, crew_alarm);
+        double follow = 0.0, ctl[4] = {};
+        if (S.param_api.pfn_ed_cockpit_parameter_value_to_number) {
+            auto get = S.param_api.pfn_ed_cockpit_parameter_value_to_number;
+            if (S.h_crew_follow) get(S.h_crew_follow, follow, false);
+            for (int i = 0; i < 4; ++i) if (S.h_crew_ctl[i]) get(S.h_crew_ctl[i], ctl[i], false);
+        }
+        follow_other_player(follow > 0.5, ctl);
+        const double own[4] = {S.throttle_cmd, S.pitch_input, S.roll_input, S.rudder_input};
+        for (int i = 0; i < 4; ++i) if (S.h_own_ctl[i]) set_n(S.h_own_ctl[i], own[i]);
         if (S.h_efm_ready)      set_n(S.h_efm_ready,      1.0);
         if (S.h_ng)             set_n(S.h_ng,             S.ng_rel);
         if (S.h_ng_valid)       set_n(S.h_ng_valid,       1.0);
         if (S.h_torque)         set_n(S.h_torque,         S.torque_out);
         if (S.h_left_brake)     set_n(S.h_left_brake,     S.brake_left_eff * 2.0 - 1.0);
         if (S.h_right_brake)    set_n(S.h_right_brake,    S.brake_right_eff * 2.0 - 1.0);
-        if (S.h_stick_pitch)    set_n(S.h_stick_pitch,    drawn_pitch.update(S.pitch_input, rear, dt));
-        if (S.h_stick_roll)     set_n(S.h_stick_roll,     drawn_roll.update(S.roll_input, rear, dt));
-        if (S.h_rudder_pedal)   set_n(S.h_rudder_pedal,   drawn_rudder.update(S.rudder_input, rear, dt));
+        if (S.h_stick_pitch)    set_n(S.h_stick_pitch,    drawn_pitch.update(S.pitch_input, S.crew_follow, dt));
+        if (S.h_stick_roll)     set_n(S.h_stick_roll,     drawn_roll.update(S.roll_input, S.crew_follow, dt));
+        if (S.h_rudder_pedal)   set_n(S.h_rudder_pedal,   drawn_rudder.update(S.rudder_input, S.crew_follow, dt));
         if (S.h_gear_target)    set_n(S.h_gear_target,    S.gear_target);
         if (S.h_flaps_target)   set_n(S.h_flaps_target,   S.flaps_target);
         if (S.h_eng_limit_warn) set_n(S.h_eng_limit_warn, S.eng_limit_warn ? 1.0 : 0.0);
@@ -960,7 +996,9 @@ void update_controls(double dt) {
     if (S.key_roll != 0)   target_roll   = clamp(S.roll_input   + S.key_roll   * 1.6 * dt, -1.0, 1.0);
     if (S.key_rudder != 0) target_rudder = clamp(S.rudder_input + S.key_rudder * 1.6 * dt, -1.0, 1.0);
 
-    if (S.key_throttle != 0) {
+    if (S.crew_follow) {
+        S.throttle_cmd = move_toward(S.throttle_cmd, S.crew_throttle, 2.0 * dt);
+    } else if (S.key_throttle != 0) {
         S.throttle_cmd = clamp(S.throttle_cmd + S.key_throttle * 0.45 * dt, 0.0, 1.0);
     } else if (std::fabs(S.throttle_rate) > 0.02) {
         S.throttle_cmd = clamp(S.throttle_cmd + S.throttle_rate * 0.45 * dt, 0.0, 1.0);
@@ -1010,9 +1048,10 @@ void update_controls(double dt) {
 
     // Rate-limited mechanical control actuators (A-4E-C style: prevents harsh instant spikes)
     // Full throw (-1 to +1 = 2.0 units): ~0.35s pitch, ~0.28s roll, ~0.35s yaw
-    const double cmd_pitch  = clamp(target_pitch  + ap_pitch_cmd, -1.0, 1.0);
-    const double cmd_roll   = clamp(target_roll   + ap_roll_cmd,  -1.0, 1.0);
-    const double cmd_rudder = clamp(target_rudder,                -1.0, 1.0);
+    // The controls of the other player already have his autopilot in them
+    const double cmd_pitch  = S.crew_follow ? S.crew_pitch : clamp(target_pitch  + ap_pitch_cmd, -1.0, 1.0);
+    const double cmd_roll   = S.crew_follow ? S.crew_roll  : clamp(target_roll   + ap_roll_cmd,  -1.0, 1.0);
+    const double cmd_rudder = S.crew_follow ? S.crew_yaw   : clamp(target_rudder,                -1.0, 1.0);
 
     S.pitch_input  = move_toward(S.pitch_input,  cmd_pitch,  5.5 * dt);
     S.roll_input   = move_toward(S.roll_input,   cmd_roll,   7.0 * dt);
@@ -1353,9 +1392,10 @@ void compute_aerodynamics(double dt) {
     const double buffet_a = alpha_stall_pos - 0.5 * DEG2RAD;
     const double buffet = std::max(stall_blend, 0.6 * smoothstep(buffet_a - 1.2 * DEG2RAD, buffet_a + 0.8 * DEG2RAD, alpha))
                         * clamp(q / 3500.0, 0.0, 1.0);
-    // Stall, over-G and speed alarms of the cockpit
+    // Stall, over-G and speed alarms of the cockpit. The buffet comes first, the stall alarm about 5 kt before the stall.
+    const double stall_alarm_a = alpha_stall_pos - (0.5 + 0.6 * S.flaps_pos) * DEG2RAD;
     const bool on_wheels = S.wow_nose || S.wow_left || S.wow_right;
-    S.stall_warn     = !on_wheels && ias_kt > 40.0 && alpha > buffet_a - 1.2 * DEG2RAD && alpha < 0.5 * PI;
+    S.stall_warn     = !on_wheels && ias_kt > 40.0 && alpha > stall_alarm_a && alpha < 0.5 * PI;
     S.over_g_warn    = S.g_load > g_lim_pos || S.g_load < g_lim_neg;
     S.overspeed_warn = ias_kt > VNE_KT || (S.flaps_pos > 0.25 && ias_kt > VFE_KT + 5.0) || (S.gear_pos > 0.25 && ias_kt > VLO_KT + 5.0);
 
@@ -1512,7 +1552,11 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_command(int command, float value) {
             break;
         case CMD_AXIS_THROTTLE:
             // DCS throttle axis: +1 = idle, -1 = full power
-            S.throttle_cmd = clamp(0.5 * (-static_cast<double>(value) + 1.0), 0.0, 1.0);
+            S.throttle_axis = clamp(0.5 * (-static_cast<double>(value) + 1.0), 0.0, 1.0);
+            if (S.crew_follow) break;
+            if (S.throttle_pickup >= 0.0 && std::fabs(S.throttle_axis - S.throttle_pickup) < 0.03) break;
+            S.throttle_pickup = -1.0;
+            S.throttle_cmd = S.throttle_axis;
             break;
         case CMD_AXIS_THROTTLE_RATE:
             // Stick forward (-1) = more power, centered = keep the throttle where it is
@@ -1551,8 +1595,8 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_command(int command, float value) {
         case CMD_THROTTLE_INC:       S.key_throttle =  1; break;
         case CMD_THROTTLE_DEC:       S.key_throttle = -1; break;
         case CMD_THROTTLE_STOP:      S.key_throttle =  0; break;
-        case CMD_AUT_INC_REGIME:     S.throttle_cmd = clamp(S.throttle_cmd + 0.05, 0.0, 1.0); break;
-        case CMD_AUT_DEC_REGIME:     S.throttle_cmd = clamp(S.throttle_cmd - 0.05, 0.0, 1.0); break;
+        case CMD_AUT_INC_REGIME:     if (!S.crew_follow) S.throttle_cmd = clamp(S.throttle_cmd + 0.05, 0.0, 1.0); break;
+        case CMD_AUT_DEC_REGIME:     if (!S.crew_follow) S.throttle_cmd = clamp(S.throttle_cmd - 0.05, 0.0, 1.0); break;
 
         // Trim
         case CMD_TRIM_UP:            S.key_trim_pitch  =  1; break;
@@ -1791,7 +1835,10 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_release() {
     S.h_stick_roll   = nullptr;
     S.h_rudder_pedal = nullptr;
     S.h_crew_seat    = nullptr;
-    S.h_crew_alarm   = nullptr;
+    S.h_crew_alarm   = S.h_crew_follow = nullptr;
+    for (int i = 0; i < 4; ++i) S.h_crew_ctl[i] = S.h_own_ctl[i] = nullptr;
+    S.crew_follow    = false;
+    S.throttle_pickup = -1.0;
     drawn_pitch = drawn_roll = drawn_rudder = DrawnControl();
     S.h_gear_target    = nullptr;
     S.h_flaps_target   = nullptr;

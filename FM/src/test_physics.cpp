@@ -668,6 +668,21 @@ int main() {
         fly(100, 13.0); const bool stall = S.stall_warn && !S.over_g_warn && !S.overspeed_warn;
         fly(355, 0.5);  const bool speed = S.overspeed_warn && !S.stall_warn;
         fly(300, 13.0); const bool g = S.over_g_warn;
+        bool margin = true;
+        for (double flaps : {0.0, 1.0}) {
+            double alarm = 0.0, buffet = 0.0, most = 0.0;
+            for (double a = 0.0; a < 20.0; a += 0.05) {
+                S.flaps_pos = S.flaps_target = flaps; fly(140, a);
+                most = std::max(most, S.last_cl);
+                if (S.stall_warn && alarm == 0.0 && a > 0.0) alarm = S.last_cl;
+                if (S.shake_amp > 0.012 * S.torque_rel + 0.01 && buffet == 0.0 && a > 5.0) buffet = S.last_cl;
+            }
+            const double knots = 100.0 * (std::sqrt(most / alarm) - 1.0);       // before a stall at 100 kt
+            std::printf("Stall alarm, flaps %.0f: %.0f%% of the maximum lift, %.1f kt before the stall; buffet at %.0f%%\n", flaps, 100 * alarm / most, knots, 100 * buffet / most);
+            margin &= knots > 3.0 && knots < 7.0 && buffet < alarm;
+        }
+        ed_fm_repair(); S.flaps_pos = S.flaps_target = 0.0;
+        ok &= check(margin, "Stall alarm about 5 kt before the stall, after the buffet");
         ok &= check(quiet && stall && speed && g, "Stall, speed and over-G alarms fire only at their limits");
         ed_fm_repair();
     }
@@ -745,6 +760,28 @@ int main() {
         ok &= check(worst == 0.0, "Front stick is drawn as before");
         for (int i = 0; i < 1000; ++i) d.update(1.0, true, dt);
         ok &= check(d.update(1.0, true, dt) > 0.98, "Rear stick reaches the end of the travel");
+    }
+
+    // Two players: only the one who has the control moves throttle, stick and pedals
+    {
+        ed_fm_hot_start_in_air(); ed_fm_repair(); ed_fm_unlimited_fuel(true);
+        ed_fm_set_atmosphere(300.0, 286.2, 339.1, 1.19, 97773.0, 0, 0, 0); ed_fm_set_surface(-3000, -3000, 0, 0, 1, 0);
+        const double none[4] = {}, other[4] = {1.80, 2.30, 1.60, 2.10};     // 80 %, +0.30, -0.40, +0.10
+        auto lever = [](double p) { ed_fm_set_command(CMD_AXIS_THROTTLE, static_cast<float>(1.0 - 2.0 * p)); };
+        auto run = [&](bool follow, const double (&ctl)[4]) { for (int i = 0; i < 3000; ++i) { follow_other_player(follow, ctl); ed_fm_simulate(dt); } };
+        auto is = [](double t, double p, double r, double y) { return std::fabs(S.throttle_cmd - t) < 1e-6 && std::fabs(S.pitch_input - p) < 1e-6 && std::fabs(S.roll_input - r) < 1e-6 && std::fabs(S.rudder_input - y) < 1e-6; };
+        lever(0.30); ed_fm_set_command(CMD_AXIS_PITCH, 0.0f); run(true, none);
+        const bool waits = is(0.30, 0, 0, 0);       // nothing received yet: own controls
+        run(true, other); const double ng = S.ng_rel; bool follows = is(0.80, 0.30, -0.40, 0.10);
+        lever(0.10); ed_fm_set_command(CMD_AXIS_PITCH, -0.7f); ed_fm_set_command(CMD_AXIS_ROLL, 0.5f); ed_fm_set_command(CMD_THROTTLE_DEC, 1.0f);
+        ed_fm_set_command(CMD_AUT_DEC_REGIME, 1.0f); run(true, other);
+        follows &= is(0.80, 0.30, -0.40, 0.10) && std::fabs(S.ng_rel - ng) < 1e-4;
+        ed_fm_set_command(CMD_THROTTLE_STOP, 1.0f); run(false, other); const bool taken = is(0.80, -0.7, 0.5, 0);
+        lever(0.11); run(false, other); const bool still = is(0.80, -0.7, 0.5, 0);
+        lever(0.50); run(false, other); const bool own = is(0.50, -0.7, 0.5, 0);
+        ed_fm_set_command(CMD_AXIS_PITCH, 0.0f); ed_fm_set_command(CMD_AXIS_ROLL, 0.0f);
+        ok &= check(waits && follows, "The player who does not fly cannot move throttle or stick and follows the other");
+        ok &= check(taken && still && own, "Taking the control: own stick at once, the power stays until the own lever moves");
     }
 
     // Propeller broken by the pilot, seen by the PC of the rear seat

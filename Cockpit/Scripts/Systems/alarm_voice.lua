@@ -122,7 +122,7 @@ local function update_conditions(dt, sensor_data, gear_warning)
     local max_aoa = lmt(flaps and "max_aoa_flaps" or "max_aoa")
     local min_vel = not gear_down and lmt("min_vel")
     condition(VOICE_ID.STALL, air and (EFM_STALL_WARN:get() > 0.5 or (max_aoa and ias > 40 and aoa > max_aoa)
-        or (min_vel and ias < min_vel)), dt, 0.15)
+        or (min_vel and ias < min_vel)), dt, 0.3)
 
     local max_g = lmt("max_g")
     condition(VOICE_ID.OVER_G, air and (EFM_OVER_G:get() > 0.5 or (max_g and EFM_G_LOAD:get() > max_g)), dt, 0.1)

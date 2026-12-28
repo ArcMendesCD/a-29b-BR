@@ -60,8 +60,14 @@ for _, event in ipairs({"NetCrewMemberAttach", "NetCrewMemberDetach", "NetCrewMe
     dev:listen_event(event)
 end
 
+local crew_control = get_param_handle("CREW_CONTROL")    -- seat that has the control of the aircraft. Read by crew_controls.lua
+crew_control:set(0)
+
 function CockpitEvent(event, value)
-    say("event "..tostring(event))
+    local seat_of_event = type(value) == "table" and value[1]
+    say("event "..tostring(event).." seat "..tostring(seat_of_event))
+    if event == "NetCrewMemberTakeControl" and seat_of_event then crew_control:set(seat_of_event)
+    elseif event == "NetCrewMemberDetach" and seat_of_event == crew_control:get() then crew_control:set(get_player_crew_index()) end
     if event == "NetCrewMemberAttach" then together = true
     elseif event == "NetCrewMemberDetach" then together = false end
 end

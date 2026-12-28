@@ -2,8 +2,9 @@
 -- The radios are shared by UFCP/crew_com.lua. The rules are in crew_sync_api.lua.
 dofile(LockOn_Options.script_path.."FLIR/flir_config.lua")
 dofile(LockOn_Options.script_path.."Systems/crew_sync_api.lua")
+dofile(LockOn_Options.script_path.."Systems/crew_controls.lua")
 
-local STEP = 0.1
+local STEP = 0.05      -- the DLL sends and receives at this rate
 make_default_activity(STEP)
 
 -- NAME,min,max,steps|...: the DLL reads it after this script loads. One more than the largest value: 0 is "no value".
@@ -26,6 +27,7 @@ end)
 
 function update()
     laser.update(STEP)
+    crew_controls_update(STEP)
 end
 
 need_to_be_closed = false
