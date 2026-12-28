@@ -277,3 +277,10 @@ Base with limited munitions, 2 AN/AAQ-28 and 0 FLIR. The trials are only on the 
 
 - **Not changed:** with rudder the piper still moves sideways on the HUD, because it stays on the ground point while the nose moves. The bomb tables, wind and drag are the ones of DCS. CCRP still uses the altitude of the waypoint, so with a mission waypoint at flight altitude its solution can also be wrong; with a FLIR point it is not.
 - **Status:** not tested in DCS. To check: Mk-82 and CBU in CCIP in shallow and steep dives, with a mission waypoint selected; CCIP R; gun and rockets; a release with the piper below the HUD.
+
+### Range arc of the gun and rocket pipers (December 27, 2026)
+
+- **Report (two-player test of build 1):** rockets hit exactly where the piper was, but the circle around it did not unwind; it did in the version before.
+- **Likely cause:** the arc was `piper_range` of `avSimplest.dll`: range divided by a limit that only the DLL knows. Before the fix the range ended at the altitude of the waypoint, too short, so the arc started to unwind early. With the real range it stays full for longer. The limit was not measured.
+- **Change:** `HUD_GRID.lua` draws its own arc (24 pieces) from the new param `WPN_CCIP_RANGE`, the straight distance to the impact point. It reads like a clock: full at 12,000 ft or more, then 1,000 ft for each hour. Marks at 6,000 ft and 1,000 ft, in the same places as before. The scale is our choice. The gun has it too (before: a plain circle), and so does the copy of the HUD on the CMFD.
+- **Checked outside DCS:** range in dives, all CMFD and HUD pages load. **Not tested in DCS.**
