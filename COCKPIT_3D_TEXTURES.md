@@ -1439,11 +1439,21 @@ Branch `pipo/hsd-nav`, Lua only. Asked by Pipo: thinner aircraft on both pages, 
 
 - **Found in the tests:** DCS scales the values with 24 bit numbers, so whole numbers above 2^23 or in other ranges could arrive wrong by one. The ranges are now powers of 2.
 - **Tested outside the game** (`Dev/crew_sync/host_com.cpp`, real `CockpitBase.dll`, the real scripts of both players, simulated turret and flight model): each system from each seat, both at once, leaving and joining again, 6 random series with a slow link. All ended equal.
-- **Not tested in DCS.** To check: every line of the table; if a laser fired from the rear guides a bomb of the pilot; FLIR while slewing.
+- **Tested in DCS by two players on 2026-12-27: "everything works" (Pipo).** Not reported one by one: if a laser fired from the rear guides a bomb of the pilot; FLIR while slewing.
 - **Each seat keeps its own:** buttons, UFCP, volumes, brightness, interior lights. The electrical and start panels exist only in front and are not shared.
 - **Not shared:** weapon selection, master mode, NAVAIDS, fuel and altimeter settings, HSD lines and areas.
 - **Open:** the picture of the FLIR appears only on the left rear display.
 - **Both players need the same build:** the list of values is part of the crew data.
+
+### Rear seat: display of interest and gear knob (2026-12-27)
+
+- **Result of test build 2 in DCS, two players:** Pipo reports that everything works. Two things left, both in the rear seat.
+- **HOTAS did not move the FLIR until the display was changed and changed back.** The display of interest (DOI) started on number 1, the front left one, also for the player in the rear. Now a player who changes seat gets the display of the same side in his own cockpit (from the HUD: the left one, as there is no HUD in the rear), and MSMD RST does the same. `Systems/cmfds.lua`.
+- **The knob of the gear lever and the three gear lights were missing.** They are separate meshes (2, 27, 29, 71 and 0, 1, 3, 68, 69, 70) that the copy of the front cockpit left out. Added as 10 meshes and 5 nodes at the end of the file, same materials and arguments (`Dev/rear_gear_v1/build.py`). 113 -> 123 meshes, 8,300 more triangles, 59.3 -> 59.5 MB.
+- **Checks outside DCS:** everything that existed is byte-identical; front and rear parts match for all arguments at five values; the old script fails the new DOI test in the same way as in the game, the new one passes.
+- **Pending:** ModelViewer2 and DCS.
+- **Still missing in the rear, same cause:** warning lights (master caution, warning, fire, brake), autopilot and fuel panel lights, and the glass of the displays and instruments.
+- **Rollback:** `Dev/rear_gear_v1/antes/`.
 
 ### Study: what else has to be shared (nothing below is implemented)
 

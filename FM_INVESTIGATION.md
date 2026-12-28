@@ -724,3 +724,12 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **Checks outside DCS:** all 43 checks of `test_physics.cpp` pass, two of them new. Measured: 3.00 s in, 3.00 s out, largest change in one step 5 N. Test 9 now waits for the blades.
 - **To check in DCS:** the feel of the landing roll, the blade movement seen from outside, and a go-around after a bounce. To undo: `PROP_REV_TIME` to 0.01.
 - **Result:** tested in DCS by Pipo on 2026-12-27, together with the other changes of that day, and approved ("everything perfect"). The items were not reported one by one.
+
+## Stick trembling in the rear seat (2026-12-27)
+
+- **Report (two players, Pipo in the rear):** long movements of the pilot's stick look right, short ones tremble.
+- **Likely cause, read from the code:** the commands of the other player come over the network in steps. `update_controls` limits the speed of the stick, so a large movement is a ramp, but a small step ends in some hundredths of a second and the stick waits for the next one. The rate of the commands was not measured.
+- **Change (`FM/src/A29B_EFM.cpp`, `DrawnControl`):** in the rear seat (`CREW_SEAT` = 1) the drawn stick and pedals get a dead zone of 1.5% (idea of Pipo) and a filter that gets lighter with speed. Drawing only: forces, control surfaces and the front seat are unchanged. The same filter also acts when the rear player flies, so his drawn stick is slightly late.
+- **Checked outside DCS (`test_physics.cpp`, all tests pass):** with 10 to 30 commands per second the speed jumps of a short movement fall by 95%; at most 7% of the travel behind the pilot in short movements and 23% in fast long ones (16% before). Same exports and imports in the DLL.
+- **Not changed:** the control surfaces outside still move in the same steps.
+- **Status:** not tested in DCS. Rollback: `Dev/stick_v1/antes/A29B_EFM.dll`.

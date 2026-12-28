@@ -189,6 +189,18 @@ local function seat_display(side)
     return CREW_SEAT:get() == 1 and side + 2 or side
 end
 
+-- The player who changes seat finds the DOI on the same side of his cockpit: a display of the other one takes no HOTAS commands
+-- from here, although its arrow looks almost the same. There is no HUD in the rear cockpit.
+local doi_seat = 0
+local function update_doi_seat()
+    local seat = CREW_SEAT:get() == 1 and 1 or 0
+    if seat == doi_seat then return end
+    doi_seat = seat
+    local doi = CMFDDoi:get()
+    if seat == 1 and doi < 3 then CMFDDoi:set(math.max(1, doi) + 2)
+    elseif seat == 0 and doi > 2 then CMFDDoi:set(doi - 2) end
+end
+
 local function load_dtc()
     pcall(cmfd_nav_load_dtc)
 end
@@ -198,6 +210,7 @@ function update()
     CMFD2On:set(get_elec_avionics_emergency_ok() and 1 or 0)
 
     load_dtc()
+    update_doi_seat()
 
     update_menu1()
     update_menu2()
@@ -369,7 +382,7 @@ function cmfd_reset_formats()
         CMFD[i]["Sel"]:set(default[1])
         CMFD[i]["Format"]:set(default[1])
     end
-    CMFDDoi:set(1)
+    CMFDDoi:set(seat_display(1))
 end
 
 function cmfd_reset_brightness()
