@@ -36,7 +36,6 @@ Nesta versão, **desacoplamos completamente o Flight Model dos aviônicos**:
 - `FM/src/A29B_EFM.cpp` — Código-fonte C++ completo do novo EFM.
 - `FM/src/build.ps1` — Script PowerShell para recompilar `bin/A29B_EFM.dll` em 1 comando (via `zig c++`).
 - `FM/src/test_physics.cpp` — Suíte de testes físicos offline (rudder, subida vertical e motor PT6A-68C).
-- `FM_INVESTIGATION.md` e `AGENTS.md` — Base de conhecimento técnica contínua para desenvolvedores e IAs.
 
 ---
 

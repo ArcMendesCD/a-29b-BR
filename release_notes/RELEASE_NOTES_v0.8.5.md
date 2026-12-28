@@ -12,7 +12,7 @@
 - **Daylight 3D Bulb HDR Boost (#10 — in progress):** Boosted the `selfIlluminationValue` peak floats in `Shapes/a-29b.EDM` for daylight visibility in DCS 2.9 HDR (`Landing`, `Taxi`, `Search` `-> 1200.0`; `Strobe` `-> 600.0`; `Nav Green/Red` `-> 250.0`), validated in `ModelViewer2.exe`.
 
 ### Documentation
-- **Status & Rule Cleanup (#17):** Updated `COCKPIT_3D_TEXTURES.md` and `AGENTS.md` to reflect all verified fixes and mark the EDM `itype` rule as an unconfirmed precaution.
+- **Status & Rule Cleanup (#17):** Updated the documentation to reflect all verified fixes and mark the EDM `itype` rule as an unconfirmed precaution.
 
 ## Installation
 1. Download **`A-29B-v0.8.5.zip`** below.

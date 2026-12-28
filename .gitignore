@@ -8,3 +8,14 @@ DTC
 
 *.bak
 *.smoothed
+
+# Kept outside this repository
+/notes/
+/Referencias/
+/.vscode/
+/AGENTS.md
+/ONBOARDING.md
+/FM_INVESTIGATION.md
+/COCKPIT_3D_TEXTURES.md
+/FLIR_LASER.md
+/AIRCRAFT_SOUND.md

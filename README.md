@@ -195,7 +195,7 @@
 | **Autopilot lights by state** (red, yellow, green), HDG bug that keeps moving while held, and tighter turns on the ground | `v2.1.0` |
 | **FLIR turret in step with the picture**, a laser that does not overheat or wear out, and messages that say why it stopped | `v2.1.1` |
 | **Rudder centred, straight and as thick as the fin at the joint** | `v2.1.1` |
-| **Own engine and propeller sounds**, outside and in the cockpit, instead of the P-51 propeller and the Su-25 jet ([details](AIRCRAFT_SOUND.md)) | `v2.1.2` |
+| **Own engine and propeller sounds**, outside and in the cockpit, instead of the P-51 propeller and the Su-25 jet | `v2.1.2` |
 | **`HSD` page for navigation:** larger map, route lines, waypoint data, ground speed, track and wind | `v2.2.0` |
 | **`HUD` page of the CMFDs with a copy of the HUD**, in the front and rear cockpits | `v2.2.0` |
 | **Propeller reverse takes 3 seconds**, with thrust that follows the engine | `v2.2.0` |
