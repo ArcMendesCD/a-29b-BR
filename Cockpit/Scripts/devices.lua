@@ -45,3 +45,4 @@ devices["RWR"]     = counter()
 devices["PHONE"]     = counter()
 devices["CREW"]     = counter()
 devices["AIRFRAME_SOUND"]     = counter()
+devices["CREW_SYNC"]     = counter()      -- keep it last: it needs bin/A29B_sync.dll

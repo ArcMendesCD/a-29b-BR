@@ -1390,3 +1390,81 @@ Branch `pipo/hsd-nav`, Lua only. Asked by Pipo: thinner aircraft on both pages, 
 - **First test in DCS failed:** all the CMFD pages were drawn on top of each other. `dcs.log`: `CMFD_HSD.lua:128: attempt to index field 'element_params' (a string value)`. DCS gives a table with one item, stored in an element, back as the item itself; the code added items to it after `Add`. The page file stopped there and the pages that were already loaded lost their conditions. **Rule:** build `element_params` and `controllers` complete, then set them once; never index them on the element. Fixed; the offline test now copies this behaviour and gives the same error with the old code.
 - **To check in DCS:** line thickness, wind, route with a real mission, rear CMFDs.
 - **Result:** tested in DCS by Pipo on 2026-12-27, together with the other changes of that day, and approved ("everything perfect"). The items were not reported one by one.
+
+## Two players in the same aircraft: study of a sync channel (December 27, 2026)
+
+- **Question (Pipo):** if one player changes the laser code, does it change for the other one?
+- **Today:** with one player, yes: both seats and the UFCP use the same `FLIR_LASER_CODE`. With two players, each computer runs its own copy of the cockpit scripts and nothing sends the code to the other one. This was deduced from the code, not tested with two players.
+- **A channel exists:** DCS has its own class for this, `cockpit::avSyncable`, exported by `CockpitBase.dll`. It sends values and messages between the crew of one aircraft through the DCS session, and gives a new crew member the current values. Lua cannot reach it; a small DLL can. This corrects the rear seat section, which only said that it is C++.
+- **Example:** `sync_device.cpp` of [pschiel/opsdcs](https://github.com/pschiel/opsdcs) (MIT licence), a device that shares chosen commands and cockpit parameters. Its author calls it experimental. Credit it if any code is used.
+- **Checked in DCS 2.9.34.31370, by reading the files:** all the 21 functions it needs exist in `bin` and `bin-mt`; the size of `avLuaDevice` (0xC0), of `avSyncable` (0x10) and the positions of the five functions it replaces are the same.
+- **Not usable:** the UH-60L mod opens its own network connection. Our rule is no network code in our DLLs (antivirus). `avSyncable` needs none.
+- **Risks:** these classes are not documented, so a DCS update can break them. The DLL must check them at start and turn itself off if something is different. Our compiler (zig) stores `std::function` in another way than the Microsoft one that DCS uses, so that part must be written by hand or built with the Microsoft compiler.
+- **Suggested plan:** a separate `A29B_sync.dll`, so that the flight model is not touched and the sync can be removed alone.
+  1. Load test with one player: no hang in `Spawn Objects`, no change in the cockpit.
+  2. Two players: only the laser code, changed from each seat, and a player who joins later.
+  3. If it works: waypoint, master arm, late arm and switches, in small groups.
+- **Limit:** the laser code alone does not make the FLIR shared. The turret, the track and the laser of each player stay separate until they are synchronised too.
+
+### 2026-12-27 — Test version: only the laser code (not yet tested in DCS)
+
+- **Goal:** prove the channel with one value before sharing anything else.
+- **Files:** `bin/A29B_sync.dll` (new; source and build script in `SYNC/src`), `Cockpit/Scripts/Systems/crew_sync.lua` (new), `devices.lua` and `device_init.lua` (device `CREW_SYNC`, the last one), `entry.lua` (DLL in `binaries`). The use of `avSyncable` follows `sync_device.cpp` of [pschiel/opsdcs](https://github.com/pschiel/opsdcs) (MIT, licence in `SYNC/LICENSE-opsdcs.txt`).
+- **How it works:** the script lists the values in `SYNC_CONFIG` (`NAME,min,max,steps|...`). For each one the DLL sends `SYNC_<NAME>_TX` when it changes and writes what arrives in the same param, in `_RX` and in the counter `_N`. The code is applied through the existing `FLIR_LASER_CODE_SET`.
+- **Rules:** a player who joins takes the code in use and does not send the default one. If both change it within one second, the pilot wins. One second after any change the pilot's PC sends the code once more, so both always end equal.
+- **Safety:** the DLL has no network code. If a function is missing or `avLuaDevice` is not as expected, it says so in `dcs.log` and stays a plain device.
+- **Tested outside the game, with the real `CockpitBase.dll` 2.9.34 and memory in place of the network:** registration, late joiner, leaving and coming back, all 448 codes in both directions, 20,000 rounds of random changes with a slow link: no different codes at the end. `bin` and `bin-mt` have the same `CockpitBase.dll`.
+- **Not tested:** loading in the game, the real network, the real update of `avLuaDevice`, and two players with different versions of the mod. Both need the same files: the crew data is read device by device, so an extra device on one side could break it.
+- **Log:** `A-29B SYNC` (DLL: `loaded`, `ready: 1 values, seat N`) and `A-29B crew: laser code 1511 sent / received / refused`.
+- **Test:** (1) alone: the mission loads, the log has `ready`, the code still changes in the CMFD and the UFCP. (2) Two players: the instructor joins after the pilot has changed the code; change it from each seat; the instructor leaves and joins again. (3) With a GBU-12, check that the bomb follows the code set by the other player.
+- **Rollback:** remove the DLL from `entry.lua`, and `CREW_SYNC` from `devices.lua` and `device_init.lua`.
+
+### Study: what else has to be shared (nothing below is implemented)
+
+Read from the code. What DCS already does by itself between the two seats is not known: the `A-29B crew` log lines of two players will show it (battery, generator, gear, flaps, throttle, mass, late arm). Do not share what already follows.
+
+**Three ways to share, one for each kind of data**
+
+| Way | For | Late joiner |
+|---|---|---|
+| **Value** (works in the test version) | one number with a range: code, frequency, limit, selected waypoint | receives it from DCS |
+| **Record** (message, to be added to the DLL) | waypoints and other lists; latitude and longitude need 64 bits (a value has 24 bits, about 0.4 m or worse) | the pilot's PC sends the whole list on `NetCrewMemberAttach` |
+| **Request** (message to the PC in charge) | actions that must happen once: weapon release, jettison, chaff and flares, engine start | nothing to send |
+
+Sharing the state is safer than repeating the key presses: a lost or repeated press leaves the two sides different for the rest of the flight. The UFCP also types in fields, so a repeated key would edit the page of the other player.
+
+**Systems**
+
+| System | Where the state is | Way | Group |
+|---|---|---|---|
+| Waypoints, marks, areas, threats | `nav_fyt_list` in `CMFD/nav.lua` (0 to 99), a local table. Every change goes through `CMFD_NAV_SET_*`, `CMFD_NAV_SET_OAP_*` or a DTC file | record: number, latitude, longitude, elevation, time, offset, type, radius, code, points | 1 |
+| Selected waypoint | `nav_fyt`, asked through `CMFD_NAV_FYT_SET`, shown in `CMFD_NAV_FYT` | value | 1 |
+| Offset point, DTK, cruise and navigation mode | `UFCP/oap.lua`, `dtk.lua`, `nav.lua` | value | 1 |
+| QNH, radar altimeter and baro warnings, bingo, joker, G/speed/AOA limits, wingspan | `BFI_MB`, `UFCP_DAH_*`, `UFCP_FUEL_*`, `UFCP_LMT_*`, `UFCP_WS`; the UFCP pages also keep local copies | value | 2 |
+| NAVAIDS: ILS, VOR, ADF, course, heading bug | `UFCP/navaids.lua`, `ADHSI_COURSE`, `ADHSI_ILS_FREQ`, `ADHSI_HDG_SEL` | value | 2 |
+| COM 1 and COM 2, transponder | locals of `ufcp_com1.lua`, `ufcp_com2.lua`, `xpdr.lua`; the frequency is also in the DCS radio device | value; first check what the DCS radio already sends | 2 |
+| Mission time, stopwatch, EGI alignment | `UFCP/time.lua`, `egi.lua`, `clock.lua` | value (start time, not the running count) | 2 |
+| Master mode (NAV, A/G, A/A) | `AVIONICS_MASTER_MODE` | value | 3 |
+| Mass, late arm, selected weapon and station, release type, quantity, interval, fuze, bay selection | `weapon_system.lua`, `CMFD/sms.lua`; `select_station` must be called on both sides | value | 3 |
+| Laser code of the bomb | taken by `avSimplest.dll` on the PC that releases | done by the laser code, to be confirmed with a bomb | 3 |
+| Release, jettison, chaff, flares, gun | `launch_station`, `emergency_jettison`, `drop_flare`, `drop_chaff` | request: one PC does it. Without this rule there may be two bombs, or none | 3 |
+| Loaded weapons | storages read by each PC | nothing at first: check with two players if DCS updates them | 3 |
+| FLIR: line of sight, track, zoom, mode, polarity, laser on | inside `avSimplestFLIR`; the params only show it | value at about 10 Hz from the player who holds the turret, and the other one follows. The hardest: the DLL has no command to set the angle directly. `FLIR_LOOK_*` can take the other turret to a point on the ground | 4 |
+| Battery, generator, avionics, fuel, engine, fire, de-ice, trim, autopilot | `electric_system.lua` (state from the switches), `engine.lua`, `fuel.lua`, `autopilot.lua`, flight model DLL | first the two-player log; then the switch position as a value, applied with `performClickableAction` | 5 |
+| Exterior lights, canopy, gear, flaps, air brake | each script and the aircraft arguments | the same | 5 |
+| Failures and warnings | flight model DLL of the player who flies, `alarm.lua` | value, from that PC only | 5 |
+
+**Stays separate for each seat:** CMFD pages, SOI, declutter and brightness, the UFCP page being typed, HSD range and layers, interior lights, seat and stick position, phone, checklist, chronometer. The real aircraft also has its own displays in the back.
+
+**Rules for all of them**
+
+1. One owner for each value: the last change wins, and the pilot decides a conflict (as in the laser code).
+2. A player who joins receives and never sends the start values, or he would erase the work of the pilot.
+3. What the mission or the DTC loads is sent as well: the DTC file may exist on one PC only.
+4. A received change must not be sent back.
+5. A UFCP page open for typing is not overwritten; the new value appears when the page closes.
+6. Values change by hand, so the traffic is small: 4 bytes in each exchange when nothing changes. Only the FLIR needs a constant flow.
+
+**Order:** laser code (this test) → group 1, waypoints → group 2, UFCP data → group 3, weapons → group 4, FLIR → group 5, only what the two-player log shows as separate. Each group is one test with two players. Group 1 needs the records in the DLL.
+
+**To find out in the first two-player test:** the `A-29B crew` lines of both `dcs.log`; whether a bomb released from the back seat leaves the aircraft; whether both see the same number of weapons; whether the frequency changed by one is heard by the other.
