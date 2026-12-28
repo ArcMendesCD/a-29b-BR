@@ -733,3 +733,11 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **Checked outside DCS (`test_physics.cpp`, all tests pass):** with 10 to 30 commands per second the speed jumps of a short movement fall by 95%; at most 7% of the travel behind the pilot in short movements and 23% in fast long ones (16% before). Same exports and imports in the DLL.
 - **Not changed:** the control surfaces outside still move in the same steps.
 - **Status:** not tested in DCS. Rollback: `Dev/stick_v1/antes/A29B_EFM.dll`.
+
+## Broken propeller flickers in the rear seat (2026-12-27)
+
+- **Report (two players, belly landing):** the pilot sees the bent blades correctly. In the rear seat the propeller is half transparent and changes between two positions.
+- **Likely cause, from the code:** the strike is calculated by the flight model of each PC. The one in the rear may miss it, and draw argument 450 (bent blades) is not sent over the network, so two different propellers are drawn in turns. Not measured.
+- **Change:** the pilot's PC sends "propeller broken" in a free bit of the crew value `ALARM` (`crew_sync_api.lua`, `alarm.lua`). In the rear seat the EFM breaks its own propeller, stops the engine and shows the bent blades (`follow_pilot_propeller`). A repair undoes it. Bent blades that have stopped always use the same angle (argument 407 = 0) on both PCs.
+- **Unknown:** if DCS lets the DLL set argument 407 at that moment. If not, the two angles can still differ.
+- **Checked outside DCS:** all checks of `test_physics.cpp` pass, three of them new. **Status:** not tested in DCS.

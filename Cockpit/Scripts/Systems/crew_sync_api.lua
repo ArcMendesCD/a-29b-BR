@@ -67,7 +67,8 @@ end
 
 -- The rear PC has its own flight model, which does not get the pilot's inputs: with two players the alarms are the ones of
 -- the pilot. CREW_ALARM is written by alarm.lua, 0 = use your own.
-CREW_ALARM = {STALL = 1, OVER_G = 2, SPEED = 4, PULL_UP = 8, GEAR = 16, GEAR_DAMAGE = 32, FLAPS_JAM = 64}
+CREW_ALARM = {STALL = 1, OVER_G = 2, SPEED = 4, PULL_UP = 8, GEAR = 16, GEAR_DAMAGE = 32, FLAPS_JAM = 64,
+    PROP_BROKEN = 128}         -- not an alarm: read by A29B_EFM.dll in the rear seat
 local crew_alarm = get_param_handle("CREW_ALARM")
 function crew_pilot_alarm(bit, own)
     local bits = crew_alarm:get() - 1
