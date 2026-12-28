@@ -1,4 +1,5 @@
 dofile(LockOn_Options.script_path.."CMFD/CMFD_MAP_defs.lua")
+dofile(LockOn_Options.script_path.."Systems/crew_sync_api.lua")
 
 -- Part of the page shown by each CMFD (OSS 25)
 for i = 1, 2 do get_param_handle("CMFD" .. i .. "_ADHSI_VIEW"):set(ADHSI_VIEW_IDS.SPLIT) end
@@ -68,6 +69,16 @@ local function turn_hdg_bug(degrees)
     adhsi_hdg_sel = (adhsi_hdg_sel + degrees) % 360
 end
 
+-- Selected heading and source of navigation, the same in both seats. While the button is held only the last value is sent.
+local shared_nav = 0
+local crew_adhsi = crew_share("ADHSI", function()
+    if not hdg_hold then shared_nav = math.floor(adhsi_hdg_sel + 0.5) % 360 + adhsi_ans_mode * 360 end
+    return shared_nav
+end, function(value)
+    hdg_hold = nil
+    adhsi_hdg_sel, adhsi_ans_mode = value % 360, math.floor(value / 360)
+end)
+
 local function update_hdg_hold()
     if not hdg_hold then return end
     hdg_hold.time = hdg_hold.time + update_time_step
@@ -83,6 +94,7 @@ local function update_hdg_hold()
 end
 
 function update_adhsi()
+    crew_adhsi.update(update_time_step)
     update_hdg_hold()
     adhsi_dtk_hdg = ADHSI_DTK_HDG:get()
     adhsi_dtk_dist = ADHSI_DTK_DIST:get()

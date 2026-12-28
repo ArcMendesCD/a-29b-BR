@@ -2,6 +2,13 @@
 -- Game profile, not real data: airframe and motor scaled from DCS's own AIM-9M/AIM-9X, wide-angle seeker from the Piranha kit.
 -- The names are our own so they cannot clash with other mods that carry the same 3D model.
 
+-- Numbers of our missiles for DCS, the same on every PC. With WSTYPE_PLACEHOLDER DCS uses "largest number so far + 1", which changes
+-- with the installed modules and mods: the other players then did not see the missile, neither on the wing nor in flight.
+-- If another mod takes one of them, dcs.log says "already declared in table MissileTable".
+-- 341 and 342 belong to the S-24A and S-24B of the MiG-21bis. DCS uses 1 to 473 and 11031 to 11093; 474 to 11030 was free.
+local HELLFIRE_NUMBER = 7341
+local MAA1B_NUMBER = 7342
+
 local MAA1B_MASS = 90.0
 local LAU7_MASS  = 41.0
 
@@ -11,7 +18,7 @@ local MAA1B =
 	name			= "A29B_MAA1B",
 	user_name		= _("MAA-1B Piranha"),
 	display_name_short = "MAA-1B",
-	wsTypeOfWeapon	= {wsType_Weapon,wsType_Missile,wsType_AA_Missile,WSTYPE_PLACEHOLDER},
+	wsTypeOfWeapon	= {wsType_Weapon,wsType_Missile,wsType_AA_Missile,MAA1B_NUMBER},
 	Escort			= 0,
 	Head_Type		= 1,	-- IR
 	sigma			= {2, 2, 2},
@@ -75,7 +82,7 @@ local MAA1B =
 			life	 = 1,
 			fire	 = {0, 1},
 			username = "MAA-1B",
-			index	 = WSTYPE_PLACEHOLDER,
+			index	 = MAA1B_NUMBER,
 		},
 	},
 
@@ -149,7 +156,7 @@ local HELLFIRE =
 	class_name		= "wAmmunitionLaserHoming",
 	model			= "agm-114K",
 
-	wsTypeOfWeapon 	= {wsType_Weapon,wsType_Missile,wsType_AS_Missile,WSTYPE_PLACEHOLDER},
+	wsTypeOfWeapon 	= {wsType_Weapon,wsType_Missile,wsType_AS_Missile,HELLFIRE_NUMBER},
 
 	shape_table_data =
 	{
@@ -159,7 +166,7 @@ local HELLFIRE =
 			fire  = {0, 1};
 			name  	 = "A29B_AGM114K";
 			username = "A29B_AGM114K";
-			index 	 = WSTYPE_PLACEHOLDER,
+			index 	 = HELLFIRE_NUMBER,
 		},
 	},
 

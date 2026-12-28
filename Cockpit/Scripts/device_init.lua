@@ -68,6 +68,7 @@ end
 -- Seat of this player and crew events
 creators[devices.CREW]            = {"avLuaDevice"           ,LockOn_Options.script_path.."Systems/crew.lua"}
 creators[devices.AIRFRAME_SOUND]  = {"avLuaDevice"           ,LockOn_Options.script_path.."Systems/airframe_sound.lua"}
+creators[devices.CREW_SYNC]       = {"A29B::avSyncDevice"    ,LockOn_Options.script_path.."Systems/crew_sync.lua"}
 
 creators[devices.AUTOSTART]       = {"avLuaDevice"           ,LockOn_Options.script_path.."Systems/autostart.lua"}
 

@@ -6,6 +6,10 @@ dofile(LockOn_Options.script_path.."functions.lua")
 dofile(LockOn_Options.script_path.."utils.lua")
 dofile(LockOn_Options.script_path.."Systems/weapon_system_api.lua")
 dofile(LockOn_Options.script_path.."Systems/avionics_api.lua")
+dofile(LockOn_Options.script_path.."Systems/weapon_system_drag.lua")
+dofile(LockOn_Options.script_path.."Systems/crew_sync_api.lua")
+dofile(LockOn_Options.script_path.."Systems/crew_weapons.lua")
+dofile(LockOn_Options.script_path.."Systems/crew_sms.lua")
 
 startup_print("weapon: load")
 
@@ -145,11 +149,23 @@ end
 
 -- dofile(LockOn_Options.script_path.."dump.lua")
 
+local function station_info_of(i) return crew_weapons_station(i, dev:get_station_info(i)) end
+
+-- Once in each update(): the numbers of this PC go to the other player
+local function update_crew_weapons()
+    local infos = {}
+    for i = 0, 4 do infos[i] = dev:get_station_info(i) end
+    crew_weapons_update(update_time_step, infos, wpn_guns_l)
+    wpn_guns_l, wpn_guns_r = crew_weapons_rounds(wpn_guns_l), crew_weapons_rounds(wpn_guns_r)
+end
+
 local function update_storages()
     wpn_sto_total_count = {}
+    local drag = 0
     for i = 0, station_count-1 do
-        local station_info = dev:get_station_info(i)
+        local station_info = station_info_of(i)
         -- dump("STA", station_info )
+        drag = drag + wpn_station_drag(i, station_info)
         local wname = get_wpn_weapon_name(station_info["CLSID"])
         wpn_sto_name[i+1] = wname
         wpn_sto_count[i+1] = station_info["count"]
@@ -193,6 +209,7 @@ local function update_storages()
     end
     WPN_GUNS_L:set(wpn_guns_l)
     WPN_GUNS_R:set(wpn_guns_r)
+    set_wpn_drag(drag)
 end
 
 local function is_wpn_laser_guided(name)
@@ -261,12 +278,12 @@ end
 local function update_aa_sel_next(byname)
     local name = ""
     if wpn_aa_sel ~= 0  then 
-        local station = dev:get_station_info(wpn_aa_sel - 1)
+        local station = station_info_of(wpn_aa_sel - 1)
         name = station["CLSID"]
     end
     local sequence = sms_search_sequence[wpn_aa_sel + 1]
     for k, pos in pairs(sequence) do
-        station = dev:get_station_info(pos - 1)
+        station = station_info_of(pos - 1)
         if station.weapon.level3 == wsType_AA_Missile and station["count"] > 0 then
             -- log.info("name=".. (get_wpn_weapon_name(name) or " ") .." sms_name=" .. (get_wpn_weapon_name(station["CLSID"]) or " ") .. " "..tostring(byname).." "..tostring(not byname))
             if (not byname) or name == station["CLSID"] then
@@ -390,8 +407,6 @@ local function update_master_mode_changed()
     master_mode_last = master_mode
 end
 
-local Ralt_last = 1600
-local Balt_last = 1600
 
 local wpn_target
 
@@ -417,10 +432,10 @@ dofile(LockOn_Options.script_path.."FLIR/flir_config.lua")
 local FLIR = {
     STATUS = get_param_handle("FLIR_STATUS"),
     CAGED = get_param_handle("FLIR_CAGED"),
-    TGT_AVAILABLE = get_param_handle("FLIR_TGT_AVAILABLE"),
-    TGT_LAT = get_param_handle("FLIR_TGT_LAT"),
-    TGT_LON = get_param_handle("FLIR_TGT_LON"),
-    TGT_ALT = get_param_handle("FLIR_TGT_ALT"),
+    TGT_AVAILABLE = get_param_handle("FLIR_PT_AVAILABLE"),
+    TGT_LAT = get_param_handle("FLIR_PT_LAT"),
+    TGT_LON = get_param_handle("FLIR_PT_LON"),
+    TGT_ALT = get_param_handle("FLIR_PT_ALT"),
 }
 local WPN_CCRP_FLIR = get_param_handle("WPN_CCRP_FLIR")     -- 1: CCRP is aiming at the FLIR point
 local wpn_ccrp_flir_target
@@ -514,6 +529,84 @@ wpn_ccip_delayed_target.lat_m = 0
 wpn_ccip_delayed_target.lon_m = 0
 wpn_ccip_delayed_target.alt_m = 0
 
+-- Height of the ground for the CCIP, from the terrain. The altitude of a mission waypoint is the one to fly, not the one of the
+-- ground: used as the target height it put the piper beyond the real impact point.
+local Terrain = require('terrain')
+local CCIP_LEVEL_STEPS = 4
+local ccip_level            -- m, height of the last CCIP impact point
+local ccip_level_flat       -- m, CCIP R: ground under the aircraft, kept above the range of the radar altimeter
+
+local function get_ground_height(x, z)
+    local ok, height = pcall(Terrain.GetHeight, x, z)
+    return ok and height or nil
+end
+
+local function is_ccip_valid(valid) return valid and valid ~= 0 end
+
+-- Sets the height of the target and runs calculate(level), which returns the impact point first (x, z) and then its results.
+-- On sloping ground the height depends on the impact point: a few steps from the last solution find it.
+local function solve_ccip(flat, calculate)
+    local x, y, z = sensor_data.getSelfCoordinates()
+    local below = get_ground_height(x, z) or y - sensor_data.getRadarAltitude()
+    if not ccip_level_flat or sensor_data.getRadarAltitude() < 1600 then ccip_level_flat = below end
+    if flat then
+        set_target_level(ccip_level_flat)
+        return calculate(ccip_level_flat)
+    end
+
+    local level = ccip_level
+    if not level or level >= y then level = below end
+    local last_error, gain = 0, 1
+    local result
+    for i = 1, CCIP_LEVEL_STEPS do
+        set_target_level(level)
+        result = {calculate(level)}
+        local ground = is_ccip_valid(result[3]) and get_ground_height(result[1], result[2])
+        if not ground then
+            ccip_level = nil        -- start again from the ground under the aircraft
+            break
+        end
+        local err = ground - level
+        ccip_level = level
+        if math.abs(err) < 0.5 then break end
+        if err * last_error < 0 then gain = gain * 0.5 end      -- steep slope: it jumps from one side to the other
+        last_error = err
+        level = math.min(level + err * gain, y - 1)
+        ccip_level = level
+    end
+    return unpack(result, 1, 8)
+end
+
+-- Impact point from the distance (3D) given by the DLL, along the ground track
+local function get_impact_point(level, dist)
+    local x, y, z = sensor_data.getSelfCoordinates()
+    local vx, _, vz = sensor_data.getSelfVelocity()
+    local gs = math.sqrt(vx * vx + vz * vz)
+    if gs < 1 then return x, z end
+    local horiz = math.sqrt(math.max(0, dist * dist - (y - level) * (y - level)))
+    return x + horiz * vx / gs, z + horiz * vz / gs
+end
+
+-- Point where a line from the aircraft meets the ground. ux, uz: horizontal direction; slope: height change per metre.
+local function get_line_ground_point(x, y, z, ux, uz, slope)
+    local near, far = 0
+    for dist = 50, 30000, 50 do
+        local ground = get_ground_height(x + ux * dist, z + uz * dist)
+        if not ground then return end
+        if y + slope * dist <= ground then
+            far = dist
+            break
+        end
+        near = dist
+    end
+    if not far then return end
+    for i = 1, 8 do
+        local dist = (near + far) / 2
+        if y + slope * dist <= get_ground_height(x + ux * dist, z + uz * dist) then far = dist else near = dist end
+    end
+    return x + ux * far, get_ground_height(x + ux * far, z + uz * far), z + uz * far
+end
+
 local function  update_ccip_delayed()
     if ((master_mode == AVIONICS_MASTER_MODE_ID.CCIP or master_mode == AVIONICS_MASTER_MODE_ID.CCIP_R) and wpn_ag_sel > 0 and wpn_sto_count[wpn_ag_sel]>0 and wpn_sto_type[wpn_ag_sel] == WPN_WEAPON_TYPE_IDS.AG_UNGUIDED_BOMB and WPN.CCIP_DELAYED:get() == 1)  then
         
@@ -542,6 +635,7 @@ local function  update_ccip_delayed()
         target_elevation = new_elevation - p_pitch * c
 
 
+        set_target_level(wpn_ccip_delayed_target.alt_m)
         local valid, az, el, travel_dist = Calculate()
         local vx, vy, vz = sensor_data.getSelfVelocity()
         local gs = math.sqrt(vx*vx + vz*vz)
@@ -619,6 +713,8 @@ local function calculate_laser_missile(x, y, z)
     return 1, az, el, dist, dist / 300      -- about 300 m/s average
 end
 
+local WPN_CCIP_RANGE = get_param_handle("WPN_CCIP_RANGE")      -- range arc of the piper, HUD_GRID.lua
+
 local function  update_ccip()
     local valid = 0
     local az = 0
@@ -626,38 +722,23 @@ local function  update_ccip()
     local travel_dist = -1
     local fly_time = -1
     local breakaway = 0
+    local range = -1            -- m, straight line to the impact point
 
     local master_mode = get_avionics_master_mode()
     if ((master_mode == AVIONICS_MASTER_MODE_ID.CCIP or master_mode == AVIONICS_MASTER_MODE_ID.CCIP_R) and wpn_ag_sel > 0 and wpn_sto_count[wpn_ag_sel]>0) or (master_mode == AVIONICS_MASTER_MODE_ID.GUN or master_mode == AVIONICS_MASTER_MODE_ID.GUN_R)  then
         local x, y, z = sensor_data.getSelfCoordinates()
         local p_roll = sensor_data:getRoll()
         local p_pitch = sensor_data:getPitch()
-        local Ralt = sensor_data.getRadarAltitude()
-        local Balt = sensor_data.getBarometricAltitude()
         local Vx0, Vy0, Vz0 = sensor_data.getSelfVelocity()
         local V0 = math.sqrt(Vx0 * Vx0 + Vy0 * Vy0 + Vz0 * Vz0)
         local gs = get_avionics_gs()
-        local h0 = 0
-
-
-        if Ralt < 1600 then 
-            Ralt_last = Ralt
-            Balt_last = Balt
-        else
-        end
-        h0 = y - (Ralt_last + Balt - Balt_last) * math.cos(math.abs(p_pitch)) * math.cos(math.abs(p_roll))
-        if master_mode == AVIONICS_MASTER_MODE_ID.CCIP or master_mode == AVIONICS_MASTER_MODE_ID.GUN then
-            if UFCP.OAP_ENABLED:get() == 1 then
-                h0 = CMFD.NAV_OAP_ALT_M:get()
-            else 
-                h0 = CMFD.NAV_FYT_ALT_M:get()
-            end
-        end
- 
-        set_target_level(h0)
+        local flat = master_mode == AVIONICS_MASTER_MODE_ID.CCIP_R or master_mode == AVIONICS_MASTER_MODE_ID.GUN_R
 
         if master_mode == AVIONICS_MASTER_MODE_ID.GUN or master_mode == AVIONICS_MASTER_MODE_ID.GUN_R then
-            local _valid, tx, ty, tz, fly_time, breakaway = CalculateGunA2G(V0)
+            local _, _, _valid, tx, ty, tz, fly_time, breakaway = solve_ccip(flat, function()
+                local ok, ix, iy, iz, time, away = CalculateGunA2G(V0)
+                return ix, iz, ok, ix, iy, iz, time, away
+            end)
             valid = _valid
             if _valid then
                 local dx = -x + tx
@@ -683,26 +764,42 @@ local function  update_ccip()
                 local dist = 0;
 
                 valid = valid and dy < 0
+                range = math.sqrt(dx * dx + dy * dy + dz * dz)
                 az = dif_hdg
                 el = target_elevation
             end
         elseif wpn_sto_type[wpn_ag_sel] == WPN_WEAPON_TYPE_IDS.AG_UNGUIDED_BOMB then
-            valid, az, el, travel_dist = Calculate()
+            valid, az, el, travel_dist = select(3, solve_ccip(flat, function(level)
+                local ok, a, e, dist = Calculate()
+                local ix, iz = get_impact_point(level, dist or 0)
+                return ix, iz, ok, a, e, dist
+            end))
             fly_time=travel_dist / gs
         elseif is_wpn_laser_missile(wpn_sto_name[wpn_ag_sel]) then
             valid, az, el, travel_dist, fly_time = calculate_laser_missile(x, y, z)
         elseif is_wpn_laser_rocket(wpn_sto_name[wpn_ag_sel]) then
-            valid, az, el, travel_dist, fly_time = calculate_laser_rocket(h0, x, y, z, p_pitch, p_roll, Vx0, Vy0, Vz0)
+            valid, az, el, travel_dist, fly_time = select(3, solve_ccip(flat, function(level)
+                local ok, a, e, dist, time = calculate_laser_rocket(level, x, y, z, p_pitch, p_roll, Vx0, Vy0, Vz0)
+                local ix, iz = get_impact_point(y, dist)        -- this distance is horizontal
+                return ix, iz, ok, a, e, dist, time
+            end))
+            range = math.sqrt(travel_dist * travel_dist + (y - (ccip_level or ccip_level_flat)) ^ 2)
         elseif wpn_sto_type[wpn_ag_sel] == WPN_WEAPON_TYPE_IDS.AG_UNGUIDED_ROCKET then
-            valid, az, el, travel_dist = CalculateRocket()
+            valid, az, el, travel_dist = select(3, solve_ccip(flat, function(level)
+                local ok, a, e, dist = CalculateRocket()
+                local ix, iz = get_impact_point(level, dist or 0)
+                return ix, iz, ok, a, e, dist
+            end))
+            range = travel_dist
             fly_time=travel_dist / gs
         end
     end
+    if not is_ccip_valid(valid) then range = -1 end
+    WPN_CCIP_RANGE:set(range or -1)
     if valid == 0 then
         az=0
         el=0
         fly_time=-1
-        range=-1
         breakaway = 0
     end
     WPN_CCIP_PIPER_AVAILABLE:set(valid)
@@ -987,12 +1084,42 @@ local function update_lost_wing()
     end
 end
 
+-- Settings kept in this file, shared with the other player by crew_sms.lua
+crew_sms_update = crew_sms_create({
+    ag = {6, function() return wpn_ag_sel end, function(value)
+        wpn_ag_sel = value
+        set_wpn_ag_sel(value)
+        if value > 0 then
+            wpn_ag_name = wpn_sto_name[value] or ""
+            wpn_ag_qty = wpn_sto_total_count[wpn_ag_name] or 0
+        end
+        dev:select_station(value - 1)
+    end},
+    aa = {
+        {6, function() return wpn_aa_sel end, function(value)
+            wpn_aa_sel = value
+            set_wpn_aa_sel(value)
+            wpn_aa_name = value > 0 and wpn_sto_name[value] or ""
+            wpn_aa_qty = wpn_sto_total_count[wpn_aa_name] or 0
+            dev:select_station(value - 1)
+        end},
+        {3, function() return wpn_aa_sight end, function(value) wpn_aa_sight = value end},
+        {2, function() return wpn_aa_rr_src end, function(value) wpn_aa_rr_src = value end},
+        {2, function() return wpn_aa_slv_src end, function(value) wpn_aa_slv_src = value end},
+        {2, function() return wpn_aa_cool end, function(value) wpn_aa_cool = value end},
+        {2, function() return wpn_aa_scan end, function(value) wpn_aa_scan = value end},
+        {2, function() return wpn_aa_limit end, function(value) wpn_aa_limit = value end},
+    },
+})
+
 function update()
 
     time_elapsed = time_elapsed + update_time_step
     update_cm_program()
+    update_crew_weapons()
     update_storages()
     update_lost_wing()
+    crew_sms_update(update_time_step)
     update_master_mode_changed()
 
 
@@ -1171,7 +1298,7 @@ function SetCommand(command,value)
             wpn_ej_timeout = 0.5;
             for i=1,5 do
                 local param = get_param_handle("WPN_POS_"..tostring(i).."_SEL")
-                local station = dev:get_station_info(i-1)
+                local station = station_info_of(i-1)
                 if station.weapon.level3 ~= wsType_AA_Missile and (station.count > 0 or station.container) then
                     set_wpn_sto_jet(i,1)
                     param:set(1)
@@ -1235,28 +1362,18 @@ function SetCommand(command,value)
 
                 wpn_ccip_delayed_target = {}
 
-                local Ralt = sensor_data.getRadarAltitude()
-                local Balt = sensor_data.getBarometricAltitude()
-
-                if Ralt < 1600 then 
-                    Ralt_last = Ralt
-                    Balt_last = Balt
-                else
+                local ux, uz = math.sin(t_hdg + math.pi/2), math.cos(t_hdg + math.pi/2)
+                local slope = math.tan(t_pitch)
+                local tx, ty, tz
+                if master_mode == AVIONICS_MASTER_MODE_ID.CCIP then tx, ty, tz = get_line_ground_point(x, y, z, ux, uz, slope) end
+                if not tx then      -- CCIP R, or no terrain under the mark: flat ground
+                    ty = ccip_level_flat or y - sensor_data.getRadarAltitude()
+                    local t_dist = (ty - y) / slope
+                    tx, tz = x + t_dist * ux, z + t_dist * uz
                 end
-                local h0 = y - (Ralt_last + Balt - Balt_last) * math.cos(math.abs(p_pitch)) * math.cos(math.abs(p_roll))
-                if master_mode == AVIONICS_MASTER_MODE_ID.CCIP or master_mode == AVIONICS_MASTER_MODE_ID.GUN then
-                    if UFCP.OAP_ENABLED:get() == 1 then
-                        h0 = CMFD.NAV_OAP_ALT_M:get()
-                    else 
-                        h0 = CMFD.NAV_FYT_ALT_M:get()
-                    end
-                end
-        
-                local t_dist = (h0-y) / math.tan (t_pitch);
-                
-                wpn_ccip_delayed_target.lat_m = x + t_dist * math.sin(t_hdg + math.pi/2)
-                wpn_ccip_delayed_target.lon_m = z + t_dist * math.cos(t_hdg + math.pi/2)
-                wpn_ccip_delayed_target.alt_m = h0 
+                wpn_ccip_delayed_target.lat_m = tx
+                wpn_ccip_delayed_target.lon_m = tz
+                wpn_ccip_delayed_target.alt_m = ty
 
                 wpn_ripple_count = wpn_ripple_count + 1
                 WPN.CCIP_DELAYED:set(1);

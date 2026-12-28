@@ -1390,3 +1390,170 @@ Branch `pipo/hsd-nav`, Lua only. Asked by Pipo: thinner aircraft on both pages, 
 - **First test in DCS failed:** all the CMFD pages were drawn on top of each other. `dcs.log`: `CMFD_HSD.lua:128: attempt to index field 'element_params' (a string value)`. DCS gives a table with one item, stored in an element, back as the item itself; the code added items to it after `Add`. The page file stopped there and the pages that were already loaded lost their conditions. **Rule:** build `element_params` and `controllers` complete, then set them once; never index them on the element. Fixed; the offline test now copies this behaviour and gives the same error with the old code.
 - **To check in DCS:** line thickness, wind, route with a real mission, rear CMFDs.
 - **Result:** tested in DCS by Pipo on 2026-12-27, together with the other changes of that day, and approved ("everything perfect"). The items were not reported one by one.
+
+## Two players in the same aircraft: study of a sync channel (December 27, 2026)
+
+- **Question (Pipo):** if one player changes the laser code, does it change for the other one?
+- **Today:** with one player, yes: both seats and the UFCP use the same `FLIR_LASER_CODE`. With two players, each computer runs its own copy of the cockpit scripts and nothing sends the code to the other one. This was deduced from the code, not tested with two players.
+- **A channel exists:** DCS has its own class for this, `cockpit::avSyncable`, exported by `CockpitBase.dll`. It sends values and messages between the crew of one aircraft through the DCS session, and gives a new crew member the current values. Lua cannot reach it; a small DLL can. This corrects the rear seat section, which only said that it is C++.
+- **Example:** `sync_device.cpp` of [pschiel/opsdcs](https://github.com/pschiel/opsdcs) (MIT licence), a device that shares chosen commands and cockpit parameters. Its author calls it experimental. Credit it if any code is used.
+- **Checked in DCS 2.9.34.31370, by reading the files:** all the 21 functions it needs exist in `bin` and `bin-mt`; the size of `avLuaDevice` (0xC0), of `avSyncable` (0x10) and the positions of the five functions it replaces are the same.
+- **Not usable:** the UH-60L mod opens its own network connection. Our rule is no network code in our DLLs (antivirus). `avSyncable` needs none.
+- **Risks:** these classes are not documented, so a DCS update can break them. The DLL must check them at start and turn itself off if something is different. Our compiler (zig) stores `std::function` in another way than the Microsoft one that DCS uses, so that part must be written by hand or built with the Microsoft compiler.
+- **Suggested plan:** a separate `A29B_sync.dll`, so that the flight model is not touched and the sync can be removed alone.
+  1. Load test with one player: no hang in `Spawn Objects`, no change in the cockpit.
+  2. Two players: only the laser code, changed from each seat, and a player who joins later.
+  3. If it works: waypoint, master arm, late arm and switches, in small groups.
+- **Limit:** the laser code alone does not make the FLIR shared. The turret, the track and the laser of each player stay separate until they are synchronised too.
+
+### 2026-12-27 — Test version: only the laser code (not yet tested in DCS)
+
+- **Goal:** prove the channel with one value before sharing anything else.
+- **Files:** `bin/A29B_sync.dll` (new; source and build script in `SYNC/src`), `Cockpit/Scripts/Systems/crew_sync.lua` (new), `devices.lua` and `device_init.lua` (device `CREW_SYNC`, the last one), `entry.lua` (DLL in `binaries`). The use of `avSyncable` follows `sync_device.cpp` of [pschiel/opsdcs](https://github.com/pschiel/opsdcs) (MIT, licence in `SYNC/LICENSE-opsdcs.txt`).
+- **How it works:** the script lists the values in `SYNC_CONFIG` (`NAME,min,max,steps|...`). For each one the DLL sends `SYNC_<NAME>_TX` when it changes and writes what arrives in the same param, in `_RX` and in the counter `_N`. The code is applied through the existing `FLIR_LASER_CODE_SET`.
+- **Rules:** a player who joins takes the code in use and does not send the default one. If both change it within one second, the pilot wins. One second after any change the pilot's PC sends the code once more, so both always end equal.
+- **Safety:** the DLL has no network code. If a function is missing or `avLuaDevice` is not as expected, it says so in `dcs.log` and stays a plain device.
+- **Tested outside the game, with the real `CockpitBase.dll` 2.9.34 and memory in place of the network:** registration, late joiner, leaving and coming back, all 448 codes in both directions, 20,000 rounds of random changes with a slow link: no different codes at the end. `bin` and `bin-mt` have the same `CockpitBase.dll`.
+- **Not tested:** loading in the game, the real network, the real update of `avLuaDevice`, and two players with different versions of the mod. Both need the same files: the crew data is read device by device, so an extra device on one side could break it.
+- **Log:** `A-29B SYNC` (DLL: `loaded`, `ready: 1 values, seat N`) and `A-29B crew: laser code 1511 sent / received / refused`.
+- **Test:** (1) alone: the mission loads, the log has `ready`, the code still changes in the CMFD and the UFCP. (2) Two players: the instructor joins after the pilot has changed the code; change it from each seat; the instructor leaves and joins again. (3) With a GBU-12, check that the bomb follows the code set by the other player.
+- **Rollback:** remove the DLL from `entry.lua`, and `CREW_SYNC` from `devices.lua` and `device_init.lua`.
+
+### Test build 2: result of the first two-player test, and what is shared now (2026-12-27)
+
+**Result of build 1 in DCS, on a server, Pipo in the rear seat:** the laser code follows in both directions. Not shared, as expected: radios, FLIR, waypoints. New findings: exterior lights and the gear flicker when the two seats disagree; gear warning and "speed" voice in the rear that the rear could not stop.
+
+**Cause of the flicker and of the false alarms:** each PC runs its own scripts and its own flight model, and each one writes the lights, gear, flaps, airbrake and canopy of the aircraft. The flight model in the rear never got the gear command, so it saw the gear down at high speed.
+
+**Shared now** (Lua only, the DLL is the same; list in `Systems/crew_sync_api.lua`):
+
+| What | Where | How |
+|---|---|---|
+| Radios COM 1 and COM 2, presets | `UFCP/crew_com.lua` | last change wins |
+| FLIR: point, zoom, polarity, cage | `CMFD/crew_flir.lua` | the last player to touch it holds it, the other turret follows (about 0.2 s behind) |
+| Laser on/off | `CMFD/crew_flir.lua` | both turrets fire; `LASER FIRING` and the HUD mark show if either fires. Each seat can switch it off |
+| Waypoints 0 to 99 (created, edited, offset, DTC) and the selected one | `CMFD/crew_nav.lua` | whole waypoint with a check sum and an answer, about 0.4 s each. Step of 1/1000 minute. The automatic change to the next waypoint is done by the pilot's PC |
+| Switches: exterior lights, ice protection, air conditioning, avionics, fuel, bleed, auto rudder, emergency speed brake, parking brake, mass, late arm, ELT, compass slave | `crew_switches.lua` | one position for the two cockpits (idea of Pipo, not as in the real aircraft): the switch of the other cockpit moves too, also with one player. The lights flash from the mission time |
+| Gear, flaps, airbrake, canopy | their scripts | the request goes to the flight model of both PCs |
+| Alarms: stall, over G, speed, pull up, gear, gear and flap damage | `alarm.lua`, `alarm_voice.lua` | the rear uses the ones of the pilot |
+
+- **Found in the tests:** DCS scales the values with 24 bit numbers, so whole numbers above 2^23 or in other ranges could arrive wrong by one. The ranges are now powers of 2.
+- **Tested outside the game** (`Dev/crew_sync/host_com.cpp`, real `CockpitBase.dll`, the real scripts of both players, simulated turret and flight model): each system from each seat, both at once, leaving and joining again, 6 random series with a slow link. All ended equal.
+- **Tested in DCS by two players on 2026-12-27: "everything works" (Pipo).** Not reported one by one: if a laser fired from the rear guides a bomb of the pilot; FLIR while slewing.
+- **Each seat keeps its own:** buttons, UFCP, volumes, brightness, interior lights. The electrical and start panels exist only in front and are not shared.
+- **Not shared:** weapon selection, master mode, NAVAIDS, fuel and altimeter settings, HSD lines and areas.
+- **Open:** the picture of the FLIR appears only on the left rear display.
+- **Both players need the same build:** the list of values is part of the crew data.
+
+### Rear seat: display of interest and gear knob (2026-12-27)
+
+- **Result of test build 2 in DCS, two players:** Pipo reports that everything works. Two things left, both in the rear seat.
+- **HOTAS did not move the FLIR until the display was changed and changed back.** The display of interest (DOI) started on number 1, the front left one, also for the player in the rear. Now a player who changes seat gets the display of the same side in his own cockpit (from the HUD: the left one, as there is no HUD in the rear), and MSMD RST does the same. `Systems/cmfds.lua`.
+- **The knob of the gear lever and the three gear lights were missing.** They are separate meshes (2, 27, 29, 71 and 0, 1, 3, 68, 69, 70) that the copy of the front cockpit left out. Added as 10 meshes and 5 nodes at the end of the file, same materials and arguments (`Dev/rear_gear_v1/build.py`). 113 -> 123 meshes, 8,300 more triangles, 59.3 -> 59.5 MB.
+- **Checks outside DCS:** everything that existed is byte-identical; front and rear parts match for all arguments at five values; the old script fails the new DOI test in the same way as in the game, the new one passes.
+- **Pending:** ModelViewer2 and DCS.
+- **Still missing in the rear, same cause:** warning lights (master caution, warning, fire, brake), autopilot and fuel panel lights, and the glass of the displays and instruments.
+- **Rollback:** `Dev/rear_gear_v1/antes/`.
+
+### Study: what else has to be shared (nothing below is implemented)
+
+Read from the code. What DCS already does by itself between the two seats is not known: the `A-29B crew` log lines of two players will show it (battery, generator, gear, flaps, throttle, mass, late arm). Do not share what already follows.
+
+**Three ways to share, one for each kind of data**
+
+| Way | For | Late joiner |
+|---|---|---|
+| **Value** (works in the test version) | one number with a range: code, frequency, limit, selected waypoint | receives it from DCS |
+| **Record** (message, to be added to the DLL) | waypoints and other lists; latitude and longitude need 64 bits (a value has 24 bits, about 0.4 m or worse) | the pilot's PC sends the whole list on `NetCrewMemberAttach` |
+| **Request** (message to the PC in charge) | actions that must happen once: weapon release, jettison, chaff and flares, engine start | nothing to send |
+
+Sharing the state is safer than repeating the key presses: a lost or repeated press leaves the two sides different for the rest of the flight. The UFCP also types in fields, so a repeated key would edit the page of the other player.
+
+**Systems**
+
+| System | Where the state is | Way | Group |
+|---|---|---|---|
+| Waypoints, marks, areas, threats | `nav_fyt_list` in `CMFD/nav.lua` (0 to 99), a local table. Every change goes through `CMFD_NAV_SET_*`, `CMFD_NAV_SET_OAP_*` or a DTC file | record: number, latitude, longitude, elevation, time, offset, type, radius, code, points | 1 |
+| Selected waypoint | `nav_fyt`, asked through `CMFD_NAV_FYT_SET`, shown in `CMFD_NAV_FYT` | value | 1 |
+| Offset point, DTK, cruise and navigation mode | `UFCP/oap.lua`, `dtk.lua`, `nav.lua` | value | 1 |
+| QNH, radar altimeter and baro warnings, bingo, joker, G/speed/AOA limits, wingspan | `BFI_MB`, `UFCP_DAH_*`, `UFCP_FUEL_*`, `UFCP_LMT_*`, `UFCP_WS`; the UFCP pages also keep local copies | value | 2 |
+| NAVAIDS: ILS, VOR, ADF, course, heading bug | `UFCP/navaids.lua`, `ADHSI_COURSE`, `ADHSI_ILS_FREQ`, `ADHSI_HDG_SEL` | value | 2 |
+| COM 1 and COM 2, transponder | locals of `ufcp_com1.lua`, `ufcp_com2.lua`, `xpdr.lua`; the frequency is also in the DCS radio device | value; first check what the DCS radio already sends | 2 |
+| Mission time, stopwatch, EGI alignment | `UFCP/time.lua`, `egi.lua`, `clock.lua` | value (start time, not the running count) | 2 |
+| Master mode (NAV, A/G, A/A) | `AVIONICS_MASTER_MODE` | value | 3 |
+| Mass, late arm, selected weapon and station, release type, quantity, interval, fuze, bay selection | `weapon_system.lua`, `CMFD/sms.lua`; `select_station` must be called on both sides | value | 3 |
+| Laser code of the bomb | taken by `avSimplest.dll` on the PC that releases | done by the laser code, to be confirmed with a bomb | 3 |
+| Release, jettison, chaff, flares, gun | `launch_station`, `emergency_jettison`, `drop_flare`, `drop_chaff` | request: one PC does it. Without this rule there may be two bombs, or none | 3 |
+| Loaded weapons | storages read by each PC | nothing at first: check with two players if DCS updates them | 3 |
+| FLIR: line of sight, track, zoom, mode, polarity, laser on | inside `avSimplestFLIR`; the params only show it | value at about 10 Hz from the player who holds the turret, and the other one follows. The hardest: the DLL has no command to set the angle directly. `FLIR_LOOK_*` can take the other turret to a point on the ground | 4 |
+| Battery, generator, avionics, fuel, engine, fire, de-ice, trim, autopilot | `electric_system.lua` (state from the switches), `engine.lua`, `fuel.lua`, `autopilot.lua`, flight model DLL | first the two-player log; then the switch position as a value, applied with `performClickableAction` | 5 |
+| Exterior lights, canopy, gear, flaps, air brake | each script and the aircraft arguments | the same | 5 |
+| Failures and warnings | flight model DLL of the player who flies, `alarm.lua` | value, from that PC only | 5 |
+
+**Stays separate for each seat:** CMFD pages, SOI, declutter and brightness, the UFCP page being typed, HSD range and layers, interior lights, seat and stick position, phone, checklist, chronometer. The real aircraft also has its own displays in the back.
+
+**Rules for all of them**
+
+1. One owner for each value: the last change wins, and the pilot decides a conflict (as in the laser code).
+2. A player who joins receives and never sends the start values, or he would erase the work of the pilot.
+3. What the mission or the DTC loads is sent as well: the DTC file may exist on one PC only.
+4. A received change must not be sent back.
+5. A UFCP page open for typing is not overwritten; the new value appears when the page closes.
+6. Values change by hand, so the traffic is small: 4 bytes in each exchange when nothing changes. Only the FLIR needs a constant flow.
+
+**Order:** laser code (this test) → group 1, waypoints → group 2, UFCP data → group 3, weapons → group 4, FLIR → group 5, only what the two-player log shows as separate. Each group is one test with two players. Group 1 needs the records in the DLL.
+
+**To find out in the first two-player test:** the `A-29B crew` lines of both `dcs.log`; whether a bomb released from the back seat leaves the aircraft; whether both see the same number of weapons; whether the frequency changed by one is heard by the other.
+
+## DCS closed by itself when the cockpit was released (2026-12-27, `A29B_sync.dll`)
+
+- **Report (two players, test build 2):** aircraft broken on the ground, instructor ejected, then the pilot ejected and DCS closed on both PCs.
+- **Evidence:** Windows recorded two crashes with code `c0000374` (damaged heap) that day, both with the sync DLL installed. In both dumps the call comes from `ccCockpitContext::release` in `CockpitBase.dll`, which deletes a Lua device and calls `free()`. `dcs.log` ends with `NetCrewMemberDetach` and has no error.
+- **Cause:** our device was allocated with `_aligned_malloc`. DCS does not use our factory to destroy it: it calls the virtual destructor and then `free()` of `ucrtbase.dll`.
+- **Fix (`SYNC/src/A29B_sync.cpp`):** the memory comes from `malloc` of the same library, and our own destructor function ends the shared values first (`device_delete`).
+- **Checked outside DCS with the real `CockpitBase.dll`:** the old code stops at the first release; the new one releases 200 devices and the heap is intact. The communication test still passes.
+- **Status:** not tested in DCS. To check: with one and with two players, eject, change aircraft and leave the mission.
+
+### 2026-12-27 — Weapons with two players: SMS of the rear seat, and the Hellfire that the rear player does not see (branch `pipo/crew-controls`)
+
+- **Report (test build 3b, Pipo in the rear):** with 4 Hellfires the pilot fired one. For the rear player all of them left the wings, the SMS still said 4, and neither the missile (F6) nor the explosion was seen. The pilot saw both.
+- **SMS:** each PC reads its own stock and the one of the rear PC did not change (`WPN_AG_QTY` stayed 4 in `dcs.log`). New `Systems/crew_weapons.lua`: the pilot's PC shares the number of each station, whether the launcher is still there, and the gun rounds; the rear PC shows these. `weapon_system.lua` reads the stations through it. Without the other player nothing changes.
+- **Missile not seen, probable cause, NOT confirmed:** the Hellfire is our own weapon with `WSTYPE_PLACEHOLDER`, so DCS gives it a number while loading, in load order (see `FLIR_LASER.md`). With other modules or mods installed the two PCs can have different numbers, and the rear PC then does not know what was fired. In the log of the rear PC a Mk-82, a DCS weapon with a fixed number, arrived with its name, and twice the mission script got an event about an object that does not exist. The number on the pilot's PC was not read.
+- **Would be the same for:** the Piranha, the tank and the smoke pods, which also use the placeholder. Not tested.
+- **To confirm:** with two players each PC now writes `A-29B crew: stores of this PC` in `dcs.log`, with the number of each weapon. Compare both logs. If they differ, the options are a fixed number of our own (one was refused for the FLIR pod: no model) or the Hellfire of DCS, whose seeker sees only 8 degrees.
+- **Checked outside DCS:** two simulated players with the real `CockpitBase.dll`: firing, empty station, lost launcher, gun burst, rearming, the other player leaving. The list of shared values is now full (64). **Status:** not tested in DCS.
+- **Not covered:** weapons fired by the rear player while he has the control.
+
+### 2026-12-28 — Fixed numbers for the Hellfire and the Piranha (branch `pipo/missile-numbers`)
+
+- **New from DCS (build 3c, Pipo in the rear, still on the ground):** the launchers of the pilot's Hellfires are drawn without missiles, while the SMS and the stock of the rear PC say 2 and 2. So the missiles are missing before any shot. On this PC the Hellfire has the number 544. The number on the pilot's PC was not read yet.
+- **How DCS gives the number:** `edObjects.dll` takes, for each table of models, the largest number in use + 1, one after the other. Any other module or mod changes the result, so two PCs can differ.
+- **Change, `missiles.lua`:** Hellfire 341 and Piranha 342, in `wsTypeOfWeapon` and in the `index` of the model. They were not found in the readable Lua files of DCS nor in the mods of Pipo; some files are encrypted. An automatic number cannot take them, because it always starts above the largest one.
+- **Risk:** the fixed number tried for the FLIR pod (9029) gave no model. Pods use another table and the reason is not known.
+- **To check in DCS:** alone first: missiles on the wing, launch, laser guidance, F6, and no `already declared in table MissileTable` with these names in `dcs.log`. Then with two players: missiles on the wing, F6 and explosion for the rear player.
+- **Two-player results of build 3c (Pipo, 2026-12-28):** the rear SMS counts the missile that the pilot fires; a GBU-12, a DCS weapon with a fixed number, was seen by the rear player from release to the end. This agrees with the suspicion.
+- **Not changed:** the tank and the smoke pods still have automatic numbers. **Status:** not tested in DCS. To undo: `WSTYPE_PLACEHOLDER` in the four places.
+
+### 2026-12-28 — Master mode and SMS settings shared by both seats (branch `pipo/missile-numbers`)
+
+- **Report (build 3c):** the pilot had CCRP selected and the SMS of the rear seat still showed CCIP.
+- **Cause:** the master mode and the settings of the SMS page were kept by each PC and never shared.
+- **Change:** new `Systems/crew_sms.lua`, used by `weapon_system.lua`. Shared both ways: master mode, selected A/G and A/A weapon, SGL/PAIR/SALVO, pulses, distance and time between impacts, SD, fuse, radar altimeter ranging, A/A options and the stations of the selective jettison. If both change the same thing within 1 s, the pilot wins.
+- **Not shared on purpose:** the emergency jettison and the modes of the UFCP pages (MARK, FIX, ACAL). NAV and LANDING follow the landing gear of each PC.
+- **`A29B_sync.dll`:** room for 96 values instead of 64 (70 used). Same exports and imports.
+- **Checked outside DCS:** two simulated players with the real `CockpitBase.dll`, 1500 rounds of random changes over a slow link: both always end equal. **Status:** not tested in DCS.
+
+### 2026-12-28 — Autopilot shared by both seats (branch `pipo/missile-numbers`)
+
+- **Report (build 3c, Pipo):** the autopilot was not the same in both seats.
+- **Change:** `autopilot.lua` shares AP on/off and its modes, and `CMFD/adhsi.lua` the selected heading and the source of navigation (EGI, VOR, GPS, ILS), both ways. The PC of the player who has the control steers; the other one keeps the same modes ready for the hand-over. With ALT each PC holds its own altitude at the moment it gets the mode, a few metres apart at most in level flight.
+- **Not shared:** the override button while it is held, and the trim.
+- **Checked outside DCS:** the real `autopilot.lua` and `adhsi.lua` on two simulated players, with 1500 rounds of random buttons over a slow link: both always end equal, and no commands are sent while nothing changes. **Status:** not tested in DCS.
+
+### 2026-12-28 — Multi-crew approved, and new numbers for the missiles (`v3.0.0`)
+
+- **DCS, build 3d, two players (Pipo):** "everything working". This includes the Hellfire for the rear player, the shared SMS and the shared autopilot.
+- **Problem found in `dcs.log` of that test:** `Object S-24A with id=341 already declared in table MissileTable`, and the same for the S-24B with 342. These two numbers are fixed in an encrypted file of the MiG-21bis, so build 3d took them from its rockets.
+- **How the free numbers were found:** the `MissileTable` of the running DCS was read, without writing to it. In use: 1 to 473 with gaps, and 11031 to 11093 (most of them AJS37). DCS gives the automatic numbers after the largest fixed one, so they cannot take a fixed number.
+- **Change, `missiles.lua`:** Hellfire 7341 and Piranha 7342. Nothing else in the missiles changed.
+- **To check in DCS:** both missiles on the wing and in flight, and no `already declared` line with S-24, A29B_AGM114K or A29B_MAA1B in `dcs.log`.

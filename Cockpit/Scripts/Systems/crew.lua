@@ -3,9 +3,11 @@
 dofile(LockOn_Options.script_path.."devices.lua")
 dofile(LockOn_Options.script_path.."REAR/REAR_defs.lua")
 dofile(LockOn_Options.script_path.."REAR/REAR_switches.lua")
+dofile(LockOn_Options.script_path.."command_defs.lua")
+dofile(LockOn_Options.script_path.."Systems/crew_switches.lua")
 
 local dev = GetSelf()
-local STEP = 0.2
+local STEP = 0.1
 make_default_activity(STEP)
 
 local LOG_PERIOD = 10       -- s between two state lines, only with two players on board
@@ -20,7 +22,7 @@ end
 
 -- Arguments of the cockpit model, and values shown on the displays
 local ARGUMENTS = {{"battery", 961}, {"generator", 962}, {"gear", 821}, {"flaps", 912}, {"throttle", 911}, {"mass", 781}, {"late_arm", 782}}
-local VALUES = {"CMFD1Format", "CMFD2Format", "CMFD3Format", "CMFD4Format", "CMFD_IND1", "CMFD_IND2", "CMFDDoi", "CMFD1_BRIGHT", "FLIR_STATUS", "WPN_AG_QTY", "UFCP_BRIGHT", "DC"}
+local VALUES = {"CMFD1Format", "CMFD2Format", "CMFD3Format", "CMFD4Format", "CMFD_IND1", "CMFD_IND2", "CMFDDoi", "CMFD1_BRIGHT", "FLIR_STATUS", "WPN_AG_QTY", "WPN_POS_1_TEXT", "WPN_POS_2_TEXT", "WPN_POS_4_TEXT", "WPN_POS_5_TEXT", "UFCP_BRIGHT", "DC"}
 local handles = {}
 for i, name in ipairs(VALUES) do handles[i] = get_param_handle(name) end
 
@@ -58,8 +60,14 @@ for _, event in ipairs({"NetCrewMemberAttach", "NetCrewMemberDetach", "NetCrewMe
     dev:listen_event(event)
 end
 
+local crew_control = get_param_handle("CREW_CONTROL")    -- seat that has the control of the aircraft. Read by crew_controls.lua
+crew_control:set(0)
+
 function CockpitEvent(event, value)
-    say("event "..tostring(event))
+    local seat_of_event = type(value) == "table" and value[1]
+    say("event "..tostring(event).." seat "..tostring(seat_of_event))
+    if event == "NetCrewMemberTakeControl" and seat_of_event then crew_control:set(seat_of_event)
+    elseif event == "NetCrewMemberDetach" and seat_of_event == crew_control:get() then crew_control:set(get_player_crew_index()) end
     if event == "NetCrewMemberAttach" then together = true
     elseif event == "NetCrewMemberDetach" then together = false end
 end
@@ -69,6 +77,7 @@ end
 
 function update()
     check_seat()
+    update_crew_switches(STEP)
     if together then
         log_time = log_time + STEP
         if log_time >= LOG_PERIOD then

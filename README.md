@@ -58,9 +58,17 @@
 
 ## Summary of Improvements (by Pipo)
 
-> **Latest Release:** [`v2.2.0`](https://github.com/peniku/a-29b-BR/releases/tag/v2.2.0) — Download `A-29B-v2.2.0.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
+> **Latest Release:** [`v3.0.0`](https://github.com/peniku/a-29b-BR/releases/tag/v3.0.0) — Download `A-29B-v3.0.0.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
 >
 > **Quick guide:** [active display, FLIR and GBU-12 in CCRP](docs/GBU-12_FLIR_CCRP_GUIDE.md).
+
+### Multi-crew (two players)
+| Improvement | Version |
+| :--- | :---: |
+| **Fully functional multi-crew:** two players in the same aircraft, and either of them can take the control (`J`) | `v3.0.0` |
+| **Shared systems:** radios, FLIR, laser, master mode, weapons, `SMS`, autopilot, waypoints, switches and alarms (`bin/A29B_sync.dll`) | `v3.0.0` |
+| **Hellfire and Piranha seen by both players**, on the wing and in flight | `v3.0.0` |
+| **No more crash when the cockpit is released** (eject, change of aircraft, end of mission) | `v3.0.0` |
 
 ### Flight Model (`bin/A29B_EFM.dll`) & Aircraft Physics
 | Improvement | Version |
@@ -82,6 +90,8 @@
 | **Propeller feathering, coast-down and real propeller speed for the blur ([#25](https://github.com/peniku/a-29b-BR/issues/25)):** the blades feather at shutdown, stop after about 28 s and start turning before they blur (by FellOmega-Rep) | `v1.2.0` |
 | **Steady landing gear when parked:** the drawn struts no longer shake; suspension forces are unchanged (by FellOmega-Rep) | `v1.3.0` |
 | **Knife-edge flight and propeller drag ([#24](https://github.com/peniku/a-29b-BR/issues/24)):** full top rudder holds knife edge from about 230 kt while losing speed, and an idling, feathered or broken propeller now slows the aircraft | `v1.3.0` |
+| **Whole flight model adjusted** to be closer to the real aircraft, with feedback from people who have flown the A-29: drag of each store, engine power with altitude and heat, stall, climb, glide, fuel and airbrake | `v3.0.0` |
+| **Speed warning from 320 kt** and a stall voice closer to the stall | `v3.0.0` |
 
 ### Damage Model
 | Improvement | Version |
@@ -193,6 +203,8 @@
 | **CMFD fixes:** waypoint distances, wind, `DTE`, `SMS` and `MENU 1` buttons | `v2.2.0` |
 | **FLIR turret in grey**, as in photos of the real aircraft | `v2.2.0` |
 | **Open canopy sound:** louder propeller, exhaust and turbine, and wind if the canopy is lost in flight | `v2.2.0` |
+| **CCIP piper over the real impact point**, and a range circle for rockets and gun ([#55](https://github.com/peniku/a-29b-BR/issues/55)) | `v3.0.0` |
+| **Ventral fuel tank** (224 kg), and wing tanks with 243 kg each | `v3.0.0` |
 
 ---
 
@@ -251,6 +263,25 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 [A-29 Super Tucano](https://forums.eagle.ru/topic/265017-a-29-super-tucano/)
 
 # Changelog
+
+## Version 3.0.0 (by Pipo) - 28 Dec 2026
+
+Full notes in [`RELEASE_NOTES_v3.0.0.md`](./release_notes/RELEASE_NOTES_v3.0.0.md). Includes everything from `v2.2.0`.
+
+### Added
+- **Fully functional multi-crew:** both seats share radios, FLIR, laser, weapons, `SMS`, autopilot, navigation, switches and alarms (`bin/A29B_sync.dll`, source in `SYNC/src`).
+- Range circle for rockets and gun on the HUD, and a ventral fuel tank.
+
+### Changed
+- Whole flight model adjusted to be closer to the real aircraft, with feedback from people who have flown the A-29 (`A29B_EFM.dll`).
+- Only the player with the control moves the stick, throttle and pedals.
+- Speed warning and buffet from 320 kt, flap limit 180 kt, and a stall voice about 4 kt before the stall.
+
+### Fixed
+- Hellfire and Piranha not seen by the other player.
+- CCIP piper beyond the real impact point ([#55](https://github.com/peniku/a-29b-BR/issues/55)).
+- DCS closed by itself when the cockpit was released.
+- Rear cockpit: missing gear knob and lights, trembling stick, flickering broken propeller.
 
 ## Version 2.2.0 (by Pipo) - 27 Dec 2026
 

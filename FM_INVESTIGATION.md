@@ -724,3 +724,56 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **Checks outside DCS:** all 43 checks of `test_physics.cpp` pass, two of them new. Measured: 3.00 s in, 3.00 s out, largest change in one step 5 N. Test 9 now waits for the blades.
 - **To check in DCS:** the feel of the landing roll, the blade movement seen from outside, and a go-around after a bounce. To undo: `PROP_REV_TIME` to 0.01.
 - **Result:** tested in DCS by Pipo on 2026-12-27, together with the other changes of that day, and approved ("everything perfect"). The items were not reported one by one.
+
+## Stick trembling in the rear seat (2026-12-27)
+
+- **Report (two players, Pipo in the rear):** long movements of the pilot's stick look right, short ones tremble.
+- **Likely cause, read from the code:** the commands of the other player come over the network in steps. `update_controls` limits the speed of the stick, so a large movement is a ramp, but a small step ends in some hundredths of a second and the stick waits for the next one. The rate of the commands was not measured.
+- **Change (`FM/src/A29B_EFM.cpp`, `DrawnControl`):** in the rear seat (`CREW_SEAT` = 1) the drawn stick and pedals get a dead zone of 1.5% (idea of Pipo) and a filter that gets lighter with speed. Drawing only: forces, control surfaces and the front seat are unchanged. The same filter also acts when the rear player flies, so his drawn stick is slightly late.
+- **Checked outside DCS (`test_physics.cpp`, all tests pass):** with 10 to 30 commands per second the speed jumps of a short movement fall by 95%; at most 7% of the travel behind the pilot in short movements and 23% in fast long ones (16% before). Same exports and imports in the DLL.
+- **Not changed:** the control surfaces outside still move in the same steps.
+- **Status:** not tested in DCS. Rollback: `Dev/stick_v1/antes/A29B_EFM.dll`.
+
+## Broken propeller flickers in the rear seat (2026-12-27)
+
+- **Report (two players, belly landing):** the pilot sees the bent blades correctly. In the rear seat the propeller is half transparent and changes between two positions.
+- **Likely cause, from the code:** the strike is calculated by the flight model of each PC. The one in the rear may miss it, and draw argument 450 (bent blades) is not sent over the network, so two different propellers are drawn in turns. Not measured.
+- **Change:** the pilot's PC sends "propeller broken" in a free bit of the crew value `ALARM` (`crew_sync_api.lua`, `alarm.lua`). In the rear seat the EFM breaks its own propeller, stops the engine and shows the bent blades (`follow_pilot_propeller`). A repair undoes it. Bent blades that have stopped always use the same angle (argument 407 = 0) on both PCs.
+- **Unknown:** if DCS lets the DLL set argument 407 at that moment. If not, the two angles can still differ.
+- **Checked outside DCS:** all checks of `test_physics.cpp` pass, three of them new. **Status:** not tested in DCS.
+
+### 2026-12-27 — Flight model closer to the real aircraft (branch `pipo/fm-real-data`, released in `v3.0.0`)
+
+- **Goal:** speeds, climb, glide, fuel and stall closer to the real aircraft, with drag that depends on what is carried and not only on its weight.
+- **Drag of the stores:** `Cockpit/Scripts/Systems/weapon_system_drag.lua` (new) adds the drag index of the pylons and stores of each station and writes `WPN_DRAG_INDEX`. The DLL turns it into drag with `CD_INDEX` and adds the two guns (`DI_GUNS`), always on the aircraft. Before the cockpit gives the index, and for anyone without it, the old estimate from the mass is used. Values marked `est.` (AIM-9, MAA-1B, GBU-12, GBU-16, M-117, Snakeye, cluster bombs, APKWS, Hellfire) are estimates by likeness.
+- **Engine:** `power_available()` gives the power limit from pressure, temperature and speed. Full torque at sea level on a standard day, about 80 % at ISA+20, 61 % at ISA+35, 83 % at 10,000 ft and 62 % at 20,000 ft. An open inertial separator costs 3 points and switching the air conditioning off gives 2.5 back (`ENG_BLEED_LOSS`, `engine.lua`), only when the engine is at its limit. The EICAS shows this torque (`EFM_TORQUE`) instead of one computed from Ng.
+- **Drag, stall, propeller:** new `CD_ZERO`, `OSWALD`, `CD_BRAKE`, `PROP_ETA`, `STALL_*`, `CL_FLAPS`. The airbrake is about a third of what it was. In flight idle the propeller no longer brakes hard (`DQ_PROP_IDLE`, `IDLE_POWER`); it does on the wheels (`DQ_PROP_GROUND`), and the change takes 1 s.
+- **Our model, 4,000 kg, before / now:** stall clean 93 / 99 kt, gear and flaps 85 / 95 kt; maximum speed 291 / 282 KCAS at sea level and 272 / 258 at 10,000 ft; engine-out glide from 10,000 ft 17 / 21 nm; full-power fuel at 10,000 ft 380 / 327 kg/h; climb to 20,000 ft at 4,540 kg on a warm day 10.6 / 14.5 min.
+- **Turn at sea level, full back stick after 18 s:** 141 kt and 2.2 g before, 158 kt and 2.5 g now. The tight turn does not lose more speed than before: this change does not answer that complaint. The trial drag of `Dev/bleed_v1` is not in it.
+- **Flap limit:** 180 kt (warning above 185, damage above 205). The gear keeps 150 / 155 / 175 kt.
+- **Never exceed speed (chosen by Pipo):** voice warning and buffet start at 320 kt instead of 340, as the kneeboard already said. The wing still fails above 385 kt.
+- **Fuel tanks:** `{A-29B TANK}` is now the wing tank, 243 kg; the new `{A-29B TANK VENTRAL}` has 224 kg and only fits station 3. Empty tanks weigh 42.3 kg. The old CLSID is still accepted on station 3, for saved missions. The FLIR and either tank on station 3 exclude each other. EICAS fuel totals stop at 1,205 kg.
+- **Also:** TK/L page speeds, stall angle of the buffet sound, kneeboard page 2.
+- **Measured, not changed:** take-off at 4,000 kg, sea level, flaps: 392 m on the ground and 658 m to 50 ft (before: 401 / 664 m), shorter than it should be. Landing roll from 107.5 kt: 672 m with a brake friction of 0.20.
+- **Not known:** whether DCS adds its own drag for stores (`Cx_pil`) or its own weight for the guns on an aircraft with an external flight model.
+- **Checks outside DCS:** all 50 checks of `test_physics.cpp` pass, 7 of them new. Two old checks were changed because they held the old model: the maximum lift (94 / 84 kt) and the drag of the idle and feathered propeller. The DLL has the same 46 exports and the same imports.
+- **To check in DCS:** stall, approach and flare, descent with the airbrake, maximum speed clean and with the FLIR, torque at altitude, tanks (weight, total, transfer, jettison) and an old mission with a tank on station 3.
+- **To undo:** restore the previous DLL together with the Lua files of this commit.
+
+## Throttle and stick only for the player who flies, and the stall alarm (2026-12-27, branch `pipo/crew-controls`)
+
+- **Report (two players, Pipo in the rear, test build 3b):** moving the rear throttle moved the rear lever and changed the engine sound only for the rear player. In turns at 140 kt, and right after take-off, the stall alarm came at once.
+- **Cause of the first one:** each PC has its own flight model and obeys its own lever, so the rear PC had its own engine power. Nothing shared the throttle.
+- **Change (idea of Pipo):** the player who does not have the control follows the other one. `crew.lua` reads the seat from the event `NetCrewMemberTakeControl` (first value), `crew_controls.lua` (new) shares throttle, stick and pedals, 20 times per second, and the flight model ignores the own lever, axes and keys meanwhile (`follow_other_player`). With `J` (request aircraft control) the roles turn around. After taking the control the stick is the own one at once; the power stays until the own lever moves 3 %.
+- **Safety:** without the other player, without data for 6 s, or if the two PCs disagree about who flies, each player has the own controls, as before.
+- **Not shared:** trim, wheel brakes and reverse.
+- **Not known:** which PC calculates the flight while the rear player has the control. If it is the one in front, the stick of the rear player reaches it about 0.05 s later than before, plus the network.
+- **Stall alarm:** the voice came at 84 % of the maximum lift, about 9 kt before the stall, and also on peaks of 0.2 s (seen in `dcs.log`). Now it comes at 92 %, about 4 kt before, and the condition must last 0.3 s. The buffet still comes first. The stall itself did not change: at 140 kt and 4,000 kg clean it is at 2.0 G (60 degrees of bank), at 4,700 kg at 1.7 G (54 degrees).
+- **Checked outside DCS:** all 61 checks of `test_physics.cpp` pass, 3 of them new; two simulated players with the real `CockpitBase.dll`: both directions, joining, leaving and disagreement. **Status:** not tested in DCS.
+
+## Full aft stick at idle: the speed settles near the stall speed (2026-12-28, no change)
+
+- **Observation (Pipo and a second player, build 3c):** at idle and pulling, the aircraft slows to about 95 kt, drops the nose, gains speed and repeats.
+- **Simulated with the source of the DLL, 4,000 kg clean, idle, stick slowly to the stop and held:** the angle of attack stays at 14 to 15 degrees, just past the stall. The speed swings between 76 and 117 kt, the nose between -9 and +19 degrees, the bank stays within 8 degrees and the mean sink is 1,300 ft/min. At 4,700 kg: 83 to 126 kt and 1,900 ft/min. The model before the fit does the same (66 to 109 kt).
+- **Why:** past the stall the lift falls and the nose-down moment beats the elevator, so the nose drops until the speed is back. The mild stall is wanted. The speed goes lower only for a moment, after a steep climb: from 30 degrees up it reaches 45 kt. Full rudder in the stall rolls the aircraft into a steep dive.
+- **Decision:** kept.

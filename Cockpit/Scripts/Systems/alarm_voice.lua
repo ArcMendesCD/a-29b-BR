@@ -77,11 +77,22 @@ function alarm_voice_new_alert(is_warning, id)
 end
 
 -- on: condition now; delay: s it must last before the first message
+local crew_bits = {[VOICE_ID.STALL] = CREW_ALARM.STALL, [VOICE_ID.OVER_G] = CREW_ALARM.OVER_G, [VOICE_ID.SPEED] = CREW_ALARM.SPEED,
+    [VOICE_ID.PULL_UP] = CREW_ALARM.PULL_UP}
+
 local function condition(id, on, dt, delay)
+    on = crew_pilot_alarm(crew_bits[id], on)
     local m = by_id[id]
     m.held = on and m.held + dt or 0
     m.active = on and m.held >= (delay or 0)
     if not on then m.wait = 0 end
+end
+
+-- Sum of the bits of the messages active now
+function alarm_voice_active()
+    local bits = 0
+    for id, bit in pairs(crew_bits) do if by_id[id].active then bits = bits + bit end end
+    return bits
 end
 
 local armed = {}
@@ -111,7 +122,7 @@ local function update_conditions(dt, sensor_data, gear_warning)
     local max_aoa = lmt(flaps and "max_aoa_flaps" or "max_aoa")
     local min_vel = not gear_down and lmt("min_vel")
     condition(VOICE_ID.STALL, air and (EFM_STALL_WARN:get() > 0.5 or (max_aoa and ias > 40 and aoa > max_aoa)
-        or (min_vel and ias < min_vel)), dt, 0.15)
+        or (min_vel and ias < min_vel)), dt, 0.3)
 
     local max_g = lmt("max_g")
     condition(VOICE_ID.OVER_G, air and (EFM_OVER_G:get() > 0.5 or (max_g and EFM_G_LOAD:get() > max_g)), dt, 0.1)

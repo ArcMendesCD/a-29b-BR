@@ -139,10 +139,8 @@ local flashperminute_ext = 80
 
 function update_flashing_ext()
     -- exterior lights flash 80 flashes/minute, on for 0.54 seconds and off for 0.21 seconds.
-    flashcounter_ext = flashcounter_ext + (update_time_step*(flashperminute_ext/60))
-    if flashcounter_ext > flashperminute_ext then
-        flashcounter_ext = 0
-    end
+    -- From the time of the mission: the PCs of the two players flash together
+    flashcounter_ext = get_absolute_model_time() * flashperminute_ext / 60
 
     -- set flashing duty cycle here
     local a,b = math.modf(flashcounter_ext) -- extract the decimal part
@@ -158,7 +156,7 @@ local beacon_flashes_per_minute = 90
 local beacon_rotation = 0
 
 function update_beacon_rotation()
-    beacon_rotation = (beacon_rotation + update_time_step * beacon_flashes_per_minute / 60) % 1
+    beacon_rotation = (get_absolute_model_time() * beacon_flashes_per_minute / 60) % 1
     return beacon_rotation
 end
 

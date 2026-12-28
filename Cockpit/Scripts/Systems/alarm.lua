@@ -8,6 +8,7 @@ dofile(LockOn_Options.script_path.."Systems/electric_system_api.lua")
 dofile(LockOn_Options.script_path.."Systems/engine_api.lua")
 dofile(LockOn_Options.script_path.."Systems/alarm_api.lua")
 
+dofile(LockOn_Options.script_path.."Systems/crew_sync_api.lua")
 dofile(LockOn_Options.script_path.."Systems/alarm_voice.lua")
 dofile(LockOn_Options.script_path.."Systems/alarm_rwr.lua")
 
@@ -140,8 +141,31 @@ local function warning_active(id)
     return false
 end
 
+-- Alarms of the pilot's PC for the rear one, see crew_pilot_alarm()
+local crew_present = crew_watch()
+local prop_damage = get_param_handle("EFM_PROP_DAMAGE")
+local crew_alarm = get_param_handle("CREW_ALARM")
+local gear_damaged, flaps_jammed = get_param_handle("EFM_GEAR_DAMAGED"), get_param_handle("EFM_FLAPS_JAMMED")
+local pilot_alarms
+crew_alarm:set(0)
+local crew_alarms = crew_share("ALARM", function()
+    if get_player_crew_index() ~= 0 then return end
+    local bits = alarm_voice_active()
+    for _, value in pairs(warnings) do if value.id == WARNING_ID.LDG_GEAR then bits = bits + CREW_ALARM.GEAR break end end
+    return bits + (gear_damaged:get() >= 0.5 and CREW_ALARM.GEAR_DAMAGE or 0) + (flaps_jammed:get() >= 0.5 and CREW_ALARM.FLAPS_JAM or 0)
+        + (prop_damage:get() > 0.99 and CREW_ALARM.PROP_BROKEN or 0)
+end, function(bits) pilot_alarms = bits end)
+
+local function update_crew_alarms()
+    crew_alarms.update(update_time_step)
+    local here = crew_present(update_time_step)
+    if not here then pilot_alarms = nil end
+    crew_alarm:set(here and pilot_alarms and get_player_crew_index() ~= 0 and pilot_alarms + 1 or 0)
+end
+
 function update()
     update_alerts()
+    update_crew_alarms()
     alarm_voice_update(update_time_step, sensor_data, warning_active(WARNING_ID.LDG_GEAR))
     alarm_rwr_update(update_time_step)
 end

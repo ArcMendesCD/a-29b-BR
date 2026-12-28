@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <vector>
 #include "A29B_EFM.cpp"
 
 static bool check(bool cond, const char* msg) {
@@ -389,7 +390,7 @@ int main() {
                 && need_rep && rep && std::fabs(rfy - cl.fy) < 0.02 * cl.fy, "Tank leak is bounded and respects unlimited fuel / immortal; repair restores everything");
 
     // -------------------------------------------------------------------------
-    // TEST: Stall and high-alpha drag (EMB-314 flight test, Flight International, March 2002)
+    // TEST: Stall and high-alpha drag 
     // -------------------------------------------------------------------------
     {
         auto polar = [&](double alpha_deg, double flaps, double& cl, double& cd, double& shake) {
@@ -418,8 +419,8 @@ int main() {
         }
         std::printf("Stall: CLmax clean=%.2f landing=%.2f | shake 10deg=%.3f 14deg=%.3f\n", clmax, clmax_ldg, sh10, sh14);
         ok &= check(drag_rises, "Drag keeps rising with alpha through the stall (no cheap full-stick turns)");
-        ok &= check(clmax > 1.38 && clmax < 1.50 && clmax_ldg > 1.65 && clmax_ldg < 1.82,
-                    "Maximum lift matches the EMB-314 flight test (94 kt clean, ~84 kt landing)");
+        ok &= check(clmax > 1.22 && clmax < 1.32 && clmax_ldg > 1.35 && clmax_ldg < 1.50,
+                    "Maximum lift matches the stall speeds (99 kt clean, 94 kt landing at 4,000 kg)");
         ok &= check(sh14 > sh10 + 0.02, "Buffet warns before and at the stall");
     }
 
@@ -552,7 +553,8 @@ int main() {
         ok &= check(untouched && legs && hi - lo < 1e-6f && std::fabs(hit - 0.60f) < 0.017f && a[4] == 0.0f, "Drawn strut is steady when parked and follows the landing");
     }
 
-    // Propeller drag: idle, feathered and broken all slow the aircraft
+    // Propeller drag: flat blades on the wheels and broken blades slow the aircraft. In flight idle it nearly cancels
+    // the thrust left; the drag of the feathered propeller is part of CD_ZERO.
     {
         ed_fm_hot_start_in_air(); ed_fm_repair(); ed_fm_unlimited_fuel(true);
         ed_fm_set_atmosphere(300.0, 286.2, 339.1, 1.19, 97773.0, 0, 0, 0); ed_fm_set_surface(-3000, -3000, 0, 0, 1, 0);
@@ -560,12 +562,16 @@ int main() {
         ed_fm_set_current_state_body_axis(0, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
         S.throttle_cmd = 0.0;
         auto area = [&]() { for (int i = 0; i < 5000; ++i) ed_fm_simulate(0.006); return -S.thrust_n / (0.5 * S.rho * 100.0 * 100.0); };
+        ed_fm_suspension_info up{}, down{}; down.struct_compression = 0.1;
+        for (int i = 0; i < 3; ++i) ed_fm_suspension_feedback(i, &down);
+        const double ground = area();
+        for (int i = 0; i < 3; ++i) ed_fm_suspension_feedback(i, &up);
         const double idle = area();
         S.engine_running = false; S.engine_starting = false; const double feathered = area();
         S.prop_health = 0.0; const double broken = area();
-        std::printf("Propeller drag area: idle %.2f feathered %.2f broken %.2f m2\n", idle, feathered, broken);
-        ok &= check(std::fabs(idle - DQ_PROP_IDLE) < 0.03 && std::fabs(feathered - DQ_PROP_FEATH) < 0.01 && std::fabs(broken - DQ_PROP_BROKEN) < 0.01 && broken > feathered,
-                    "Idle, feathered and broken propellers cause drag");
+        std::printf("Propeller drag area: ground idle %.2f flight idle %.2f feathered %.2f broken %.2f m2\n", ground, idle, feathered, broken);
+        ok &= check(std::fabs(ground - DQ_PROP_GROUND) < 0.03 && idle > -0.25 && idle < 0.05 && std::fabs(feathered - DQ_PROP_FEATH) < 0.01 && std::fabs(broken - DQ_PROP_BROKEN) < 0.01 && broken > feathered,
+                    "Propeller drag: ground idle, flight idle, feathered and broken");
         ed_fm_repair();
     }
 
@@ -662,6 +668,21 @@ int main() {
         fly(100, 13.0); const bool stall = S.stall_warn && !S.over_g_warn && !S.overspeed_warn;
         fly(355, 0.5);  const bool speed = S.overspeed_warn && !S.stall_warn;
         fly(300, 13.0); const bool g = S.over_g_warn;
+        bool margin = true;
+        for (double flaps : {0.0, 1.0}) {
+            double alarm = 0.0, buffet = 0.0, most = 0.0;
+            for (double a = 0.0; a < 20.0; a += 0.05) {
+                S.flaps_pos = S.flaps_target = flaps; fly(140, a);
+                most = std::max(most, S.last_cl);
+                if (S.stall_warn && alarm == 0.0 && a > 0.0) alarm = S.last_cl;
+                if (S.shake_amp > 0.012 * S.torque_rel + 0.01 && buffet == 0.0 && a > 5.0) buffet = S.last_cl;
+            }
+            const double knots = 100.0 * (std::sqrt(most / alarm) - 1.0);       // before a stall at 100 kt
+            std::printf("Stall alarm, flaps %.0f: %.0f%% of the maximum lift, %.1f kt before the stall; buffet at %.0f%%\n", flaps, 100 * alarm / most, knots, 100 * buffet / most);
+            margin &= knots > 3.0 && knots < 7.0 && buffet < alarm;
+        }
+        ed_fm_repair(); S.flaps_pos = S.flaps_target = 0.0;
+        ok &= check(margin, "Stall alarm about 5 kt before the stall, after the buffet");
         ok &= check(quiet && stall && speed && g, "Stall, speed and over-G alarms fire only at their limits");
         ed_fm_repair();
     }
@@ -713,6 +734,132 @@ int main() {
         S.throttle_cmd = 1.0; wheels(air); double lowest = 1e9;
         for (int i = 0; i < 1200; ++i) { ed_fm_simulate(dt); lowest = std::min(lowest, S.thrust_n); }
         ok &= check(!S.prop_reverse && lowest > -700.0 && S.thrust_n > 8000.0, "Airborne: reverse is cancelled, no reverse thrust, full power returns");
+    }
+
+    // Stick drawn in the rear seat: commands in steps, as over the network
+    {
+        auto run = [&](double size, double period, double rate, bool rear, double noise) {
+            DrawnControl d; double in = 0.0, target = 0.0, next = 0.0, last = 0.0, v0 = 0.0, shake = 0.0, late = 0.0; std::srand(3);
+            for (int i = 0; i < int(12.0 / dt); ++i) {
+                const double t = i * dt, real = size * std::sin(6.283185 * t / period);
+                if (t >= next) { next += 1.0 / rate; target = real + noise * (2.0 * std::rand() / RAND_MAX - 1.0); }
+                in = move_toward(in, target, 7.0 * dt);
+                const double out = d.update(in, rear, dt), v = (out - last) / dt; last = out;
+                if (t > 1.0) { shake = std::max(shake, std::fabs(v - v0)); late = std::max(late, std::fabs(out - real)); }
+                v0 = v;
+            }
+            return std::pair<double, double>(shake, late);
+        };
+        for (double rate : {10.0, 20.0, 30.0}) {
+            const auto a = run(0.08, 1.5, rate, false, 0.01), b = run(0.08, 1.5, rate, true, 0.01), c = run(0.0, 1.5, rate, true, 0.012), e = run(0.8, 3.0, rate, true, 0.0), f = run(0.8, 3.0, rate, false, 0.0);
+            std::printf("Rear stick, %2.0f commands/s: speed jump %.2f -> %.2f, still hand %.3f, furthest behind: short %.3f, long %.3f (before %.3f)\n", rate, a.first, b.first, c.first, b.second, e.second, f.second);
+            ok &= check(b.first < 0.15 * a.first && c.first < 0.02 && b.second < 0.07 && e.second < 0.30, "Rear stick does not tremble and follows the pilot");
+        }
+        DrawnControl d; double worst = 0.0;
+        for (int i = 0; i < 500; ++i) { const double x = std::sin(i * 0.37); worst = std::max(worst, std::fabs(d.update(x, false, dt) - x)); }
+        ok &= check(worst == 0.0, "Front stick is drawn as before");
+        for (int i = 0; i < 1000; ++i) d.update(1.0, true, dt);
+        ok &= check(d.update(1.0, true, dt) > 0.98, "Rear stick reaches the end of the travel");
+    }
+
+    // Two players: only the one who has the control moves throttle, stick and pedals
+    {
+        ed_fm_hot_start_in_air(); ed_fm_repair(); ed_fm_unlimited_fuel(true);
+        ed_fm_set_atmosphere(300.0, 286.2, 339.1, 1.19, 97773.0, 0, 0, 0); ed_fm_set_surface(-3000, -3000, 0, 0, 1, 0);
+        const double none[4] = {}, other[4] = {1.80, 2.30, 1.60, 2.10};     // 80 %, +0.30, -0.40, +0.10
+        auto lever = [](double p) { ed_fm_set_command(CMD_AXIS_THROTTLE, static_cast<float>(1.0 - 2.0 * p)); };
+        auto run = [&](bool follow, const double (&ctl)[4]) { for (int i = 0; i < 3000; ++i) { follow_other_player(follow, ctl); ed_fm_simulate(dt); } };
+        auto is = [](double t, double p, double r, double y) { return std::fabs(S.throttle_cmd - t) < 1e-6 && std::fabs(S.pitch_input - p) < 1e-6 && std::fabs(S.roll_input - r) < 1e-6 && std::fabs(S.rudder_input - y) < 1e-6; };
+        lever(0.30); ed_fm_set_command(CMD_AXIS_PITCH, 0.0f); run(true, none);
+        const bool waits = is(0.30, 0, 0, 0);       // nothing received yet: own controls
+        run(true, other); const double ng = S.ng_rel; bool follows = is(0.80, 0.30, -0.40, 0.10);
+        lever(0.10); ed_fm_set_command(CMD_AXIS_PITCH, -0.7f); ed_fm_set_command(CMD_AXIS_ROLL, 0.5f); ed_fm_set_command(CMD_THROTTLE_DEC, 1.0f);
+        ed_fm_set_command(CMD_AUT_DEC_REGIME, 1.0f); run(true, other);
+        follows &= is(0.80, 0.30, -0.40, 0.10) && std::fabs(S.ng_rel - ng) < 1e-4;
+        ed_fm_set_command(CMD_THROTTLE_STOP, 1.0f); run(false, other); const bool taken = is(0.80, -0.7, 0.5, 0);
+        lever(0.11); run(false, other); const bool still = is(0.80, -0.7, 0.5, 0);
+        lever(0.50); run(false, other); const bool own = is(0.50, -0.7, 0.5, 0);
+        ed_fm_set_command(CMD_AXIS_PITCH, 0.0f); ed_fm_set_command(CMD_AXIS_ROLL, 0.0f);
+        ok &= check(waits && follows, "The player who does not fly cannot move throttle or stick and follows the other");
+        ok &= check(taken && still && own, "Taking the control: own stick at once, the power stays until the own lever moves");
+    }
+
+    // Propeller broken by the pilot, seen by the PC of the rear seat
+    {
+        ed_fm_hot_start(); ed_fm_repair(); ed_fm_unlimited_fuel(true); S.throttle_cmd = 0.3;
+        std::vector<float> args(500, 0.5f);
+        for (int i = 0; i < 500; ++i) { follow_pilot_propeller(false, 129.0); ed_fm_simulate(dt); }
+        bool front = S.prop_health == 1.0 && S.np_rpm > 1000.0;
+        for (int i = 0; i < 500; ++i) { follow_pilot_propeller(true, 1.0 + 16.0); ed_fm_simulate(dt); }
+        bool intact = S.prop_health == 1.0 && S.np_rpm > 1000.0;
+        ed_fm_set_draw_args_v2(args.data(), args.size()); intact &= args[407] == 0.5f && args[450] == 0.0f;
+        for (int i = 0; i < 1000; ++i) { follow_pilot_propeller(true, 1.0 + 128.0 + 16.0); ed_fm_simulate(dt); }
+        ed_fm_set_draw_args_v2(args.data(), args.size());
+        ok &= check(front && intact, "Pilot's propeller state is used only in the rear seat and only when broken");
+        ok &= check(S.np_rpm < 1.0 && args[450] == 1.0f && args[407] == 0.0f && !S.engine_running, "Rear seat: broken propeller stops and shows the bent blades");
+        follow_pilot_propeller(true, 1.0);
+        ok &= check(S.prop_health == 1.0 && !S.prop_broken_by_pilot, "Rear seat: propeller is whole again after the repair");
+    }
+
+    // Power with altitude and temperature, drag index, airbrake, idle, flap limit and tanks
+    {
+        auto fly = [&](double h, double T, double p, double ias_kt, double throttle, double index, double brake, double flaps, double bleed) {
+            ed_fm_hot_start_in_air(); ed_fm_repair(); ed_fm_unlimited_fuel(true); S.immortal = true;
+            const double ro = p / (287.05 * T), V = ias_kt / MPS2KT * std::sqrt(1.225 / ro);
+            ed_fm_set_atmosphere(h, T, std::sqrt(1.4 * 287.05 * T), ro, p, 0, 0, 0);
+            ed_fm_set_surface(-1000.0, -1000.0, 0, 0, 1, 0);
+            ed_fm_set_current_mass_state(4000.0, -0.4697, -0.552, 0.0, 5800.0, 14500.0, 11500.0);
+            S.throttle_cmd = throttle; S.drag_known = index >= 0.0; S.drag_index = std::max(index, 0.0); S.bleed_loss = bleed;
+            S.airbrake_pos = S.airbrake_target = brake; S.flaps_pos = S.flaps_target = flaps;
+            for (int i = 0; i < 1500; ++i) {
+                ed_fm_set_current_state(0,0,0, V,0,0, 0,h,0, 0,0,0, 0,0,0, 0,0,0,1);
+                ed_fm_set_current_state_body_axis(0,0,0, V,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0.0,0, 0,0);
+                S.airbrake_pos = brake; S.flaps_pos = flaps;
+                ed_fm_simulate(dt);
+            }
+        };
+        fly(0, 288.15, 101325, 180, 1, 0, 0, 0, 0);            const double sl = S.torque_out;
+        fly(0, 308.15, 101325, 180, 1, 0, 0, 0, 0);            const double hot = S.torque_out;
+        fly(0, 323.15, 101325, 180, 1, 0, 0, 0, 0);            const double very_hot = S.torque_out;
+        fly(0, 308.15, 101325, 180, 1, 0, 0, 0, 3);            const double separator = hot - S.torque_out;
+        fly(3048, 268.34, 69682, 180, 1, 0, 0, 0, 0);          const double high = S.torque_out;
+        fly(6096, 248.53, 46563, 160, 1, 0, 0, 0, 0);          const double higher = S.torque_out;
+        std::printf("Power: SL %.2f, ISA+20 %.2f, ISA+35 %.2f, 10,000 ft %.2f, 20,000 ft %.2f, separator -%.3f\n", sl, hot, very_hot, high, higher, separator);
+        ok &= check(sl > 0.97 && hot < 0.90 && very_hot < hot - 0.08 && high < 0.92 && higher < high - 0.15 && std::fabs(separator - 0.03) < 0.003,
+                    "Torque limit falls with altitude, heat and the inertial separator");
+
+        fly(3048, 268.34, 69682, 180, 1, 0, 0, 0, 0);          const double cd0 = S.last_cd, fx0 = S.force_body.x;
+        fly(3048, 268.34, 69682, 180, 1, 100, 0, 0, 0);        const double cd100 = S.last_cd;
+        fly(3048, 268.34, 69682, 180, 1, 0, 1, 0, 0);          const double cd_brake = S.last_cd;
+        fly(3048, 268.34, 69682, 180, 1, -1, 0, 0, 0);         const double cd_mass = S.last_cd;
+        ok &= check(std::fabs(cd100 - cd0 - 100 * CD_INDEX) < 1e-4 && cd_brake > cd0 + 0.02 && cd_mass > cd0 && std::isfinite(fx0),
+                    "Drag index and airbrake add their drag; without the index the mass is used");
+
+        fly(3048, 268.34, 69682, 180, 0, 0, 0, 0, 0);          const double idle_air = S.thrust_n;
+        ed_fm_suspension_info g{}; g.struct_compression = 0.1; for (int i = 0; i < 3; ++i) ed_fm_suspension_feedback(i, &g);
+        for (int i = 0; i < 400; ++i) ed_fm_simulate(dt);
+        const double idle_ground = S.thrust_n;
+        ed_fm_suspension_info none{}; for (int i = 0; i < 3; ++i) ed_fm_suspension_feedback(i, &none);
+        std::printf("Idle at 180 kt: %.0f N in the air, %.0f N on the wheels\n", idle_air, idle_ground);
+        ok &= check(idle_air > 0.0 && idle_ground < -1000.0, "Flight idle still pushes a little, ground idle brakes");
+
+        fly(0, 288.15, 101325, 175, 1, 0, 0, 1, 0);            const bool quiet = !S.overspeed_warn;
+        fly(0, 288.15, 101325, 190, 1, 0, 0, 1, 0);            const bool warned = S.overspeed_warn;
+        ok &= check(quiet && warned, "Flap speed limit is 180 kt");
+        fly(0, 288.15, 101325, 317, 1, 0, 0, 0, 0);            const bool below = !S.overspeed_warn && !S.wing_damaged;
+        fly(0, 288.15, 101325, 323, 1, 0, 0, 0, 0);            const bool above = S.overspeed_warn && !S.wing_damaged;
+        ok &= check(below && above, "Never exceed speed: warning above 320 kt, no damage yet");
+
+        S.immortal = false;
+        ed_fm_repair(); ed_fm_unlimited_fuel(false); ed_fm_set_internal_fuel(495.0);
+        const int st[3] = {1, 2, 3}; const double kg[3] = {243.0, 224.0, 243.0};
+        for (int i = 0; i < 3; ++i) ed_fm_set_external_fuel(st[i], kg[i], 0, 0, 0);
+        const double total = ed_fm_get_internal_fuel() + ed_fm_get_external_fuel(), used = [&] { S.throttle_cmd = 1.0; double u = 0; for (int i = 0; i < 20000; ++i) { ed_fm_simulate(dt); u += S.fuel_flow_kgps * dt; } return u; }();
+        const double left = ed_fm_get_internal_fuel() + ed_fm_get_external_fuel();
+        std::printf("Fuel: %.1f kg, burned %.2f, left %.2f, internal %.2f\n", total, used, left, ed_fm_get_internal_fuel());
+        ok &= check(std::fabs(total - 1205.0) < 0.01 && std::fabs(total - used - left) < 0.5 && ed_fm_get_internal_fuel() > 494.0, "Three tanks: 1,205 kg, the external fuel goes first");
+        for (int i = 0; i < 3; ++i) ed_fm_set_external_fuel(st[i], 0.0, 0, 0, 0);
+        ok &= check(ed_fm_get_external_fuel() == 0.0, "Tanks jettisoned: no external fuel left");
     }
 
     return ok ? 0 : 1;

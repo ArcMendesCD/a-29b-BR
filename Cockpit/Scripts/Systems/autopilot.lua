@@ -2,6 +2,7 @@ dofile(LockOn_Options.script_path.."command_defs.lua")
 dofile(LockOn_Options.script_path.."REAR/REAR_switches.lua")
 dofile(LockOn_Options.script_path.."functions.lua")
 dofile(LockOn_Options.script_path.."Systems/avionics_api.lua")
+dofile(LockOn_Options.script_path.."Systems/crew_sync_api.lua")
 
 startup_print("autopilot: load")
 
@@ -106,7 +107,20 @@ end
 
 local EFM_FAIL_AP = get_param_handle("EFM_FAIL_AP")
 
+-- Two players: the modes are the same in both seats. Only the PC of the player who has the control
+-- steers the aircraft; the other one is ready to go on when the control changes.
+local command_efm
+local function bit(on, value) return on and value or 0 end
+local crew_ap = crew_share("AP", function()
+    return bit(ap_on, 1) + bit(ap_rp, 2) + bit(ap_hdg, 4) + bit(ap_alt, 8) + bit(ap_nav, 16) + bit(ap_apr, 32) + bit(ap_gs, 64)
+end, function(all)
+    local function has(value) return math.floor(all / value) % 2 == 1 end
+    ap_on, ap_rp, ap_hdg, ap_alt, ap_nav, ap_apr, ap_gs = has(1), has(2), has(4), has(8), has(16), has(32), has(64)
+    command_efm()
+end)
+
 function update()
+    crew_ap.update(update_time_step)
     if ap_on and EFM_FAIL_AP:get() == 1 then
         ap_on = false
         dispatch_action(nil, 408)       -- iCommandPlaneStabCancel
@@ -163,6 +177,21 @@ local iCommandPlaneStabCancel = 408
 local iCommandPlaneAutopilotOverrideOn = 427
 local iCommandPlaneAutopilotOverrideOff = 428
 
+
+-- Tells the flight model what to hold
+function command_efm()
+    if ap_on then
+        if ap_alt then
+            dispatch_action(nil, iCommandPlaneStabHbar)
+            local _, altitude = sensor_data.getSelfCoordinates()
+            alt_target = altitude           -- the EFM takes the present altitude too
+        elseif ap_rp or ap_hdg or ap_nav or ap_apr or ap_gs then dispatch_action(nil, iCommandPlaneStabTangBank)
+        else dispatch_action(nil, iCommandPlaneStabCancel)
+        end
+    else
+        dispatch_action(nil, iCommandPlaneStabCancel)
+    end
+end
 
 dev:listen_command(device_commands.AP_RP)
 dev:listen_command(device_commands.AP_HDG)
@@ -248,18 +277,7 @@ function SetCommand(command,value)
         dispatch_action(nil, iCommandPlaneAutopilotOverrideOff)
     end
 
-    if ap_on then
-        if ap_alt then
-            dispatch_action(nil, iCommandPlaneStabHbar)
-            local _, altitude = sensor_data.getSelfCoordinates()
-            alt_target = altitude           -- the EFM takes the present altitude too
-        elseif ap_rp or ap_hdg or ap_nav or ap_apr or ap_gs then dispatch_action(nil, iCommandPlaneStabTangBank)
-        else dispatch_action(nil, iCommandPlaneStabCancel)
-        end
-    else
-        dispatch_action(nil, iCommandPlaneStabCancel)
-    end
-    
+    command_efm()
 end
 
 
