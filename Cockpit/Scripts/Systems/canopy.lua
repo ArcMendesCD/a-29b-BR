@@ -63,7 +63,7 @@ function post_initialize()
     canopy_move_snd = sndhost:create_sound("Aircrafts/A-29B/CanopyMove")
 end
 
--- Same canopy for the two players, see extlights.lua. A jettisoned canopy (2) is not shared.
+-- Same canopy for the two players, see gear.lua. A jettisoned canopy (2) is not shared.
 local crew_canopy = crew_share("CANOPY", function()
     if CANOPY_COMMAND <= 1 then return CANOPY_COMMAND end
 end, function(value) if CANOPY_COMMAND <= 1 then CANOPY_COMMAND = value end end)

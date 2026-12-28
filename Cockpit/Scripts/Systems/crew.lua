@@ -3,9 +3,11 @@
 dofile(LockOn_Options.script_path.."devices.lua")
 dofile(LockOn_Options.script_path.."REAR/REAR_defs.lua")
 dofile(LockOn_Options.script_path.."REAR/REAR_switches.lua")
+dofile(LockOn_Options.script_path.."command_defs.lua")
+dofile(LockOn_Options.script_path.."Systems/crew_switches.lua")
 
 local dev = GetSelf()
-local STEP = 0.2
+local STEP = 0.1
 make_default_activity(STEP)
 
 local LOG_PERIOD = 10       -- s between two state lines, only with two players on board
@@ -69,6 +71,7 @@ end
 
 function update()
     check_seat()
+    update_crew_switches(STEP)
     if together then
         log_time = log_time + STEP
         if log_time >= LOG_PERIOD then

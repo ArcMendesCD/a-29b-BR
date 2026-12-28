@@ -1433,14 +1433,15 @@ Branch `pipo/hsd-nav`, Lua only. Asked by Pipo: thinner aircraft on both pages, 
 | FLIR: point, zoom, polarity, cage | `CMFD/crew_flir.lua` | the last player to touch it holds it, the other turret follows (about 0.2 s behind) |
 | Laser on/off | `CMFD/crew_flir.lua` | both turrets fire; `LASER FIRING` and the HUD mark show if either fires. Each seat can switch it off |
 | Waypoints 0 to 99 (created, edited, offset, DTC) and the selected one | `CMFD/crew_nav.lua` | whole waypoint with a check sum and an answer, about 0.4 s each. Step of 1/1000 minute. The automatic change to the next waypoint is done by the pilot's PC |
-| Exterior lights | `extlights.lua` | the lever of the other cockpit moves too; flashing from the mission time |
+| Switches: exterior lights, ice protection, air conditioning, avionics, fuel, bleed, auto rudder, emergency speed brake, parking brake, mass, late arm, ELT, compass slave | `crew_switches.lua` | one position for the two cockpits (idea of Pipo, not as in the real aircraft): the switch of the other cockpit moves too, also with one player. The lights flash from the mission time |
 | Gear, flaps, airbrake, canopy | their scripts | the request goes to the flight model of both PCs |
 | Alarms: stall, over G, speed, pull up, gear, gear and flap damage | `alarm.lua`, `alarm_voice.lua` | the rear uses the ones of the pilot |
 
 - **Found in the tests:** DCS scales the values with 24 bit numbers, so whole numbers above 2^23 or in other ranges could arrive wrong by one. The ranges are now powers of 2.
 - **Tested outside the game** (`Dev/crew_sync/host_com.cpp`, real `CockpitBase.dll`, the real scripts of both players, simulated turret and flight model): each system from each seat, both at once, leaving and joining again, 6 random series with a slow link. All ended equal.
 - **Not tested in DCS.** To check: every line of the table; if a laser fired from the rear guides a bomb of the pilot; FLIR while slewing.
-- **Not shared:** mass, late arm, weapon selection, master mode, NAVAIDS, fuel and altimeter settings, HSD lines and areas.
+- **Each seat keeps its own:** buttons, UFCP, volumes, brightness, interior lights. The electrical and start panels exist only in front and are not shared.
+- **Not shared:** weapon selection, master mode, NAVAIDS, fuel and altimeter settings, HSD lines and areas.
 - **Open:** the picture of the FLIR appears only on the left rear display.
 - **Both players need the same build:** the list of values is part of the crew data.
 
