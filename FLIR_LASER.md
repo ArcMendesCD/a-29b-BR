@@ -47,7 +47,7 @@ The laser code procedure of the real A-29 was not found in public sources; this 
 
 ### GBU-12 release (existing behaviour, not changed)
 - The GBU-12 uses the unguided bomb logic of `weapon_system.lua`. With the CCIP impact point below the HUD, pressing Weapon Release only starts a delayed release at the ground point under the mark. The steering line and the release cue appear only after the press, the cue comes down, and the bomb leaves at zero. Letting go of the button before that cancels it.
-- CCIP height comes from the selected waypoint (or OAP); CCIP_R uses the radar altimeter.
+- CCIP height: from the terrain under the impact point since December 27, 2026 (see "CCIP piper beyond the real impact point"); before, from the selected waypoint (or OAP). CCIP_R uses the ground under the aircraft.
 - In level flight the CCIP mark at the bottom of the HUD can fall about 9 km ahead (163 kt, 4,000 ft), so the button would have to be held for about 90 s. Without a waypoint, CCRP had no target and never released.
 
 ### CCRP on the FLIR point (2026-12-24, confirmed in DCS)
@@ -254,3 +254,26 @@ Base with limited munitions, 2 AN/AAQ-28 and 0 FLIR. The trials are only on the 
 - **Checked outside DCS:** the update function of both DLLs with a false payload, 2,294 positions: largest model error 90 degrees before, 0.0000 now; the laser is cold and new in every case and no other field changes. All messages checked with the Lua of DCS.
 - **Status:** released in `v2.1.1` at the request of Pipo, not tested in DCS yet. To check: the turret in the F2 view with the target ahead, to the side and behind. It is not known if the arguments reach the model on the rail station of `v2.1.0`.
 - **Rollback:** `Dev/dll_v7/antes/`.
+
+## CCIP piper beyond the real impact point (December 27, 2026)
+
+- **Report:** issue 55. CCIP bombs (Mk-82 and CBU) always fall short, in shallow and steep dives; the piper jumps near the target, with rudder and with small movements. CCRP is fine. Branch `pipo/ccip-fix`, only `Systems/weapon_system.lua`.
+- **Cause 1, CCIP:** the target height was the altitude of the selected waypoint. In a mission waypoint that is the altitude to fly, not the ground. The piper marked the point where the bomb crosses that height, still in the air; seen from the cockpit it covers a point on the ground beyond the impact. Near that height the piper also moves much faster, and above it there is no piper.
+- **Cause 2, CCIP R:** the radar height was multiplied by the cosine of pitch and bank, so the ground was too high in a dive or a turn, and it changed with every movement.
+- **Same error in** the gun, the rockets, the APKWS and the delayed release (button pressed with the piper below the HUD).
+- **Fix:** CCIP takes the height of the terrain at the impact point (up to 4 steps for each update, from the last solution). CCIP R takes the ground under the aircraft and keeps the last one above 1,600 m, as before. The delayed release finds where the line of the mark meets the terrain, and uses the height of that point.
+- **Checked outside DCS** with a simulated bomb, distance between the ground covered by the piper and the impact (`Dev/ccip_curto`):
+
+| Case, 1,000 m above the ground | Before | Now |
+|---|---|---|
+| CCIP, waypoint 600 m above the ground, 20 degree dive | 440 m short | 0 m |
+| the same, 40 degree dive | 170 m short | 0 m |
+| the same, bank 40 and crosswind | 344 m short | 1 m |
+| ground going down | 680 m short | 0 m |
+| CCIP, waypoint at 0 m | 100 m long | 0 m |
+| CCIP R, dive 20 / 40 degrees | 27 / 51 m short | 0 m |
+| CCIP R, dive 30 and bank 40 | 122 m short | 1 m |
+| piper jump for each metre of height near the target | 8 mrad | 1.1 mrad |
+
+- **Not changed:** with rudder the piper still moves sideways on the HUD, because it stays on the ground point while the nose moves. The bomb tables, wind and drag are the ones of DCS. CCRP still uses the altitude of the waypoint, so with a mission waypoint at flight altitude its solution can also be wrong; with a FLIR point it is not.
+- **Status:** not tested in DCS. To check: Mk-82 and CBU in CCIP in shallow and steep dives, with a mission waypoint selected; CCIP R; gun and rockets; a release with the piper below the HUD.
