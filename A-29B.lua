@@ -398,6 +398,7 @@ A_29B =  {
 					use_full_connector_position = false,
 				},
 				{
+					{ CLSID = "{A-29B TANK VENTRAL}",                     forbidden = {{ station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} },
 					{ CLSID = "{A-29B TANK}",                             forbidden = {{ station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} },
 
 					{ CLSID = "{ADD3FAE1-EBF6-4EF9-8EFC-B36B5DDF1E6B}",   forbidden = {{ station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} }, -- Mk-20 Rockeye
@@ -487,7 +488,8 @@ A_29B =  {
 							{
 								station = 3,
 								loadout = {
-									"{A-29B TANK}",
+									"{A-29B TANK VENTRAL}",
+									"{A-29B TANK}",                           -- old missions
 									"{ADD3FAE1-EBF6-4EF9-8EFC-B36B5DDF1E6B}", -- Mk-20 Rockeye
 									"{90321C8E-7ED1-47D4-A160-E074D5ABD902}", -- Mk-81
 									"{BCE4E030-38E9-423E-98ED-24BE3DA87C32}", -- Mk-82

@@ -6,6 +6,7 @@ dofile(LockOn_Options.script_path.."functions.lua")
 dofile(LockOn_Options.script_path.."utils.lua")
 dofile(LockOn_Options.script_path.."Systems/weapon_system_api.lua")
 dofile(LockOn_Options.script_path.."Systems/avionics_api.lua")
+dofile(LockOn_Options.script_path.."Systems/weapon_system_drag.lua")
 
 startup_print("weapon: load")
 
@@ -147,9 +148,11 @@ end
 
 local function update_storages()
     wpn_sto_total_count = {}
+    local drag = 0
     for i = 0, station_count-1 do
         local station_info = dev:get_station_info(i)
         -- dump("STA", station_info )
+        drag = drag + wpn_station_drag(i, station_info)
         local wname = get_wpn_weapon_name(station_info["CLSID"])
         wpn_sto_name[i+1] = wname
         wpn_sto_count[i+1] = station_info["count"]
@@ -193,6 +196,7 @@ local function update_storages()
     end
     WPN_GUNS_L:set(wpn_guns_l)
     WPN_GUNS_R:set(wpn_guns_r)
+    set_wpn_drag(drag)
 end
 
 local function is_wpn_laser_guided(name)

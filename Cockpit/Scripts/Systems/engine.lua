@@ -29,6 +29,8 @@ local ENGINE = {
 }
 local EFM_ENG_LIMIT_WARN = get_param_handle("EFM_ENG_LIMIT_WARN")
 local EFM_ENG_FIRE = get_param_handle("EFM_ENG_FIRE")
+local ENG_BLEED_LOSS = get_param_handle("ENG_BLEED_LOSS")
+local separator_open = false
 
 local ENGINE_STATE_IDS = {
     CUTOFF = 0,
@@ -77,6 +79,7 @@ function update()
         prev_throttle_pos = throttle_pos
     end
     ENGINE.THROTTLE:set(throttle_position_wma:get_WMA(throttle))
+    update_bleed_loss()
 
     -- Heavy combat damage with the engine still turning: fire warning until it is shut down
     ENGINE_ON_FIRE:set((EFM_ENG_FIRE:get() == 1 and get_engine_ng() > 0.3) and 1 or 0)
@@ -96,6 +99,12 @@ function update()
         set_warning(WARNING_ID.ENG_LMTS, 0)
         eng_limit_warning = false
     end
+end
+
+-- Points of torque lost at the engine limit, read by A29B_EFM.dll. 0 = separator closed and air conditioning on.
+function update_bleed_loss()
+    local air_conditioning = switch_value(832) > 0.5
+    ENG_BLEED_LOSS:set((separator_open and 3 or 0) - (air_conditioning and 0 or 2.5))
 end
 
 function post_initialize()
@@ -158,7 +167,9 @@ function SetCommand(command,value)
     elseif command == device_commands.FuelHydBleed and value == 1 then
         engine_stop()
     elseif command == device_commands.EngineIgnition and value == -1 then 
-    elseif command == device_commands.EngineInnSep then set_advice(ADVICE_ID.INERT_SEP,value)
+    elseif command == device_commands.EngineInnSep then
+        set_advice(ADVICE_ID.INERT_SEP,value)
+        separator_open = value == 1
     end
 end
 

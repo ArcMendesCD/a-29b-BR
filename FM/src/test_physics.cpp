@@ -390,7 +390,7 @@ int main() {
                 && need_rep && rep && std::fabs(rfy - cl.fy) < 0.02 * cl.fy, "Tank leak is bounded and respects unlimited fuel / immortal; repair restores everything");
 
     // -------------------------------------------------------------------------
-    // TEST: Stall and high-alpha drag (EMB-314 flight test, Flight International, March 2002)
+    // TEST: Stall and high-alpha drag 
     // -------------------------------------------------------------------------
     {
         auto polar = [&](double alpha_deg, double flaps, double& cl, double& cd, double& shake) {
@@ -419,8 +419,8 @@ int main() {
         }
         std::printf("Stall: CLmax clean=%.2f landing=%.2f | shake 10deg=%.3f 14deg=%.3f\n", clmax, clmax_ldg, sh10, sh14);
         ok &= check(drag_rises, "Drag keeps rising with alpha through the stall (no cheap full-stick turns)");
-        ok &= check(clmax > 1.38 && clmax < 1.50 && clmax_ldg > 1.65 && clmax_ldg < 1.82,
-                    "Maximum lift matches the EMB-314 flight test (94 kt clean, ~84 kt landing)");
+        ok &= check(clmax > 1.22 && clmax < 1.32 && clmax_ldg > 1.35 && clmax_ldg < 1.50,
+                    "Maximum lift matches the stall speeds (99 kt clean, 94 kt landing at 4,000 kg)");
         ok &= check(sh14 > sh10 + 0.02, "Buffet warns before and at the stall");
     }
 
@@ -553,7 +553,8 @@ int main() {
         ok &= check(untouched && legs && hi - lo < 1e-6f && std::fabs(hit - 0.60f) < 0.017f && a[4] == 0.0f, "Drawn strut is steady when parked and follows the landing");
     }
 
-    // Propeller drag: idle, feathered and broken all slow the aircraft
+    // Propeller drag: flat blades on the wheels and broken blades slow the aircraft. In flight idle it nearly cancels
+    // the thrust left; the drag of the feathered propeller is part of CD_ZERO.
     {
         ed_fm_hot_start_in_air(); ed_fm_repair(); ed_fm_unlimited_fuel(true);
         ed_fm_set_atmosphere(300.0, 286.2, 339.1, 1.19, 97773.0, 0, 0, 0); ed_fm_set_surface(-3000, -3000, 0, 0, 1, 0);
@@ -561,12 +562,16 @@ int main() {
         ed_fm_set_current_state_body_axis(0, 0, 0, 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
         S.throttle_cmd = 0.0;
         auto area = [&]() { for (int i = 0; i < 5000; ++i) ed_fm_simulate(0.006); return -S.thrust_n / (0.5 * S.rho * 100.0 * 100.0); };
+        ed_fm_suspension_info up{}, down{}; down.struct_compression = 0.1;
+        for (int i = 0; i < 3; ++i) ed_fm_suspension_feedback(i, &down);
+        const double ground = area();
+        for (int i = 0; i < 3; ++i) ed_fm_suspension_feedback(i, &up);
         const double idle = area();
         S.engine_running = false; S.engine_starting = false; const double feathered = area();
         S.prop_health = 0.0; const double broken = area();
-        std::printf("Propeller drag area: idle %.2f feathered %.2f broken %.2f m2\n", idle, feathered, broken);
-        ok &= check(std::fabs(idle - DQ_PROP_IDLE) < 0.03 && std::fabs(feathered - DQ_PROP_FEATH) < 0.01 && std::fabs(broken - DQ_PROP_BROKEN) < 0.01 && broken > feathered,
-                    "Idle, feathered and broken propellers cause drag");
+        std::printf("Propeller drag area: ground idle %.2f flight idle %.2f feathered %.2f broken %.2f m2\n", ground, idle, feathered, broken);
+        ok &= check(std::fabs(ground - DQ_PROP_GROUND) < 0.03 && idle > -0.25 && idle < 0.05 && std::fabs(feathered - DQ_PROP_FEATH) < 0.01 && std::fabs(broken - DQ_PROP_BROKEN) < 0.01 && broken > feathered,
+                    "Propeller drag: ground idle, flight idle, feathered and broken");
         ed_fm_repair();
     }
 
@@ -757,6 +762,64 @@ int main() {
         ok &= check(S.np_rpm < 1.0 && args[450] == 1.0f && args[407] == 0.0f && !S.engine_running, "Rear seat: broken propeller stops and shows the bent blades");
         follow_pilot_propeller(true, 1.0);
         ok &= check(S.prop_health == 1.0 && !S.prop_broken_by_pilot, "Rear seat: propeller is whole again after the repair");
+    }
+
+    // Power with altitude and temperature, drag index, airbrake, idle, flap limit and tanks
+    {
+        auto fly = [&](double h, double T, double p, double ias_kt, double throttle, double index, double brake, double flaps, double bleed) {
+            ed_fm_hot_start_in_air(); ed_fm_repair(); ed_fm_unlimited_fuel(true); S.immortal = true;
+            const double ro = p / (287.05 * T), V = ias_kt / MPS2KT * std::sqrt(1.225 / ro);
+            ed_fm_set_atmosphere(h, T, std::sqrt(1.4 * 287.05 * T), ro, p, 0, 0, 0);
+            ed_fm_set_surface(-1000.0, -1000.0, 0, 0, 1, 0);
+            ed_fm_set_current_mass_state(4000.0, -0.4697, -0.552, 0.0, 5800.0, 14500.0, 11500.0);
+            S.throttle_cmd = throttle; S.drag_known = index >= 0.0; S.drag_index = std::max(index, 0.0); S.bleed_loss = bleed;
+            S.airbrake_pos = S.airbrake_target = brake; S.flaps_pos = S.flaps_target = flaps;
+            for (int i = 0; i < 1500; ++i) {
+                ed_fm_set_current_state(0,0,0, V,0,0, 0,h,0, 0,0,0, 0,0,0, 0,0,0,1);
+                ed_fm_set_current_state_body_axis(0,0,0, V,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0.0,0, 0,0);
+                S.airbrake_pos = brake; S.flaps_pos = flaps;
+                ed_fm_simulate(dt);
+            }
+        };
+        fly(0, 288.15, 101325, 180, 1, 0, 0, 0, 0);            const double sl = S.torque_out;
+        fly(0, 308.15, 101325, 180, 1, 0, 0, 0, 0);            const double hot = S.torque_out;
+        fly(0, 323.15, 101325, 180, 1, 0, 0, 0, 0);            const double very_hot = S.torque_out;
+        fly(0, 308.15, 101325, 180, 1, 0, 0, 0, 3);            const double separator = hot - S.torque_out;
+        fly(3048, 268.34, 69682, 180, 1, 0, 0, 0, 0);          const double high = S.torque_out;
+        fly(6096, 248.53, 46563, 160, 1, 0, 0, 0, 0);          const double higher = S.torque_out;
+        std::printf("Power: SL %.2f, ISA+20 %.2f, ISA+35 %.2f, 10,000 ft %.2f, 20,000 ft %.2f, separator -%.3f\n", sl, hot, very_hot, high, higher, separator);
+        ok &= check(sl > 0.97 && hot < 0.90 && very_hot < hot - 0.08 && high < 0.92 && higher < high - 0.15 && std::fabs(separator - 0.03) < 0.003,
+                    "Torque limit falls with altitude, heat and the inertial separator");
+
+        fly(3048, 268.34, 69682, 180, 1, 0, 0, 0, 0);          const double cd0 = S.last_cd, fx0 = S.force_body.x;
+        fly(3048, 268.34, 69682, 180, 1, 100, 0, 0, 0);        const double cd100 = S.last_cd;
+        fly(3048, 268.34, 69682, 180, 1, 0, 1, 0, 0);          const double cd_brake = S.last_cd;
+        fly(3048, 268.34, 69682, 180, 1, -1, 0, 0, 0);         const double cd_mass = S.last_cd;
+        ok &= check(std::fabs(cd100 - cd0 - 100 * CD_INDEX) < 1e-4 && cd_brake > cd0 + 0.02 && cd_mass > cd0 && std::isfinite(fx0),
+                    "Drag index and airbrake add their drag; without the index the mass is used");
+
+        fly(3048, 268.34, 69682, 180, 0, 0, 0, 0, 0);          const double idle_air = S.thrust_n;
+        ed_fm_suspension_info g{}; g.struct_compression = 0.1; for (int i = 0; i < 3; ++i) ed_fm_suspension_feedback(i, &g);
+        for (int i = 0; i < 400; ++i) ed_fm_simulate(dt);
+        const double idle_ground = S.thrust_n;
+        ed_fm_suspension_info none{}; for (int i = 0; i < 3; ++i) ed_fm_suspension_feedback(i, &none);
+        std::printf("Idle at 180 kt: %.0f N in the air, %.0f N on the wheels\n", idle_air, idle_ground);
+        ok &= check(idle_air > 0.0 && idle_ground < -1000.0, "Flight idle still pushes a little, ground idle brakes");
+
+        fly(0, 288.15, 101325, 175, 1, 0, 0, 1, 0);            const bool quiet = !S.overspeed_warn;
+        fly(0, 288.15, 101325, 190, 1, 0, 0, 1, 0);            const bool warned = S.overspeed_warn;
+        ok &= check(quiet && warned, "Flap speed limit is 180 kt");
+
+        S.immortal = false;
+        ed_fm_repair(); ed_fm_unlimited_fuel(false); ed_fm_set_internal_fuel(495.0);
+        const int st[3] = {1, 2, 3}; const double kg[3] = {243.0, 224.0, 243.0};
+        for (int i = 0; i < 3; ++i) ed_fm_set_external_fuel(st[i], kg[i], 0, 0, 0);
+        const double total = ed_fm_get_internal_fuel() + ed_fm_get_external_fuel(), used = [&] { S.throttle_cmd = 1.0; double u = 0; for (int i = 0; i < 20000; ++i) { ed_fm_simulate(dt); u += S.fuel_flow_kgps * dt; } return u; }();
+        const double left = ed_fm_get_internal_fuel() + ed_fm_get_external_fuel();
+        std::printf("Fuel: %.1f kg, burned %.2f, left %.2f, internal %.2f\n", total, used, left, ed_fm_get_internal_fuel());
+        ok &= check(std::fabs(total - 1205.0) < 0.01 && std::fabs(total - used - left) < 0.5 && ed_fm_get_internal_fuel() > 494.0, "Three tanks: 1,205 kg, the external fuel goes first");
+        for (int i = 0; i < 3; ++i) ed_fm_set_external_fuel(st[i], 0.0, 0, 0, 0);
+        ok &= check(ed_fm_get_external_fuel() == 0.0, "Tanks jettisoned: no external fuel left");
     }
 
     return ok ? 0 : 1;

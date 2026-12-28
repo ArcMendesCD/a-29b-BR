@@ -101,6 +101,7 @@ local function calc_dist(dest_lat_m, dest_lon_m, orig_lat_m, orig_lon_m)
 end
 
 local EFM_FAIL_HYD = get_param_handle("EFM_FAIL_HYD")
+local FUEL_MAX = 1205       -- kg: 495 internal, 2 x 243 under the wings, 224 under the belly
 
 function update_eicas()
     if sensor_data.getWOW_LeftMainLandingGear()==0 then EICAS_INIT:set(0)   -- INIT -> DETOT
@@ -118,7 +119,8 @@ function update_eicas()
 
     ------------------ mostrador de torque
     local torque = get_engine_ng() * 100
-    if torque < 84 then 
+    if EFM_NG_VALID:get() == 1 then torque = EFM_TORQUE:get() * 100     -- falls with altitude and on hot days
+    elseif torque < 84 then 
         torque = (torque - 64.6) / 19.4 * 10
     else
         torque = (torque - 84) / 16 * 90 + 10
@@ -390,14 +392,14 @@ function update_eicas()
     --if fuel_flow > 500 then fuel_flow = 500 end
 
     fuel_init = EICAS_FUEL_INIT:get()
-    if fuel_init > 1465 then fuel_init = 1465 end
+    if fuel_init > FUEL_MAX then fuel_init = FUEL_MAX end
     if fuel_init < 0 then fuel_init = 0 end
     fuel_init = fuel_init - sensor_data.getEngineLeftFuelConsumption()*update_time_step
 
     -- Se os dados de fluxo de combustível não estiverem disponíveis por mais de 5 minutos, o campo apresenta os caracteres “XXXX” na cor vermelha e os dados não mais estarão disponíveis.
     fuel_joker = EICAS_FUEL_JOKER:get()
 
-    if fuel_joker > 1465 then fuel_joker = 1465 end
+    if fuel_joker > FUEL_MAX then fuel_joker = FUEL_MAX end
     if fuel_joker < 95 then fuel_joker = 95 end
 
     -- Calculate the remaining fuel after navigating to the homepoint

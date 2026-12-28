@@ -1,12 +1,12 @@
 -- Takeoff and landing speeds for the present weight. JOY RIGHT changes the page.
--- Reference: EMB-314 flight test, 4,065 kg, stall at 94 kt clean and 84 kt with gear and flaps.
--- The stall speed changes with the square root of the weight. The factors are the usual ones, not from the manual.
+-- Reference: stall of A29B_EFM.dll at 4,000 kg, 98.7 kt clean and 93.7 kt with gear and flaps.
+-- The stall speed changes with the square root of the weight.
 local EFM_MASS = get_param_handle("EFM_MASS")
 
 local function speeds()
-    local k = math.sqrt(math.max(EFM_MASS:get(), 2500) / 4065)
-    local clean, flaps = 94 * k, 84 * k
-    return {clean = clean, flaps = flaps, rotate = 1.1 * flaps, approach = 1.3 * flaps, touchdown = 1.15 * flaps}
+    local k = math.sqrt(math.max(EFM_MASS:get(), 2500) / 4000)
+    local clean, flaps = 98.7 * k, 93.7 * k
+    return {clean = clean, flaps = flaps, rotate = 0.97 * flaps, approach = 1.2 * flaps, touchdown = 1.147 * flaps}
 end
 
 function update_tk_l()
