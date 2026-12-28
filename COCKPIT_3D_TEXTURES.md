@@ -1531,4 +1531,14 @@ Sharing the state is safer than repeating the key presses: a lost or repeated pr
 - **Change, `missiles.lua`:** Hellfire 341 and Piranha 342, in `wsTypeOfWeapon` and in the `index` of the model. They were not found in the readable Lua files of DCS nor in the mods of Pipo; some files are encrypted. An automatic number cannot take them, because it always starts above the largest one.
 - **Risk:** the fixed number tried for the FLIR pod (9029) gave no model. Pods use another table and the reason is not known.
 - **To check in DCS:** alone first: missiles on the wing, launch, laser guidance, F6, and no `already declared in table MissileTable` with these names in `dcs.log`. Then with two players: missiles on the wing, F6 and explosion for the rear player.
+- **Two-player results of build 3c (Pipo, 2026-12-28):** the rear SMS counts the missile that the pilot fires; a GBU-12, a DCS weapon with a fixed number, was seen by the rear player from release to the end. This agrees with the suspicion.
 - **Not changed:** the tank and the smoke pods still have automatic numbers. **Status:** not tested in DCS. To undo: `WSTYPE_PLACEHOLDER` in the four places.
+
+### 2026-12-28 — Master mode and SMS settings shared by both seats (branch `pipo/missile-numbers`)
+
+- **Report (build 3c):** the pilot had CCRP selected and the SMS of the rear seat still showed CCIP.
+- **Cause:** the master mode and the settings of the SMS page were kept by each PC and never shared.
+- **Change:** new `Systems/crew_sms.lua`, used by `weapon_system.lua`. Shared both ways: master mode, selected A/G and A/A weapon, SGL/PAIR/SALVO, pulses, distance and time between impacts, SD, fuse, radar altimeter ranging, A/A options and the stations of the selective jettison. If both change the same thing within 1 s, the pilot wins.
+- **Not shared on purpose:** the emergency jettison and the modes of the UFCP pages (MARK, FIX, ACAL). NAV and LANDING follow the landing gear of each PC.
+- **`A29B_sync.dll`:** room for 96 values instead of 64 (70 used). Same exports and imports.
+- **Checked outside DCS:** two simulated players with the real `CockpitBase.dll`, 1500 rounds of random changes over a slow link: both always end equal. **Status:** not tested in DCS.

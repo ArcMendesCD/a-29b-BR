@@ -29,7 +29,7 @@ using u8 = std::uint8_t;
 using u32 = std::uint32_t;
 
 constexpr char DEVICE_NAME[] = "class A29B::avSyncDevice";
-constexpr int MAX_VALUES = 64;
+constexpr int MAX_VALUES = 96;
 constexpr std::size_t DEVICE_SPACE = 0x400;     // avLuaDevice is 0xC0 in DCS 2.9.34: room for it to grow
 constexpr std::size_t SYNCABLE_SPACE = 0x80;    // avSyncable is 0x10
 constexpr std::size_t TYPE_KEY = 0x10;
@@ -190,7 +190,7 @@ void*& vtable_of(void* device) { return *static_cast<void**>(device); }
 void configure(void* device)
 {
     Extension& e = ext(device);
-    char text[4096] = "";
+    char text[8192] = "";
     if (!dcs.param_string(dcs.param("SYNC_CONFIG"), text, sizeof(text) - 1)) text[0] = 0;
     for (char* part = text; part && *part && e.values < MAX_VALUES;) {
         char* next = std::strchr(part, '|');

@@ -9,6 +9,7 @@ dofile(LockOn_Options.script_path.."Systems/avionics_api.lua")
 dofile(LockOn_Options.script_path.."Systems/weapon_system_drag.lua")
 dofile(LockOn_Options.script_path.."Systems/crew_sync_api.lua")
 dofile(LockOn_Options.script_path.."Systems/crew_weapons.lua")
+dofile(LockOn_Options.script_path.."Systems/crew_sms.lua")
 
 startup_print("weapon: load")
 
@@ -1083,6 +1084,34 @@ local function update_lost_wing()
     end
 end
 
+-- Settings kept in this file, shared with the other player by crew_sms.lua
+crew_sms_update = crew_sms_create({
+    ag = {6, function() return wpn_ag_sel end, function(value)
+        wpn_ag_sel = value
+        set_wpn_ag_sel(value)
+        if value > 0 then
+            wpn_ag_name = wpn_sto_name[value] or ""
+            wpn_ag_qty = wpn_sto_total_count[wpn_ag_name] or 0
+        end
+        dev:select_station(value - 1)
+    end},
+    aa = {
+        {6, function() return wpn_aa_sel end, function(value)
+            wpn_aa_sel = value
+            set_wpn_aa_sel(value)
+            wpn_aa_name = value > 0 and wpn_sto_name[value] or ""
+            wpn_aa_qty = wpn_sto_total_count[wpn_aa_name] or 0
+            dev:select_station(value - 1)
+        end},
+        {3, function() return wpn_aa_sight end, function(value) wpn_aa_sight = value end},
+        {2, function() return wpn_aa_rr_src end, function(value) wpn_aa_rr_src = value end},
+        {2, function() return wpn_aa_slv_src end, function(value) wpn_aa_slv_src = value end},
+        {2, function() return wpn_aa_cool end, function(value) wpn_aa_cool = value end},
+        {2, function() return wpn_aa_scan end, function(value) wpn_aa_scan = value end},
+        {2, function() return wpn_aa_limit end, function(value) wpn_aa_limit = value end},
+    },
+})
+
 function update()
 
     time_elapsed = time_elapsed + update_time_step
@@ -1090,6 +1119,7 @@ function update()
     update_crew_weapons()
     update_storages()
     update_lost_wing()
+    crew_sms_update(update_time_step)
     update_master_mode_changed()
 
 

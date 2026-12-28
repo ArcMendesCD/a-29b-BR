@@ -16,6 +16,7 @@ CREW_SYNC_VALUES = {
     {"SWITCH_A", 262143}, {"SWITCH_B", 531440}, {"SWITCH_C", 83},   -- crew_switches.lua
     {"CTL_THROTTLE", 201}, {"CTL_PITCH", 401}, {"CTL_ROLL", 401}, {"CTL_YAW", 401},   -- of the player who flies: crew_controls.lua
     {"STORES_A", 8388606}, {"STORES_B", 32767},     -- weapons left on the pilot's PC: crew_weapons.lua
+    {"WPN_MODE", 25}, {"WPN_AG", 5}, {"WPN_SET_A", 479999}, {"WPN_SET_B", 18431}, {"WPN_IS_M", 999}, {"WPN_IS_TIME", 9999},   -- crew_sms.lua
     {"ALARM", 255},                     -- alarms of the pilot's PC, see crew_pilot_alarm()
 }
 for seat = 0, 1 do                      -- one waypoint at a time from each seat: CMFD/crew_nav.lua
