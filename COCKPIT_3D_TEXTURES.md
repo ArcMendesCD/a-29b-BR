@@ -1504,3 +1504,12 @@ Sharing the state is safer than repeating the key presses: a lost or repeated pr
 **Order:** laser code (this test) → group 1, waypoints → group 2, UFCP data → group 3, weapons → group 4, FLIR → group 5, only what the two-player log shows as separate. Each group is one test with two players. Group 1 needs the records in the DLL.
 
 **To find out in the first two-player test:** the `A-29B crew` lines of both `dcs.log`; whether a bomb released from the back seat leaves the aircraft; whether both see the same number of weapons; whether the frequency changed by one is heard by the other.
+
+## DCS closed by itself when the cockpit was released (2026-12-27, `A29B_sync.dll`)
+
+- **Report (two players, test build 2):** aircraft broken on the ground, instructor ejected, then the pilot ejected and DCS closed on both PCs.
+- **Evidence:** Windows recorded two crashes with code `c0000374` (damaged heap) that day, both with the sync DLL installed. In both dumps the call comes from `ccCockpitContext::release` in `CockpitBase.dll`, which deletes a Lua device and calls `free()`. `dcs.log` ends with `NetCrewMemberDetach` and has no error.
+- **Cause:** our device was allocated with `_aligned_malloc`. DCS does not use our factory to destroy it: it calls the virtual destructor and then `free()` of `ucrtbase.dll`.
+- **Fix (`SYNC/src/A29B_sync.cpp`):** the memory comes from `malloc` of the same library, and our own destructor function ends the shared values first (`device_delete`).
+- **Checked outside DCS with the real `CockpitBase.dll`:** the old code stops at the first release; the new one releases 200 devices and the heap is intact. The communication test still passes.
+- **Status:** not tested in DCS. To check: with one and with two players, eject, change aircraft and leave the mission.
