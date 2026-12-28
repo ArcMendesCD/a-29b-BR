@@ -742,9 +742,9 @@ No DCS World, é possível **desacoplar o Flight Model dos aviônicos** sem perd
 - **Unknown:** if DCS lets the DLL set argument 407 at that moment. If not, the two angles can still differ.
 - **Checked outside DCS:** all checks of `test_physics.cpp` pass, three of them new. **Status:** not tested in DCS.
 
-### 2026-12-27 — Flight model fitted to better performance data (branch `pipo/fm-real-data`, not tested in DCS)
+### 2026-12-27 — Flight model closer to the real aircraft (branch `pipo/fm-real-data`, released in `v3.0.0`)
 
-- **Goal:** speeds, climb, glide, fuel and stall closer to the real aircraft, with drag that depends on what is carried and not only on its weight. The reference data are private and are not in this repository; the numbers below are only those of our model.
+- **Goal:** speeds, climb, glide, fuel and stall closer to the real aircraft, with drag that depends on what is carried and not only on its weight.
 - **Drag of the stores:** `Cockpit/Scripts/Systems/weapon_system_drag.lua` (new) adds the drag index of the pylons and stores of each station and writes `WPN_DRAG_INDEX`. The DLL turns it into drag with `CD_INDEX` and adds the two guns (`DI_GUNS`), always on the aircraft. Before the cockpit gives the index, and for anyone without it, the old estimate from the mass is used. Values marked `est.` (AIM-9, MAA-1B, GBU-12, GBU-16, M-117, Snakeye, cluster bombs, APKWS, Hellfire) are estimates by likeness.
 - **Engine:** `power_available()` gives the power limit from pressure, temperature and speed. Full torque at sea level on a standard day, about 80 % at ISA+20, 61 % at ISA+35, 83 % at 10,000 ft and 62 % at 20,000 ft. An open inertial separator costs 3 points and switching the air conditioning off gives 2.5 back (`ENG_BLEED_LOSS`, `engine.lua`), only when the engine is at its limit. The EICAS shows this torque (`EFM_TORQUE`) instead of one computed from Ng.
 - **Drag, stall, propeller:** new `CD_ZERO`, `OSWALD`, `CD_BRAKE`, `PROP_ETA`, `STALL_*`, `CL_FLAPS`. The airbrake is about a third of what it was. In flight idle the propeller no longer brakes hard (`DQ_PROP_IDLE`, `IDLE_POWER`); it does on the wheels (`DQ_PROP_GROUND`), and the change takes 1 s.

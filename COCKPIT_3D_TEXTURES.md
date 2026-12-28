@@ -1549,3 +1549,11 @@ Sharing the state is safer than repeating the key presses: a lost or repeated pr
 - **Change:** `autopilot.lua` shares AP on/off and its modes, and `CMFD/adhsi.lua` the selected heading and the source of navigation (EGI, VOR, GPS, ILS), both ways. The PC of the player who has the control steers; the other one keeps the same modes ready for the hand-over. With ALT each PC holds its own altitude at the moment it gets the mode, a few metres apart at most in level flight.
 - **Not shared:** the override button while it is held, and the trim.
 - **Checked outside DCS:** the real `autopilot.lua` and `adhsi.lua` on two simulated players, with 1500 rounds of random buttons over a slow link: both always end equal, and no commands are sent while nothing changes. **Status:** not tested in DCS.
+
+### 2026-12-28 — Multi-crew approved, and new numbers for the missiles (`v3.0.0`)
+
+- **DCS, build 3d, two players (Pipo):** "everything working". This includes the Hellfire for the rear player, the shared SMS and the shared autopilot.
+- **Problem found in `dcs.log` of that test:** `Object S-24A with id=341 already declared in table MissileTable`, and the same for the S-24B with 342. These two numbers are fixed in an encrypted file of the MiG-21bis, so build 3d took them from its rockets.
+- **How the free numbers were found:** the `MissileTable` of the running DCS was read, without writing to it. In use: 1 to 473 with gaps, and 11031 to 11093 (most of them AJS37). DCS gives the automatic numbers after the largest fixed one, so they cannot take a fixed number.
+- **Change, `missiles.lua`:** Hellfire 7341 and Piranha 7342. Nothing else in the missiles changed.
+- **To check in DCS:** both missiles on the wing and in flight, and no `already declared` line with S-24, A29B_AGM114K or A29B_MAA1B in `dcs.log`.

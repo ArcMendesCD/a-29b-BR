@@ -5,8 +5,9 @@
 -- Numbers of our missiles for DCS, the same on every PC. With WSTYPE_PLACEHOLDER DCS uses "largest number so far + 1", which changes
 -- with the installed modules and mods: the other players then did not see the missile, neither on the wing nor in flight.
 -- If another mod takes one of them, dcs.log says "already declared in table MissileTable".
-local HELLFIRE_NUMBER = 341
-local MAA1B_NUMBER = 342
+-- 341 and 342 belong to the S-24A and S-24B of the MiG-21bis. DCS uses 1 to 473 and 11031 to 11093; 474 to 11030 was free.
+local HELLFIRE_NUMBER = 7341
+local MAA1B_NUMBER = 7342
 
 local MAA1B_MASS = 90.0
 local LAU7_MASS  = 41.0
