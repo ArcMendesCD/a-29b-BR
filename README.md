@@ -62,7 +62,7 @@
 
 ## Summary of Improvements
 
-> **Latest Release:** [`v3.0.0`](https://github.com/peniku/a-29b-BR/releases/tag/v3.0.0) — Download `A-29B-v3.0.0.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
+> **Latest Release:** [`v3.1.0`](https://github.com/peniku/a-29b-BR/releases/tag/v3.1.0) — Download `A-29B-v3.1.0.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
 >
 > **Quick guide:** [active display, FLIR and GBU-12 in CCRP](docs/GBU-12_FLIR_CCRP_GUIDE.md).
 
