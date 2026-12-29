@@ -1,0 +1,12 @@
+wave = "Effects/Aircrafts/A-29B/Engine/ext_intake"
+gain = 0.22
+inner_radius = 15
+outer_radius = 600
+direction = {1, 0, 0}
+cone_inner_angle = 60
+cone_outer_angle = 130
+cone_outer_gain = 0.2
+position = {2.6, -0.3, 0}
+attack = 0.05
+release = 0.15
+nodoppler = false

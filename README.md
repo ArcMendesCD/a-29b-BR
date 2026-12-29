@@ -169,6 +169,10 @@
 | **Straight panel gaps cut into the skin**, rebuilt wing pylons, wing guns with perforated jackets, and sharp text on the main gear doors | `v1.4.0` |
 | **Lighter on the graphics card:** BC7 textures (5.0 GB to 2.0 GB of video memory with the cockpit), fewer triangles and five exterior levels of detail | `v1.4.0` |
 | **Livery paint fixes:** straight black strip on the wing leading edge in seven liveries, cleaner Afghan paint, and no more white stick grip with USAF AFSOC | `v1.3.5` |
+| **Portuguese Air Force livery** (`FAP 25303`), repainted Afghan liveries and a Dirty version of each | `v3.1.0` |
+| **Canopy hinges in 3D on every livery**, with a canopy that turns about their pins | `v3.1.0` |
+| **One-piece right armor plate on the Afghan liveries**, as on the real aircraft | `v3.1.0` |
+| **Dark metal exhausts, shorter wing walk strips and complete flap warnings** | `v3.1.0` |
 
 ### External Lights & Weapons
 | Improvement | Version |
@@ -209,6 +213,8 @@
 | **Open canopy sound:** louder propeller, exhaust and turbine, and wind if the canopy is lost in flight | `v2.2.0` |
 | **CCIP piper over the real impact point**, and a range circle for rockets and gun ([#55](https://github.com/peniku/a-29b-BR/issues/55)) | `v3.0.0` |
 | **Ventral fuel tank** (224 kg), and wing tanks with 243 kg each | `v3.0.0` |
+| **EICAS fuel totalizer that counts down**, with a joker at half of the total fuel | `v3.1.0` |
+| **A sound for each engine phase:** starter, igniters, run-down, reverse and more | `v3.1.0` |
 
 ---
 
@@ -267,6 +273,24 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 [A-29 Super Tucano](https://forums.eagle.ru/topic/265017-a-29-super-tucano/)
 
 # Changelog
+
+## Version 3.1.0 - 29 Dec 2026
+
+Full notes in [`RELEASE_NOTES_v3.1.0.md`](./release_notes/RELEASE_NOTES_v3.1.0.md). Includes everything from `v3.0.0`.
+
+### Added
+- Portuguese Air Force livery (`FAP 25303`), and a Dirty version of each Afghan livery.
+- Canopy hinges in 3D on every livery.
+- Sounds for each engine phase.
+
+### Changed
+- Afghan liveries repainted, with a one-piece armor plate on the right side.
+- Exhausts in dark metal, and wing walk strips that stop before the flap.
+- Ejection seat triangles lower on `FAB 5910`, `FAC 3106` and `PP-ZTF`.
+
+### Fixed
+- EICAS fuel totalizer that did not count down, and joker and bingo that ignored the external tanks.
+- Flickering broken propeller.
 
 ## Version 3.0.0 - 28 Dec 2026
 
