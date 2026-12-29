@@ -1,8 +1,8 @@
-# A-29B Super Tucano by Pipo — Release Notes (`v0.9.1-hotfix1`)
+# A-29B Super Tucano – DCSBrasil: Release Notes (`v0.9.1-hotfix1`)
 
 > **Hotfix for `v0.9.1`** — Includes everything from [`v0.9.1`](https://github.com/peniku/a-29b-BR/releases/tag/v0.9.1) plus two targeted fixes below.
 >
-> **Credits to the Original Project:** Based on the open-source module created by **Luiz Renault** ([`luizrenault/a-29b-community`](https://github.com/luizrenault/a-29b-community)).
+> **Project Identity:** **A-29B Super Tucano – DCSBrasil** for DCS World, a fork of the open-source module [`luizrenault/a-29b-community`](https://github.com/luizrenault/a-29b-community). **Authors and contributors:** Luiz Renault, Milaré, PaKo, Malamem, Athos, Dino, Jorge Rodrigues, Paoladelf, Farias, Skypork, CubeBoy, Rudel\_chw, EDAV, Urbi, Nosajthedevil, GOA -\_Max\_, gheoss, Pipo, 1Retalha, FellOmega-Rep, and others.
 
 ---
 

@@ -1,6 +1,6 @@
-# A-29B Super Tucano by Pipo — Release Notes (`v1.3.5`)
+# A-29B Super Tucano – DCSBrasil: Release Notes (`v1.3.5`)
 
-> **Project Identity:** Community evolution of the **A-29B Super Tucano for DCS World** (*by Pipo*), built upon the original open-source module created by **Luiz Renault** ([`luizrenault/a-29b-community`](https://github.com/luizrenault/a-29b-community)).
+> **Project Identity:** **A-29B Super Tucano – DCSBrasil** for DCS World, a fork of the open-source module [`luizrenault/a-29b-community`](https://github.com/luizrenault/a-29b-community). **Authors and contributors:** Luiz Renault, Milaré, PaKo, Malamem, Athos, Dino, Jorge Rodrigues, Paoladelf, Farias, Skypork, CubeBoy, Rudel\_chw, EDAV, Urbi, Nosajthedevil, GOA -\_Max\_, gheoss, Pipo, 1Retalha, FellOmega-Rep, and others.
 >
 > Includes everything from [`v1.3.2`](https://github.com/peniku/a-29b-BR/releases/tag/v1.3.2) and earlier. There is no `v1.3.3` or `v1.3.4`.
 
@@ -26,7 +26,7 @@
 
 *Taken in DCS World while this version was being made. The Afghan pictures are from before the 3D armor.*
 
-![The 10 liveries of the A-29B Super Tucano by Pipo, each with its name](https://raw.githubusercontent.com/peniku/a-29b-BR/main/docs/screenshots/liveries-all.jpg)
+![The 10 liveries of the A-29B Super Tucano – DCSBrasil, each with its name](https://raw.githubusercontent.com/peniku/a-29b-BR/main/docs/screenshots/liveries-all.jpg)
 
 ## Exterior
 
@@ -88,4 +88,4 @@
 1. Download **`A-29B-v1.3.5.zip`** below.
 2. Delete any previous `A-29B` folder, then extract the new one into `Saved Games\DCS\Mods\aircraft\`.
 
-*Tried in DCS World by Pipo in several rounds while it was being made, and approved for release.*
+*Tried in DCS World in several rounds while it was being made, and approved for release.*

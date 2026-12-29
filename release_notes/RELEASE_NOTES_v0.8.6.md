@@ -1,6 +1,6 @@
-# A-29B Super Tucano by Pipo (v0.8.6)
+# A-29B Super Tucano – DCSBrasil (v0.8.6)
 
-> **Project Identity:** This release is part of **A-29B Super Tucano by Pipo** (`peniku/a-29b-BR`), built upon the original community module created by **Luiz Renault** ([`luizrenault/a-29b-community`](https://github.com/luizrenault/a-29b-community)).
+> **Project Identity:** **A-29B Super Tucano – DCSBrasil** for DCS World, a fork of the open-source module [`luizrenault/a-29b-community`](https://github.com/luizrenault/a-29b-community). **Authors and contributors:** Luiz Renault, Milaré, PaKo, Malamem, Athos, Dino, Jorge Rodrigues, Paoladelf, Farias, Skypork, CubeBoy, Rudel\_chw, EDAV, Urbi, Nosajthedevil, GOA -\_Max\_, gheoss, Pipo, 1Retalha, FellOmega-Rep, and others.
 
 ## What's New in `v0.8.6`
 
@@ -33,5 +33,4 @@
 3. Extract `A-29B-v0.8.6.zip` into `Saved Games\DCS\Mods\aircraft\` so that `entry.lua` is located at `Saved Games\DCS\Mods\aircraft\A-29B\entry.lua`.
 
 ## Credits
-- **Original Author:** Luiz Renault (`luizrenault/a-29b-community`)
-- **Maintainer:** Pipo (`peniku/a-29b-BR`)
+- **Authors and contributors:** Luiz Renault, Milaré, PaKo, Malamem, Athos, Dino, Jorge Rodrigues, Paoladelf, Farias, Skypork, CubeBoy, Rudel\_chw, EDAV, Urbi, Nosajthedevil, GOA -\_Max\_, gheoss, Pipo, 1Retalha, FellOmega-Rep, and others
