@@ -1,7 +1,7 @@
-# A-29B Super Tucano by Pipo (DCS World) — Release `v0.8.2-efm`
+# A-29B Super Tucano – DCSBrasil (DCS World) — Release `v0.8.2-efm`
 
-> **by Pipo — Correção de sensibilidade dos comandos no EFM (aprovada em voo no DCS 2.9)**
-> *Baseado no projeto comunitário original iniciado por **Luiz Renault** ([`luizrenault/a-29b-community`](https://github.com/luizrenault/a-29b-community)).*
+> **Correção de sensibilidade dos comandos no EFM (aprovada em voo no DCS 2.9)**
+> **Project Identity:** **A-29B Super Tucano – DCSBrasil** for DCS World, a fork of the open-source module [`luizrenault/a-29b-community`](https://github.com/luizrenault/a-29b-community). **Authors and contributors:** Luiz Renault, Milaré, PaKo, Malamem, Athos, Dino, Jorge Rodrigues, Paoladelf, Farias, Skypork, CubeBoy, Rudel\_chw, EDAV, Urbi, Nosajthedevil, GOA -\_Max\_, gheoss, Pipo, 1Retalha, FellOmega-Rep, and others.
 
 ---
 

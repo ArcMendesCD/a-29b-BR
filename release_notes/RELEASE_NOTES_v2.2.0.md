@@ -1,6 +1,6 @@
-# A-29B Super Tucano by Pipo — Release Notes (`v2.2.0`)
+# A-29B Super Tucano – DCSBrasil: Release Notes (`v2.2.0`)
 
-> **Project Identity:** Community evolution of the **A-29B Super Tucano for DCS World** (*by Pipo*), built upon the original open-source module created by **Luiz Renault** ([`luizrenault/a-29b-community`](https://github.com/luizrenault/a-29b-community)).
+> **Project Identity:** **A-29B Super Tucano – DCSBrasil** for DCS World, a fork of the open-source module [`luizrenault/a-29b-community`](https://github.com/luizrenault/a-29b-community). **Authors and contributors:** Luiz Renault, Milaré, PaKo, Malamem, Athos, Dino, Jorge Rodrigues, Paoladelf, Farias, Skypork, CubeBoy, Rudel\_chw, EDAV, Urbi, Nosajthedevil, GOA -\_Max\_, gheoss, Pipo, 1Retalha, FellOmega-Rep, and others.
 >
 > Includes everything from [`v2.1.2`](https://github.com/peniku/a-29b-BR/releases/tag/v2.1.2) and earlier.
 
@@ -11,7 +11,7 @@
 - **The cockpit sounds different with the canopy open.**
 - **HUD, CMFD and wind fixes**, and the FLIR turret is now grey.
 
-This version was flown and approved in DCS by Pipo, except the open canopy sound, which was added later and only checked outside of the game.
+This version was flown and approved in DCS, except the open canopy sound, which was added later and only checked outside of the game.
 
 > **Downloaded `v2.2.0` before the open canopy sound was added?** Download it again: the file was replaced on December 27, 2026. Everything else is the same.
 

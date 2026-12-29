@@ -1,7 +1,7 @@
-# A-29B Super Tucano by Pipo (DCS World) — Release `v0.8.1-efm`
+# A-29B Super Tucano – DCSBrasil (DCS World) — Release `v0.8.1-efm`
 
-> **by Pipo — Novo Flight Model 6-DOF Independente (`A29B_EFM.dll`)**
-> *Baseado no projeto comunitário original iniciado por **Luiz Renault** ([`luizrenault/a-29b-community`](https://github.com/luizrenault/a-29b-community)).*
+> **Novo Flight Model 6-DOF Independente (`A29B_EFM.dll`)**
+> **Project Identity:** **A-29B Super Tucano – DCSBrasil** for DCS World, a fork of the open-source module [`luizrenault/a-29b-community`](https://github.com/luizrenault/a-29b-community). **Authors and contributors:** Luiz Renault, Milaré, PaKo, Malamem, Athos, Dino, Jorge Rodrigues, Paoladelf, Farias, Skypork, CubeBoy, Rudel\_chw, EDAV, Urbi, Nosajthedevil, GOA -\_Max\_, gheoss, Pipo, 1Retalha, FellOmega-Rep, and others.
 
 ---
 

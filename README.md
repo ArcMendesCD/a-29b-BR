@@ -1,15 +1,14 @@
-# DCS World A-29B Super Tucano by Pipo
+# DCS World A-29B Super Tucano – DCSBrasil
 
-<p align="center">
-  <a href="https://buymeacoffee.com/peniku"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="60"></a><br>
-  <sub>The module is free. Donations are optional and unlock nothing. <br>They just let me burn more tokens to make this aircraft even better. 😄</sub>
-</p>
-
-> **This is the A-29B Super Tucano for DCS World _by Pipo_** — a community fork dedicated to evolving and fixing the module with a brand-new **open-source 6-DOF External Flight Model (`A29B_EFM.dll`)**, cockpit systems fixes, autopilot improvements, realistic external lighting, DCS 2.9 Multi-Threading stability fixes, and extensive 3D/PBR cockpit upgrades.
+> **This is the A-29B Super Tucano for DCS World – DCSBrasil** — a community fork dedicated to evolving and fixing the module with a brand-new **open-source 6-DOF External Flight Model (`A29B_EFM.dll`)**, cockpit systems fixes, autopilot improvements, realistic external lighting, DCS 2.9 Multi-Threading stability fixes, and extensive 3D/PBR cockpit upgrades.
 >
-> **Credits to the Original Project:** This work is built upon the pioneering open-source module created by **Luiz Renault** and contributors at [`luizrenault/a-29b-community`](https://github.com/luizrenault/a-29b-community), who initiated and shared this free A-29B module with the DCS World community.
+> **Authors and contributors**
 >
-> **Attribution:** When sharing, testing, or referencing this modified build, please identify it as **A-29B Super Tucano by Pipo**.
+> **2026/2027 version, in production by:** Pipo, 1Retalha, FellOmega-Rep, obasso-dcs.
+>
+> **Original module by:** Luiz Renault, Milaré, PaKo, Malamem, Athos, Dino, Jorge Rodrigues, Paoladelf, Farias, Skypork, CubeBoy, Rudel\_chw, EDAV, Urbi, Nosajthedevil, GOA -\_Max\_, gheoss, and others, who started this free A-29B module at [`luizrenault/a-29b-community`](https://github.com/luizrenault/a-29b-community) and shared it with the DCS World community.
+>
+> **Attribution:** When sharing, testing, or referencing this modified build, please identify it as **A-29B Super Tucano – DCSBrasil**, and credit the authors and contributors listed above.
 
 ---
 
@@ -19,7 +18,7 @@
 
 *Taken in DCS World while `v1.3.5` was being made. The Afghan pictures are from before the 3D armor.*
 
-![The 10 liveries of the A-29B Super Tucano by Pipo, each with its name](docs/screenshots/liveries-all.jpg)
+![The 10 liveries of the A-29B Super Tucano – DCSBrasil, each with its name](docs/screenshots/liveries-all.jpg)
 
 ### New in `v1.3.5`
 
@@ -61,7 +60,7 @@
 
 ---
 
-## Summary of Improvements (by Pipo)
+## Summary of Improvements
 
 > **Latest Release:** [`v3.0.0`](https://github.com/peniku/a-29b-BR/releases/tag/v3.0.0) — Download `A-29B-v3.0.0.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
 >
@@ -269,7 +268,7 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 
 # Changelog
 
-## Version 3.0.0 (by Pipo) - 28 Dec 2026
+## Version 3.0.0 - 28 Dec 2026
 
 Full notes in [`RELEASE_NOTES_v3.0.0.md`](./release_notes/RELEASE_NOTES_v3.0.0.md). Includes everything from `v2.2.0`.
 
@@ -288,7 +287,7 @@ Full notes in [`RELEASE_NOTES_v3.0.0.md`](./release_notes/RELEASE_NOTES_v3.0.0.m
 - DCS closed by itself when the cockpit was released.
 - Rear cockpit: missing gear knob and lights, trembling stick, flickering broken propeller.
 
-## Version 2.2.0 (by Pipo) - 27 Dec 2026
+## Version 2.2.0 - 27 Dec 2026
 
 Full notes in [`RELEASE_NOTES_v2.2.0.md`](./release_notes/RELEASE_NOTES_v2.2.0.md). Includes everything from `v2.1.2`.
 
@@ -307,7 +306,7 @@ Full notes in [`RELEASE_NOTES_v2.2.0.md`](./release_notes/RELEASE_NOTES_v2.2.0.m
 - HUD symbols outside of the glass, and the flight path marker in a dive with crosswind.
 - Wind on the `NAV` page, false failures and disk reads of the `DTE`, `SMS` buttons 25 and 26, `MSMD RST` and `SG RST` of `MENU 1`.
 
-## Version 2.1.2 (by Pipo) - 27 Dec 2026
+## Version 2.1.2 - 27 Dec 2026
 
 Full notes in [`RELEASE_NOTES_v2.1.2.md`](./release_notes/RELEASE_NOTES_v2.1.2.md). Includes everything from `v2.1.1`.
 
@@ -318,7 +317,7 @@ Full notes in [`RELEASE_NOTES_v2.1.2.md`](./release_notes/RELEASE_NOTES_v2.1.2.m
 ### Fixed
 - DCS played the P-51 propeller outside and the Su-25 jet engine in the cockpit.
 
-## Version 2.1.1 (by Pipo) - 27 Dec 2026 (hotfix)
+## Version 2.1.1 - 27 Dec 2026 (hotfix)
 
 Full notes in [`RELEASE_NOTES_v2.1.1.md`](./release_notes/RELEASE_NOTES_v2.1.1.md). Includes everything from `v2.1.0`.
 
@@ -330,7 +329,7 @@ Full notes in [`RELEASE_NOTES_v2.1.1.md`](./release_notes/RELEASE_NOTES_v2.1.1.m
 - The FLIR turret model turned only half of the angle of the picture (`bin/avSimplest.dll`).
 - Rudder off centre, turned by 1.4 degrees, thinner than the fin and with a step in the trailing edge (`Shapes/a-29b.EDM`, its LODs and `A-29B-oblomok-rudder.edm`).
 
-## Version 2.1.0 (by Pipo) - 27 Dec 2026 (hotfix)
+## Version 2.1.0 - 27 Dec 2026 (hotfix)
 
 Full notes in [`RELEASE_NOTES_v2.1.0.md`](./release_notes/RELEASE_NOTES_v2.1.0.md).
 
@@ -349,7 +348,7 @@ Full notes in [`RELEASE_NOTES_v2.1.0.md`](./release_notes/RELEASE_NOTES_v2.1.0.m
 - HUD symbols were drawn on the CMFDs, and OSS 22 of the right CMFD was under OSS 21.
 - Smears around the bolt holes of the HUD support, and the compass bracket without texture and with visible triangles (`Cockpit/Shape/Cockpit_A-29B.EDM`, `Textures/a29b_canopy_v12*.dds`).
 
-## Version 2.0.0 (by Pipo) - 26 Dec 2026
+## Version 2.0.0 - 26 Dec 2026
 
 Full notes in [`RELEASE_NOTES_v2.0.0.md`](./release_notes/RELEASE_NOTES_v2.0.0.md).
 
@@ -362,7 +361,7 @@ Full notes in [`RELEASE_NOTES_v2.0.0.md`](./release_notes/RELEASE_NOTES_v2.0.0.m
 ### Fixed
 - The Mission Editor kept showing the previous aircraft after the A-29B was selected (`A-29B.lua`).
 
-## Version 1.5.0 (by Pipo) - 25 Dec 2026
+## Version 1.5.0 - 25 Dec 2026
 
 Full notes in [`RELEASE_NOTES_v1.5.0.md`](./release_notes/RELEASE_NOTES_v1.5.0.md).
 
@@ -379,7 +378,7 @@ Full notes in [`RELEASE_NOTES_v1.5.0.md`](./release_notes/RELEASE_NOTES_v1.5.0.m
 - The `HSD` was drawn on top of the `ADHSI` and was missing from its own page.
 - The `DEP`/`CTR` button of the `HSD`, the last flare and chaff, and `MARK` and `FIX` on the UFCP.
 
-## Version 1.4.1 (by Pipo) - 24 Dec 2026 (hotfix)
+## Version 1.4.1 - 24 Dec 2026 (hotfix)
 
 Full notes in [`RELEASE_NOTES_v1.4.1.md`](./release_notes/RELEASE_NOTES_v1.4.1.md).
 
@@ -388,7 +387,7 @@ Full notes in [`RELEASE_NOTES_v1.4.1.md`](./release_notes/RELEASE_NOTES_v1.4.1.m
 - **FLIR `2X` zoom steps (`Cockpit/Scripts/FLIR/device.lua`)** zoomed out instead of in.
 - **Autopilot `ALT` (`FM/src/A29B_EFM.cpp`, `bin/A29B_EFM.dll`)** also held the heading. It now holds only the altitude.
 
-## Version 1.4.0 (by Pipo) - 24 Dec 2026
+## Version 1.4.0 - 24 Dec 2026
 
 Full notes in [`RELEASE_NOTES_v1.4.0.md`](./release_notes/RELEASE_NOTES_v1.4.0.md).
 
@@ -410,7 +409,7 @@ Full notes in [`RELEASE_NOTES_v1.4.0.md`](./release_notes/RELEASE_NOTES_v1.4.0.m
 - CCRP never releasing without a waypoint.
 - Hole in the right cowling seam, and blurred text on the main gear doors.
 
-## Version 1.3.5 (by Pipo) - 24 Dec 2026
+## Version 1.3.5 - 24 Dec 2026
 
 Full notes in [`RELEASE_NOTES_v1.3.5.md`](./release_notes/RELEASE_NOTES_v1.3.5.md).
 
@@ -432,7 +431,7 @@ Full notes in [`RELEASE_NOTES_v1.3.5.md`](./release_notes/RELEASE_NOTES_v1.3.5.m
 - Throttle grip touching the `ENG` panel switches at `MAX`.
 - Rear cockpit parts that seemed to float when looking back from the front seat.
 
-## Version 1.3.2 (by Pipo) - 23 Dec 2026
+## Version 1.3.2 - 23 Dec 2026
 
 Full notes in [`RELEASE_NOTES_v1.3.2.md`](./release_notes/RELEASE_NOTES_v1.3.2.md).
 
@@ -448,7 +447,7 @@ Full notes in [`RELEASE_NOTES_v1.3.2.md`](./release_notes/RELEASE_NOTES_v1.3.2.m
 ### Removed
 - The rod with springs and blocks on the left canopy rail.
 
-## Version 1.3.0 (by Pipo) - 22 Dec 2026
+## Version 1.3.0 - 22 Dec 2026
 
 Full notes in [`RELEASE_NOTES_v1.3.0.md`](./release_notes/RELEASE_NOTES_v1.3.0.md).
 
@@ -474,7 +473,7 @@ Full notes in [`RELEASE_NOTES_v1.3.0.md`](./release_notes/RELEASE_NOTES_v1.3.0.m
 - **Standby horizon OFF flag (`Cockpit/Scripts/mainpanel_init.lua`):** it showed with power on.
 - **Canopy cables (`Cockpit/Shape/Cockpit_A-29B.EDM`):** they now enter their eyelets.
 
-## Version 1.2.0 (by Pipo) - 22 Dec 2026
+## Version 1.2.0 - 22 Dec 2026
 
 Full notes in [`RELEASE_NOTES_v1.2.0.md`](./release_notes/RELEASE_NOTES_v1.2.0.md).
 
@@ -492,7 +491,7 @@ Full notes in [`RELEASE_NOTES_v1.2.0.md`](./release_notes/RELEASE_NOTES_v1.2.0.m
 - **Propeller blur on engine start (`bin/A29B_EFM.dll` — #25):** DCS now receives the propeller speed instead of the engine speed.
 - **See-through air ducts, glareshield holes and light leaks in the cockpit (#28).**
 
-## Version 1.1.3 (by Pipo) - 22 Dec 2026
+## Version 1.1.3 - 22 Dec 2026
 
 Full notes in [`RELEASE_NOTES_v1.1.3.md`](./release_notes/RELEASE_NOTES_v1.1.3.md).
 
@@ -506,7 +505,7 @@ Full notes in [`RELEASE_NOTES_v1.1.3.md`](./release_notes/RELEASE_NOTES_v1.1.3.m
 ### Known issue
 - After a strike, the propeller keeps spinning on the 3D model although the engine is destroyed (#27).
 
-## Version 1.1.2 (by Pipo) - 22 Dec 2026
+## Version 1.1.2 - 22 Dec 2026
 
 Full notes in [`RELEASE_NOTES_v1.1.2.md`](./release_notes/RELEASE_NOTES_v1.1.2.md).
 
@@ -515,7 +514,7 @@ Full notes in [`RELEASE_NOTES_v1.1.2.md`](./release_notes/RELEASE_NOTES_v1.1.2.m
 - **Wheel brakes (`FM/config.lua` — #7):** wheel diameters were entered as radii. Corrected the radii and recalculated the brake torque (`4,800 -> 2,400 N·m` per wheel) to keep the `~0.45 G` target.
 - **Right main wheel animation (`bin/A29B_EFM.dll` — #7):** it turned at half the correct speed.
 
-## Version 1.1.1 (by Pipo) - 21 Dec 2026
+## Version 1.1.1 - 21 Dec 2026
 
 Full notes in [`RELEASE_NOTES_v1.1.1.md`](./release_notes/RELEASE_NOTES_v1.1.1.md).
 
@@ -524,7 +523,7 @@ Full notes in [`RELEASE_NOTES_v1.1.1.md`](./release_notes/RELEASE_NOTES_v1.1.1.m
   - Rebuilt the `M57` grey arch and side-rail UVs and expanded `a29b_canopy_v12*.png` to `4096×2048` with a seamless 3D-baked painted surface matching the neighbouring cockpit frame (`a29b_frame_int.dds`), adding soft tonal clouds, fine speckle, light edge wear, and subtle dirt around rivets, cables, and inner corners.
   - Tilted the right lock plate, its window, and screws by up to `1 mm` so the canopy skin no longer clips through its front end.
 
-## Version 1.1.0 (by Pipo) - 21 Dec 2026
+## Version 1.1.0 - 21 Dec 2026
 
 Full notes in [`RELEASE_NOTES_v1.1.0.md`](./release_notes/RELEASE_NOTES_v1.1.0.md).
 
@@ -542,7 +541,7 @@ Full notes in [`RELEASE_NOTES_v1.1.0.md`](./release_notes/RELEASE_NOTES_v1.1.0.m
   - Closed the `2–7.3 mm` translucent white glass gap above the canopy bow by extending the `M43` bubble canopy front boundary cleanly inside the metal bow channel, and faired the `M57` outer fin into a continuous `C²` circular arch.
   - Rebuilt both side-rail twin black cable looms and the left canopy grab handle with zero-twist Bishop-frame tubes seated cleanly inside all 6 cream P-clips, removed 6 half-buried side-rail rivets and 2 stray console-gap screws, added 4 surface-mounted machined chrome wire pass-through grommets on both elbows, moved the clipping right-rail vertical block flush inward, straightened and centered the right latch-box cover plate, and added authentic Embraer `CAUTION — CANOPY LOCK SYSTEM` placard and `CANOPY LATCH GUIDE` mechanical track textures.
 
-## Version 1.0.2 (by Pipo) - 21 Dec 2026
+## Version 1.0.2 - 21 Dec 2026
 
 Full notes in [`RELEASE_NOTES_v1.0.2.md`](./release_notes/RELEASE_NOTES_v1.0.2.md).
 
@@ -552,7 +551,7 @@ Full notes in [`RELEASE_NOTES_v1.0.2.md`](./release_notes/RELEASE_NOTES_v1.0.2.m
 ### Changed
 - **Movable canopy side rails (#28):** straight solid-metal block on both sides from the rear splice to the front elbow; attached details follow the new surface.
 
-## Version 1.0.1 (by Pipo) - 20 Dec 2026
+## Version 1.0.1 - 20 Dec 2026
 
 Full notes in [`RELEASE_NOTES_v1.0.1.md`](./release_notes/RELEASE_NOTES_v1.0.1.md).
 
@@ -569,7 +568,7 @@ Full notes in [`RELEASE_NOTES_v1.0.1.md`](./release_notes/RELEASE_NOTES_v1.0.1.m
 - **Rearview mirrors:** rebuilt symmetric curved mirrors, fixed right-mirror face winding so both mirrors render properly, and moved clickable connectors onto the new mirror glass.
 - **Cockpit finish:** eliminated z-fighting on small fittings, bevelled hard-edged brackets, removed the redundant static red lock lever where the working canopy handle sits, and removed the old square compass box and rail lamps.
 
-## Version 1.0.0 (by Pipo) - 20 Dec 2026
+## Version 1.0.0 - 20 Dec 2026
 
 Full notes in [`RELEASE_NOTES_v1.0.0.md`](./release_notes/RELEASE_NOTES_v1.0.0.md).
 
@@ -587,7 +586,7 @@ Full notes in [`RELEASE_NOTES_v1.0.0.md`](./release_notes/RELEASE_NOTES_v1.0.0.m
 - Destroyed control surfaces kept 25–35% of their authority.
 - Module version in `entry.lua` (was still `0.8.7`).
 
-## Version 0.9.1-hotfix1 (by Pipo) - 20 Dec 2026
+## Version 0.9.1-hotfix1 - 20 Dec 2026
 
 Full notes in [`RELEASE_NOTES_v0.9.1-hotfix1.md`](./release_notes/RELEASE_NOTES_v0.9.1-hotfix1.md).
 
@@ -595,7 +594,7 @@ Full notes in [`RELEASE_NOTES_v0.9.1-hotfix1.md`](./release_notes/RELEASE_NOTES_
 - **Cockpit screws moving with the canopy (`Cockpit/Shape/Cockpit_A-29B.EDM`, v11.1):** rebound fixed cockpit screws and rivets in mesh `59` from canopy node `7` to static node `33` so they stay in place when opening the canopy.
 - **Overly sensitive wheel brakes (`FM/src/A29B_EFM.cpp`, `FM/config.lua`, `Input/A-29B/joystick/default.lua`):** added a blended hydraulic brake curve (`0.15x + 0.85x^2.2`) and calibrated `brake_moment_main` (`8,000 -> 4,800 N·m` per wheel) for smooth taxi modulation while preserving full landing braking; removed duplicate `Wheel Brake Right` axis binding.
 
-## Version 0.9.1 (by Pipo) - 19 Dec 2026
+## Version 0.9.1 - 19 Dec 2026
 
 Full notes in [`RELEASE_NOTES_v0.9.1.md`](./release_notes/RELEASE_NOTES_v0.9.1.md).
 
@@ -613,7 +612,7 @@ Full notes in [`RELEASE_NOTES_v0.9.1.md`](./release_notes/RELEASE_NOTES_v0.9.1.m
 - **Clean PT6A-68C exhaust (`A-29B.lua`):** set `smokiness_level = 0.0` to eliminate white smoke streaks passing beside the propeller and canopy.
 - **Cold-start propeller spin-up (`A29B_EFM.cpp`):** removed manual `arg 407` overwrite and converted `ED_FM_PROPELLER_1_RPM` to `rad/s` with progressive free-turbine spool-up for smooth visible blade acceleration.
 
-## Version 0.9.0 (by Pipo) - 19 Dec 2026
+## Version 0.9.0 - 19 Dec 2026
 
 Full notes in [`RELEASE_NOTES_v0.9.0.md`](./release_notes/RELEASE_NOTES_v0.9.0.md).
 
@@ -626,7 +625,7 @@ Full notes in [`RELEASE_NOTES_v0.9.0.md`](./release_notes/RELEASE_NOTES_v0.9.0.m
 - Right main wheel rotation (`arg 103`) on the ground.
 - Oversized propeller blur halo at high throttle (`ED_FM_PROPELLER_1_PITCH` in radians for `3ARG_PROC_BLUR`).
 
-## Version 0.8.7 (by Pipo) - 19 Dec 2026
+## Version 0.8.7 - 19 Dec 2026
 
 Full notes in [`RELEASE_NOTES_v0.8.7.md`](./release_notes/RELEASE_NOTES_v0.8.7.md).
 
@@ -634,7 +633,7 @@ Full notes in [`RELEASE_NOTES_v0.8.7.md`](./release_notes/RELEASE_NOTES_v0.8.7.m
 - New 3D stick grip with button colours matched to the real cockpit. Grip model by an anonymous contributor, used with permission.
 - Pedal linkage behind the pedals, visible through real openings.
 
-## Version 0.8.6 (by Pipo) - 19 Dec 2026
+## Version 0.8.6 - 19 Dec 2026
 
 Full notes in [`RELEASE_NOTES_v0.8.6.md`](./release_notes/RELEASE_NOTES_v0.8.6.md).
 
@@ -651,7 +650,7 @@ Full notes in [`RELEASE_NOTES_v0.8.6.md`](./release_notes/RELEASE_NOTES_v0.8.6.m
 - `PROP` switch texture.
 - Display pages load one at a time to avoid the freeze at `Spawn Objects` (issue #15, still being confirmed).
 
-## Version 0.8.3 (by Pipo) - 19 Dec 2026
+## Version 0.8.3 - 19 Dec 2026
 
 Full notes in [`RELEASE_NOTES_v0.8.3.md`](./release_notes/RELEASE_NOTES_v0.8.3.md).
 
@@ -1219,7 +1218,7 @@ Full notes in [`RELEASE_NOTES_v0.8.3.md`](./release_notes/RELEASE_NOTES_v0.8.3.m
 
 ### Contributors
 - Stick grip 3D model (v0.8.7): anonymous contributor, used with permission.
-- Renault, Milaré, PaKo, Malamem, Athos, Dino, Jorge Rodrigues, Paoladelf, Farias, Skypork, CubeBoy, Rudel_chw, EDAV, Urbi, Nosajthedevil, and many others.
+- Pipo, 1Retalha, FellOmega-Rep, obasso-dcs, Luiz Renault, Milaré, PaKo, Malamem, Athos, Dino, Jorge Rodrigues, Paoladelf, Farias, Skypork, CubeBoy, Rudel\_chw, EDAV, Urbi, Nosajthedevil, GOA -\_Max\_, gheoss, and others.
 
 
 ### Changed
