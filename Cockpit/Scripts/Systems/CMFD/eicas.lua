@@ -101,7 +101,57 @@ local function calc_dist(dest_lat_m, dest_lon_m, orig_lat_m, orig_lon_m)
 end
 
 local EFM_FAIL_HYD = get_param_handle("EFM_FAIL_HYD")
-local FUEL_MAX = 1205       -- kg: 495 internal, 2 x 243 under the wings, 224 under the belly
+local EFM_FUEL_LEAK = get_param_handle("EFM_FUEL_LEAK")
+local EFM_FUEL_EXT = get_param_handle("EFM_FUEL_EXT")   -- kg left in the external tanks
+local FUEL_MAX = 1224       -- kg: 495 internal and three 243 kg tanks (the ventral one has 224)
+local FUEL_JUMP = 5         -- kg changed in one update: only tanks fitted or dropped do that
+local fuel_start_time = 2   -- s after the start in which DCS may still be loading the fuel
+local fuel_real_last        -- real fuel in the last update
+local fuel_burned = 0       -- kg sent to the engine since the real fuel last changed
+local fuel_internal = 0     -- kg in the internal tanks
+local fuel_jump_time = 0    -- s to wait after a jump, until the internal and external values agree
+
+function set_fuel_joker_half()
+    fuel_joker = round_to(fuel_init/2,5)
+    EICAS_FUEL_JOKER:set(fuel_joker)
+end
+
+function reset_fuel_totalizer()
+    fuel_real_last = sensor_data.getTotalFuelWeight()
+    fuel_burned = 0
+    fuel_init = fuel_real_last + fuel_random
+end
+
+-- The totalizer keeps its fraction here: EICAS_FUEL_INIT only shows it in steps of 5 kg
+local function update_fuel_totalizer(fuel_real)
+    if fuel_start_time > 0 then
+        fuel_start_time = fuel_start_time - update_time_step
+        reset_fuel_totalizer()
+        set_fuel_joker_half()
+        return
+    end
+    fuel_burned = fuel_burned + math.max(sensor_data.getEngineLeftFuelConsumption(), 0)*update_time_step
+    local change = fuel_real - fuel_real_last
+    if change ~= 0 then
+        if math.abs(change) > FUEL_JUMP then
+            fuel_jump_time = 0.5
+        elseif change < 0 and EFM_FUEL_LEAK:get() > 0.5 then
+            change = -math.min(-change, fuel_burned)    -- it measures the flow to the engine, not the leak
+        end
+        fuel_init = math.max(0, math.min(FUEL_MAX, fuel_init + change))
+        fuel_burned = 0
+        if fuel_jump_time == 0.5 and sensor_data.getWOW_LeftMainLandingGear() > 0 then set_fuel_joker_half() end
+    end
+    fuel_real_last = fuel_real
+end
+
+-- Totalizer first, then the fuel in the internal tanks. Kept out of update_eicas: Lua allows 60 outside locals per function
+local function update_fuel(fuel_real)
+    update_fuel_totalizer(fuel_real)
+    if fuel_jump_time > 0 then fuel_jump_time = fuel_jump_time - update_time_step
+    else fuel_internal = fuel_real - EFM_FUEL_EXT:get() end
+    return fuel_internal
+end
 
 function update_eicas()
     if sensor_data.getWOW_LeftMainLandingGear()==0 then EICAS_INIT:set(0)   -- INIT -> DETOT
@@ -391,10 +441,8 @@ function update_eicas()
     if fuel_flow < 0 then fuel_flow = 0 end
     --if fuel_flow > 500 then fuel_flow = 500 end
 
-    fuel_init = EICAS_FUEL_INIT:get()
-    if fuel_init > FUEL_MAX then fuel_init = FUEL_MAX end
-    if fuel_init < 0 then fuel_init = 0 end
-    fuel_init = fuel_init - sensor_data.getEngineLeftFuelConsumption()*update_time_step
+    local fuel_real = sensor_data.getTotalFuelWeight() + fuel_random
+    local fuel = update_fuel(fuel_real)       -- internal tanks
 
     -- Se os dados de fluxo de combustível não estiverem disponíveis por mais de 5 minutos, o campo apresenta os caracteres “XXXX” na cor vermelha e os dados não mais estarão disponíveis.
     fuel_joker = EICAS_FUEL_JOKER:get()
@@ -417,7 +465,6 @@ function update_eicas()
         fuel_joker_rot = (60.5- 152/1300* (fuel_bingo-305))*math.pi/180
     end
 
-    local fuel = sensor_data.getTotalFuelWeight() + fuel_random
     if fuel < 0 then fuel = 0 end
     if fuel > 495 then fuel = 495 end
     local fuel_left = fuel / 2 -- simple model
@@ -476,18 +523,19 @@ function update_eicas()
         engine_limits_warning = 0
     end
 
-    if (fuel < fuel_joker or fuel_init < fuel_joker) and fuel_joker_voice == 0 then
+    -- JOKER and BINGO look at all the fuel on board, not only at the internal tanks
+    if (fuel_real < fuel_joker or fuel_init < fuel_joker) and fuel_joker_voice == 0 then
         set_voice(VOICE_ID.JOKER, 1)
         fuel_joker_voice = 1
-    elseif fuel >= fuel_joker and fuel_init >= fuel_joker and fuel_joker_voice ~= 0 then
+    elseif fuel_real >= fuel_joker and fuel_init >= fuel_joker and fuel_joker_voice ~= 0 then
         set_voice(VOICE_ID.JOKER, 0)
         fuel_joker_voice = 0
     end
 
-    if (fuel <= fuel_bingo or fuel_init <= fuel_bingo) and fuel_bingo_caution == 0 then
+    if (fuel_real <= fuel_bingo or fuel_init <= fuel_bingo) and fuel_bingo_caution == 0 then
         set_caution(CAUTION_ID.BINGO,1)
         fuel_bingo_caution = 1
-    elseif fuel > fuel_bingo and fuel_init > fuel_bingo and fuel_bingo_caution ~= 0 then
+    elseif fuel_real > fuel_bingo and fuel_init > fuel_bingo and fuel_bingo_caution ~= 0 then
         set_caution(CAUTION_ID.BINGO,0)
         fuel_bingo_caution = 0
     end
@@ -600,6 +648,6 @@ function post_initialize_eicas()
     elseif birth=="GROUND_COLD" then
         EICAS_INIT:set(1)
     end
-    fuel_init=round_to(sensor_data.getTotalFuelWeight() + fuel_random,5)
-    fuel_joker=round_to(fuel_init/2,5)
+    reset_fuel_totalizer()
+    set_fuel_joker_half()
 end
