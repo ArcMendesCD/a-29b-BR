@@ -1,0 +1,11 @@
+livery =
+{
+    {"a29b_01.bmp", 0, "a29b_01", false};
+    {"a29b_01.bmp", ROUGHNESS_METALLIC, "a29b_01_AAF_RoughMet", false}; -- dark metal exhausts
+    {"a29b_armor", 0, "a29b_armor_YA", false}; -- 3D side armor plates with exhaust soot
+    {"a29b_armor", ROUGHNESS_METALLIC, "a29b_armor_RoughMet", true};
+    {"a29b_mirror", 0, "mirrors", true}; -- dynamic mirror replacement texture
+}
+custom_args = { [1470] = 1.0 } -- shows the 3D cockpit side armor plates
+name = "Afghan Air Force (YA-1408 Dirty)"
+--countries = {""}
