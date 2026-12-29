@@ -5,6 +5,8 @@
 > **Credits to the Original Project:** This work is built upon the pioneering open-source module created by **Luiz Renault** and contributors at [`luizrenault/a-29b-community`](https://github.com/luizrenault/a-29b-community), who initiated and shared this free A-29B module with the DCS World community.
 >
 > **Attribution:** When sharing, testing, or referencing this modified build, please identify it as **A-29B Super Tucano by Pipo**.
+>
+> **Support:** The module is free. If you enjoy it, you can [buy Pipo a coffee](https://buymeacoffee.com/peniku). Donations are optional and unlock nothing.
 
 ---
 
