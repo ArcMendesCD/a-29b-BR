@@ -1,10 +1,10 @@
-# DCS World A-29B Super Tucano by Pipo
+# DCS World A-29B Super Tucano – Fork by Pipo
 
-> **This is the A-29B Super Tucano for DCS World _by Pipo_** — a community fork dedicated to evolving and fixing the module with a brand-new **open-source 6-DOF External Flight Model (`A29B_EFM.dll`)**, cockpit systems fixes, autopilot improvements, realistic external lighting, DCS 2.9 Multi-Threading stability fixes, and extensive 3D/PBR cockpit upgrades.
+> **This is the A-29B Super Tucano for DCS World, _Fork by Pipo_** — a community fork dedicated to evolving and fixing the module with a brand-new **open-source 6-DOF External Flight Model (`A29B_EFM.dll`)**, cockpit systems fixes, autopilot improvements, realistic external lighting, DCS 2.9 Multi-Threading stability fixes, and extensive 3D/PBR cockpit upgrades.
 >
 > **Credits to the Original Project:** This work is built upon the pioneering open-source module created by **Luiz Renault** and contributors at [`luizrenault/a-29b-community`](https://github.com/luizrenault/a-29b-community) (Milaré, PaKo, Malamem, Athos, Dino, Jorge Rodrigues, Paoladelf, Farias, Skypork, CubeBoy, Rudel\_chw, EDAV, Urbi, Nosajthedevil, GOA -\_Max\_, gheoss and others), who initiated and shared this free A-29B module with the DCS World community.
 >
-> **Attribution:** When sharing, testing, or referencing this modified build, please identify it as **A-29B Super Tucano by Pipo**.
+> **Attribution:** When sharing, testing, or referencing this modified build, please identify it as **A-29B Super Tucano – Fork by Pipo**, based on the original module by **Luiz Renault** and contributors.
 
 ---
 
