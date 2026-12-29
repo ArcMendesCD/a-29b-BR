@@ -652,10 +652,10 @@ function CockpitEvent(command, val)
     --         print_message_to_user(v)
     --     end
     -- end
-    if command == "refuel" then 
-        fuel_init=round_to(sensor_data.getTotalFuelWeight() + fuel_random,5)
+    if command == "RefuelDone" then 
+        reset_fuel_totalizer()
     elseif command == "WeaponRearmComplete" then
-        fuel_joker=round_to(fuel_init/2,5)
+        set_fuel_joker_half()
     end
     
 end
