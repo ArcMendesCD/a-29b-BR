@@ -1753,8 +1753,7 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_draw_args_v2(float* array, size_t size) 
     // Bent and broken blades (PROP_BENT in a-29b.EDM), shown in place of the parked ones once stopped
     const bool bent = S.prop_health <= 0.0 && S.np_rpm < 1.0;
     if (size > 450) array[450] = bent ? 1.0f : 0.0f;
-    // One fixed angle, so the two players of the aircraft have the bent blades in the same place
-    if (size > 407 && bent) array[407] = 0.0f;
+    // They do not turn with argument 407, which belongs to DCS: writing it here too made them jump between two angles
     if (size > 6) {
         if (strut_raw[0] >= 0.0f) array[1] = steady_strut(0, strut_raw[0]);
         if (strut_raw[1] >= 0.0f) array[6] = steady_strut(1, strut_raw[1]);
@@ -1786,7 +1785,7 @@ EXPORT_ED_FM_PHYSICS_IMP void ed_fm_set_draw_args_v2(float* array, size_t size) 
     if (size > 103) {
         array[103] = static_cast<float>(S.right_wheel_phase);
     }
-    // Note: Do NOT overwrite arg 407 here while the propeller turns — DCS 3ARG_PROC_BLUR drives propeller
+    // Note: Do NOT overwrite arg 407 here — DCS 3ARG_PROC_BLUR drives propeller
     // rotation/blur draw args automatically from ED_FM_PROPELLER_1_RPM / PITCH.
 }
 

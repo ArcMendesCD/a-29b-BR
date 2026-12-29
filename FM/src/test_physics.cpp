@@ -796,7 +796,7 @@ int main() {
         for (int i = 0; i < 1000; ++i) { follow_pilot_propeller(true, 1.0 + 128.0 + 16.0); ed_fm_simulate(dt); }
         ed_fm_set_draw_args_v2(args.data(), args.size());
         ok &= check(front && intact, "Pilot's propeller state is used only in the rear seat and only when broken");
-        ok &= check(S.np_rpm < 1.0 && args[450] == 1.0f && args[407] == 0.0f && !S.engine_running, "Rear seat: broken propeller stops and shows the bent blades");
+        ok &= check(S.np_rpm < 1.0 && args[450] == 1.0f && args[407] == 0.5f && !S.engine_running, "Rear seat: broken propeller stops and shows the bent blades");
         follow_pilot_propeller(true, 1.0);
         ok &= check(S.prop_health == 1.0 && !S.prop_broken_by_pilot, "Rear seat: propeller is whole again after the repair");
     }
