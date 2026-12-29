@@ -4,7 +4,7 @@
 >
 > **Authors and contributors**
 >
-> **2026/2027 version, in production by:** Pipo, 1Retalha, FellOmega-Rep, obasso-dcs.
+> **2026/2027 version, in production by:** Pipo (aka peniku), 1Retalha, FellOmega-Rep, obasso-dcs.
 >
 > **Original module by:** Luiz Renault, Milaré, PaKo, Malamem, Athos, Dino, Jorge Rodrigues, Paoladelf, Farias, Skypork, CubeBoy, Rudel\_chw, EDAV, Urbi, Nosajthedevil, GOA -\_Max\_, gheoss, and others, who started this free A-29B module at [`luizrenault/a-29b-community`](https://github.com/luizrenault/a-29b-community) and shared it with the DCS World community.
 >
