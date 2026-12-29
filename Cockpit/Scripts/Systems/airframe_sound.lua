@@ -1,7 +1,10 @@
 -- Sounds of the airframe in the cockpit: buffet before the stall and at high G, the air around gear and flaps,
--- and the outside sounds that come in when the canopy is open or lost.
+-- the outside sounds that come in when the canopy is open or lost, and the phases of the engine: fuel pump, starter,
+-- igniters, run-down, slow blades, reverse and air conditioning.
 -- The engine, propeller and wind are in Sounds/Sounders/Aircraft/Planes/A-29B.lua.
 dofile(LockOn_Options.common_script_path.."devices_defs.lua")
+dofile(LockOn_Options.script_path.."command_defs.lua")
+dofile(LockOn_Options.script_path.."REAR/REAR_switches.lua")
 dofile(LockOn_Options.script_path.."Systems/engine_api.lua")
 
 local dev = GetSelf()
@@ -59,6 +62,73 @@ local function update_open_canopy(ias)
     end
 end
 
+-- Phases of the engine. s: up (starter turning), spark, down (engine stopping), ng, np, rpm (propeller), power,
+-- blades (0 normal pitch, 0.5 flat, 1 reverse), pump, air, canopy. Pitch, gain.
+local PROP_REV_TIME = 3.0   -- s, same as the flight model
+local prop_reverse = get_param_handle("EFM_PROP_REVERSE")
+local phase = {up = 0, spark = 0, down = 0, ng = 0, np = 0, rpm = 0, power = 0, blades = 0, pump = 0, air = 0, canopy = 0}
+local ng_rising, ng_mark = true, nil
+local starter_on, was_starting, phase_ready
+
+local phase_layers = {
+    {name = "cpt_fuel",     f = function(s) return 1, s.pump * (1 - ramp(s.ng, 0.10, 0.45)) end},
+    {name = "cpt_starter",  f = function(s) return 0.30 + 1.40 * s.ng, s.up * (1 - ramp(s.ng, 0.50, 0.58)) end},
+    {name = "cpt_igniter",  f = function(s) return 1, s.spark * (1 - 0.55 * ramp(s.ng, 0.30, 0.65)) * (0.7 + 0.3 * s.canopy) end},
+    {name = "cpt_rundown",  f = function(s) return 0.35 + s.ng, s.down * ramp(s.ng, 0.02, 0.14) * (0.35 + 0.65 * ramp(s.ng, 0.10, 0.55)) end},
+    {name = "cpt_blades",   f = function(s) return math.min(1.5, s.rpm / 240), ramp(s.rpm, 25, 90) * (1 - ramp(s.rpm, 330, 520)) * (0.45 + 0.55 * s.canopy) end},
+    {name = "cpt_beta",     f = function(s) return s.np, (1 - math.abs(2 * s.blades - 1)) * ramp(s.np, 0.30, 0.60) end},
+    {name = "cpt_reverse",  f = function(s) return s.np, math.max(0, 2 * s.blades - 1) * ramp(s.np, 0.30, 0.60) * (0.75 - 0.22 * s.power) * (1 - 0.65 * s.canopy * s.power) end},
+    {name = "cpt_aircon",   f = function(s) return 1, s.air * ramp(s.ng, 0.45, 0.62) end},
+}
+
+-- Below idle the turbine only turns faster in a start and slower in a stop
+local function follow_ng(ng)
+    ng_mark = ng_mark or ng
+    if ng_rising then
+        ng_mark = math.max(ng_mark, ng)
+        if ng < ng_mark - 0.01 then ng_rising, ng_mark = false, ng end
+    else
+        ng_mark = math.min(ng_mark, ng)
+        if ng > ng_mark + 0.01 then ng_rising, ng_mark = true, ng end
+    end
+end
+
+local function update_phases()
+    local ng = math.max(0, math.min(1.1, get_engine_ng()))
+    local battery = get_cockpit_draw_argument_value(961) == 0
+    follow_ng(ng)
+    local starting = ng_rising and ng > 0.012 and ng < 0.60
+    if starting and not was_starting and ng < 0.10 and starter_on then starter_on:play_once() end
+    was_starting = starting
+
+    local s = phase
+    -- the igniters are heard only in the start, or all the time with the switch in ON
+    s.spark = ((starting and ng > 0.03 and ng < 0.52) or (battery and get_cockpit_draw_argument_value(922) > 0.5)) and 1 or 0
+    local step = update_time_step / PROP_REV_TIME
+    s.blades = math.max(0, math.min(1, s.blades + (prop_reverse:get() > 0.5 and step or -step)))
+    local np = math.max(0, math.min(1.1, sensor_data.getEngineLeftRPM()))
+    local new = {
+        up = starting and 1 or 0,
+        down = (not ng_rising and ng < 0.62) and 1 or 0,
+        ng = ng,
+        np = np,
+        rpm = np * 2000,
+        power = open_state.power,
+        pump = (battery and switch_value(801) > 0.5) and 1 or 0,
+        air = switch_value(832) > 0.5 and 1 or 0,
+        canopy = open_state.canopy,
+    }
+    local share = phase_ready and SMOOTH or 1      -- no fuel pump or slow blades for a moment when the engine is already running
+    phase_ready = true
+    for key, value in pairs(new) do s[key] = s[key] + (value - s[key]) * share end
+    for _, layer in ipairs(phase_layers) do
+        if layer.snd then
+            local pitch, gain = layer.f(s)
+            play(layer.snd, gain, math.max(0.05, math.min(1.5, pitch)))
+        end
+    end
+end
+
 function post_initialize()
     local host = create_sound_host("COCKPIT_AIRFRAME", "2D", 0, 0, 0)
     buffet = host:create_sound("Aircrafts/A-29B/Engine/cpt_buffet")
@@ -66,6 +136,10 @@ function post_initialize()
     for _, layer in ipairs(open_layers) do
         layer.snd = host:create_sound("Aircrafts/A-29B/Engine/" .. layer.name)
     end
+    for _, layer in ipairs(phase_layers) do
+        layer.snd = host:create_sound("Aircrafts/A-29B/Engine/" .. layer.name)
+    end
+    starter_on = host:create_sound("Aircrafts/A-29B/Engine/cpt_starter_on")
 end
 
 function update()
@@ -87,6 +161,7 @@ function update()
     play(buffet, buffet_gain, 0.9 + 0.2 * buffet_gain)
     play(drag, drag_gain, 0.85 + 0.3 * ramp(ias, 60, 200))
     update_open_canopy(ias)
+    update_phases()
 end
 
 need_to_be_closed = false

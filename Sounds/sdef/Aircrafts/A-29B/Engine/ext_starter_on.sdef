@@ -1,0 +1,8 @@
+wave = "Effects/Aircrafts/A-29B/Engine/starter_on"
+gain = 0.60
+inner_radius = 10
+outer_radius = 250
+position = {2.2, 0, 0}
+attack = 0.05
+release = 0.15
+nodoppler = false
