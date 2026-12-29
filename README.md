@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://buymeacoffee.com/peniku"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="60"></a><br>
-  <sub>The module is free. Donations are optional and unlock nothing. They just let me burn more tokens to make this aircraft even better. 😄</sub>
+  <sub>The module is free. Donations are optional and unlock nothing. <br>They just let me burn more tokens to make this aircraft even better. 😄</sub>
 </p>
 
 > **This is the A-29B Super Tucano for DCS World _by Pipo_** — a community fork dedicated to evolving and fixing the module with a brand-new **open-source 6-DOF External Flight Model (`A29B_EFM.dll`)**, cockpit systems fixes, autopilot improvements, realistic external lighting, DCS 2.9 Multi-Threading stability fixes, and extensive 3D/PBR cockpit upgrades.
