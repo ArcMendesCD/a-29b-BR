@@ -1,6 +1,6 @@
 # Quick guide: FLIR, active display and GBU-12 in CCRP (`v1.4.1`)
 
-*A-29B Super Tucano by Pipo. Simulation use only.*
+*A-29B Super Tucano – DCSBrasil. Simulation use only.*
 
 ## 1. Controls to bind first
 These have **no default key**. Bind them in `Options > Controls > A-29B`, category `HOTAS`:
