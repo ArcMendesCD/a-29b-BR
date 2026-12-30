@@ -10,6 +10,7 @@
 - **No more cockpit lights on without power.**
 - **The RWR tones stop when the threat ends.** To silence them before that, click the `WARNING` light.
 - **The AIM-9M hangs on a rail** and no longer clips through the lowered flap. **The GBU-16 was removed.**
+- **Optional Stream Deck XL profile**, as a separate download.
 
 ## Before you fly an old mission
 > **Old missions: check your payloads.** The GBU-16 was removed and the AIM-9M now has a rail. If you do not change the payload and save the mission again, it keeps the old weapons, which clip through the lowered flap.
@@ -41,6 +42,10 @@ Fix applied: the lock tone no longer goes on forever. Some adjustments were also
 - **AIM-9M on a LAU-7 rail**, on pylons 1 and 5. The fins clear the lowered flap and aileron. Reported by Juninho WJ ([#83](https://github.com/peniku/a-29b-BR/issues/83)). The rail adds 41 kg per side.
 - **GBU-16 removed from the loadout menu.** It also clipped through the flap, and the Embraer brochure of the A-29 does not list it. The GBU-12 stays.
 - The Free Flight mission and the training missions M01, M02 and M03 already carry the new AIM-9M.
+
+## Stream Deck (optional)
+- **Profile for the Stream Deck XL**, with pages for start, lights, flight and both displays. The keys show the texts of the displays.
+- It is a separate file: download `A-29B-StreamDeck.zip` below and follow its `README.txt`. The aircraft works without it.
 
 ## Known issues
 - The FLIR laser fix was not tested yet with two players in the same aircraft.

@@ -291,6 +291,7 @@ Full notes in [`RELEASE_NOTES_v3.1.1.md`](./release_notes/RELEASE_NOTES_v3.1.1.m
 
 ### Added
 - Beep for a new radar and flashing `WARNING` light on a missile launch.
+- Optional profile for the Stream Deck XL, as a separate download.
 
 ### Changed
 - AIM-9M on a LAU-7 rail. Old missions keep the old one until the payload is changed and saved.
