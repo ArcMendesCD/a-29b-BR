@@ -64,9 +64,11 @@
 
 ## Summary of Improvements
 
-> **Latest Release:** [`v3.1.0`](https://github.com/peniku/a-29b-BR/releases/tag/v3.1.0) — Download `A-29B-v3.1.0.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
+> **Latest Release:** [`v3.1.1`](https://github.com/peniku/a-29b-BR/releases/tag/v3.1.1) — Download `A-29B-v3.1.1.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
 >
-> **Quick guide:** [active display, FLIR and GBU-12 in CCRP](docs/GBU-12_FLIR_CCRP_GUIDE.md).
+> **Quick guides:** [active display, FLIR and GBU-12 in CCRP](docs/GBU-12_FLIR_CCRP_GUIDE.md), and [radar warning receiver](docs/RWR_GUIDE.md).
+>
+> **To silence the RWR, click the `WARNING` light on the instrument panel**, even when it is not flashing.
 
 ### Multi-crew (two players)
 | Improvement | Version |
@@ -189,7 +191,7 @@
 | **Autopilot `ALT` holds only the altitude** and leaves the heading free | `v1.4.1` |
 | **MAA-1B Piranha**, the Brazilian infrared air-to-air missile, on pylons 1 and 5 | `v1.3.2` |
 | **APKWS laser-guided rockets** (M151 and M282) on pylons 1, 2, 4 and 5, guided by the FLIR turret's laser | `v1.3.2` |
-| **Radar warning receiver** with the `EW` page and continuous lock and launch alarms | `v1.5.0` |
+| **Radar warning receiver** with the `EW` page and lock and launch alarms | `v1.5.0` |
 | **SAM sites of the mission on the `HSD` and `ADHSI`**, with their maximum range | `v1.5.0` |
 | **AGM-114K Hellfire** on the four wing pylons, guided by the FLIR turret's laser | `v1.5.0` |
 | **Voice and tone alarms:** stall, over G, speed, landing gear, altitude, bingo and more | `v1.5.0` |
@@ -217,6 +219,11 @@
 | **Ventral fuel tank** (224 kg), and wing tanks with 243 kg each | `v3.0.0` |
 | **EICAS fuel totalizer that counts down**, with a joker at half of the total fuel | `v3.1.0` |
 | **A sound for each engine phase:** starter, igniters, run-down, reverse and more | `v3.1.0` |
+| **Correct bomb time to impact and maximum range cue** on the HUD (by `guiguifraga`) | `v3.1.1` |
+| **FLIR laser that works after a cold start**, and waits for the FLIR to be ready | `v3.1.1` |
+| **Parking brake and autopilot lights that stay off without power** | `v3.1.1` |
+| **RWR tones that stop when the threat ends**, a beep for a new radar and a `WARNING` light that flashes on a missile launch ([guide](docs/RWR_GUIDE.md)) | `v3.1.1` |
+| **AIM-9M on a LAU-7 rail**, clear of the lowered flap ([#83](https://github.com/peniku/a-29b-BR/issues/83)), and no more GBU-16 | `v3.1.1` |
 
 ---
 
@@ -277,6 +284,27 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 [A-29 Super Tucano](https://forums.eagle.ru/topic/265017-a-29-super-tucano/)
 
 # Changelog
+
+## Version 3.1.1 - 30 Dec 2026
+
+Full notes in [`RELEASE_NOTES_v3.1.1.md`](./release_notes/RELEASE_NOTES_v3.1.1.md). Includes everything from `v3.1.0`.
+
+### Added
+- Beep for a new radar and flashing `WARNING` light on a missile launch.
+- Optional profile for the Stream Deck XL, as a separate download.
+
+### Changed
+- AIM-9M on a LAU-7 rail. Old missions keep the old one until the payload is changed and saved.
+
+### Fixed
+- Bomb time to impact and maximum range cue on the HUD.
+- FLIR laser that did not work after a cold start.
+- Parking brake and autopilot lights on without power.
+- RWR lock and launch tones that did not stop when the threat ended.
+- AIM-9M clipping through the lowered flap.
+
+### Removed
+- GBU-16, which clipped through the lowered flap.
 
 ## Version 3.1.0 - 29 Dec 2026
 
