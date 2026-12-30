@@ -1,5 +1,7 @@
 # DCS World A-29B Super Tucano – DCSBrasil
 
+**💬 Join us on Discord:** <https://discord.gg/4BHUXV7B5c> — news, help with the installation, bug reports and liveries.
+
 > **This is the A-29B Super Tucano for DCS World – DCSBrasil** — a community fork dedicated to evolving and fixing the module with a brand-new **open-source 6-DOF External Flight Model (`A29B_EFM.dll`)**, cockpit systems fixes, autopilot improvements, realistic external lighting, DCS 2.9 Multi-Threading stability fixes, and extensive 3D/PBR cockpit upgrades.
 >
 > **Authors and contributors**
