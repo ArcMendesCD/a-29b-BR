@@ -337,7 +337,7 @@ A_29B =  {
 					use_full_connector_position = false,
 				},
 				{
-					{ CLSID = "{6CEB49FC-DED8-4DED-B053-E1F033FF72D3}" }, -- AIM-9P
+					{ CLSID = "{AIM-9M-ON-ADAPTER}" }, 				  -- AIM-9M on a LAU-7 rail: without the rail its fins go through the lowered flap
 					{ CLSID = "{A29B_MAA1B}" }, 						  -- MAA-1B Piranha
 								
 					{ CLSID = "{ADD3FAE1-EBF6-4EF9-8EFC-B36B5DDF1E6B}" }, -- Mk-20 Rockeye
@@ -346,7 +346,6 @@ A_29B =  {
 					{ CLSID = "{Mk82SNAKEYE}" }, 						  -- MK82SE
 					{ CLSID = "{00F5DAC4-0466-4122-998F-B1A298E34113}" }, -- M-117
 					{ CLSID = "{DB769D48-67D7-42ED-A2BE-108D566C8B1E}" }, -- GBU12
-					{ CLSID = "{0D33DDAE-524F-4A4E-B5B8-621754FE3ADE}" }, -- GBU16
 					{ CLSID = "{5335D97A-35A5-4643-9D9B-026C75961E52}" }, -- CBU-97
 
 					{ CLSID = "{4F977A2A-CD25-44df-90EF-164BFA2AE72F}" }, -- LAU68-MK156
@@ -376,7 +375,6 @@ A_29B =  {
 					{ CLSID = "{Mk82SNAKEYE}" }, 						  -- MK82SE
 					{ CLSID = "{00F5DAC4-0466-4122-998F-B1A298E34113}" }, -- M-117
 					{ CLSID = "{DB769D48-67D7-42ED-A2BE-108D566C8B1E}" }, -- GBU12
-					{ CLSID = "{0D33DDAE-524F-4A4E-B5B8-621754FE3ADE}" }, -- GBU16
 					{ CLSID = "{5335D97A-35A5-4643-9D9B-026C75961E52}" }, -- CBU-97
 
 					{ CLSID = "{4F977A2A-CD25-44df-90EF-164BFA2AE72F}" }, -- LAU68-MK156
@@ -407,7 +405,6 @@ A_29B =  {
 					{ CLSID = "{Mk82SNAKEYE}",                            forbidden = {{ station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} }, -- MK82SE
 					{ CLSID = "{00F5DAC4-0466-4122-998F-B1A298E34113}",   forbidden = {{ station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} }, -- M-117
 					{ CLSID = "{DB769D48-67D7-42ED-A2BE-108D566C8B1E}",   forbidden = {{ station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} }, -- GBU12
-					{ CLSID = "{0D33DDAE-524F-4A4E-B5B8-621754FE3ADE}",   forbidden = {{ station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} }, -- GBU16
 					{ CLSID = "{5335D97A-35A5-4643-9D9B-026C75961E52}",   forbidden = {{ station = 6, loadout = {"{FLIR-STAR-SAFIRE}"} }} }, -- CBU-97
 
 					{ CLSID = "<CLEAN>", arg_value = 1 }, -- CLEAN --
@@ -428,7 +425,6 @@ A_29B =  {
 					{ CLSID = "{Mk82SNAKEYE}" }, 						  -- MK82SE
 					{ CLSID = "{00F5DAC4-0466-4122-998F-B1A298E34113}" }, -- M-117
 					{ CLSID = "{DB769D48-67D7-42ED-A2BE-108D566C8B1E}" }, -- GBU12
-					{ CLSID = "{0D33DDAE-524F-4A4E-B5B8-621754FE3ADE}" }, -- GBU16
 					{ CLSID = "{5335D97A-35A5-4643-9D9B-026C75961E52}" }, -- CBU-97
 	
 					{ CLSID = "{4F977A2A-CD25-44df-90EF-164BFA2AE72F}" }, --LAU68-MK156
@@ -450,7 +446,7 @@ A_29B =  {
 					use_full_connector_position = false,
 				 },
 				{
-					{ CLSID = "{6CEB49FC-DED8-4DED-B053-E1F033FF72D3}" }, -- AIM-9P
+					{ CLSID = "{AIM-9M-ON-ADAPTER}" }, 				  -- AIM-9M on a LAU-7 rail: without the rail its fins go through the lowered flap
 					{ CLSID = "{A29B_MAA1B}" }, 						  -- MAA-1B Piranha
 	
 					{ CLSID = "{ADD3FAE1-EBF6-4EF9-8EFC-B36B5DDF1E6B}" }, -- Mk-20 Rockeye
@@ -459,7 +455,6 @@ A_29B =  {
 					{ CLSID = "{Mk82SNAKEYE}" }, 						  -- MK82SE
 					{ CLSID = "{00F5DAC4-0466-4122-998F-B1A298E34113}" }, -- M-117
 					{ CLSID = "{DB769D48-67D7-42ED-A2BE-108D566C8B1E}" }, -- GBU12
-					{ CLSID = "{0D33DDAE-524F-4A4E-B5B8-621754FE3ADE}" }, -- GBU16
 					{ CLSID = "{5335D97A-35A5-4643-9D9B-026C75961E52}" }, -- CBU-97
 	
 					{ CLSID = "{4F977A2A-CD25-44df-90EF-164BFA2AE72F}" }, --LAU68-MK156
@@ -496,7 +491,6 @@ A_29B =  {
 									"{Mk82SNAKEYE}",                          -- MK82SE
 									"{00F5DAC4-0466-4122-998F-B1A298E34113}", -- M-117
 									"{DB769D48-67D7-42ED-A2BE-108D566C8B1E}", -- GBU12
-									"{0D33DDAE-524F-4A4E-B5B8-621754FE3ADE}", -- GBU16
 									"{5335D97A-35A5-4643-9D9B-026C75961E52}", -- CBU-97
 								},
 							},

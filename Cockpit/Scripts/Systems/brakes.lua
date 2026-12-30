@@ -15,12 +15,9 @@ local pbrake_light = get_param_handle("PBRAKE_LIGHT")
 local pbrake_on = 0
 
 function update()
-        if pbrake_on == 1 or PANEL_ALARM_TEST:get() == 1 then 
-            pbrake_light:set(1)
-        else
-            pbrake_light:set(0)
-        end
-        if not get_elec_main_bar_ok() then pbrake_light:set(0) end
+        -- One write per update: the light stayed on without power when this wrote 1 and then 0
+        local lit = get_elec_main_bar_ok() and (pbrake_on == 1 or PANEL_ALARM_TEST:get() == 1)
+        pbrake_light:set(lit and 1 or 0)
 end
 
 function post_initialize()
