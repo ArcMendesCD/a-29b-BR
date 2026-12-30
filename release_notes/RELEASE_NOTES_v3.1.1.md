@@ -8,6 +8,7 @@
 - **Correct bomb countdown and maximum range cue** on the HUD.
 - **The FLIR laser works after a cold start.**
 - **No more cockpit lights on without power.**
+- **The RWR tones stop when the threat ends.** To silence them before that, click the `WARNING` light.
 - **The AIM-9M hangs on a rail** and no longer clips through the lowered flap. **The GBU-16 was removed.**
 
 ## Before you fly an old mission
@@ -23,6 +24,14 @@ Fixed by Bandeirola (`guiguifraga`).
 - While the FLIR cools down, the laser does not fire and the page shows `FLIR NOT READY`.
 - The laser no longer fires with the FLIR turned off.
 
+## Radar warning receiver (RWR)
+> **To silence the RWR, click the `WARNING` light on the instrument panel. It is also a button, and it works even when the light is not flashing.**
+- **The lock and launch tones now stop by themselves** 1 second after the threat leaves the receiver. They used to go on until `WARNING` was pressed. Reported by Mogyoroboi.
+- A radar that is destroyed stays on the `EW` page for about 7 seconds, and the tone goes with it.
+- **New radar beep:** a short double beep when a radar appears.
+- **The `WARNING` light flashes** when a radar guides a missile at you.
+- [Quick guide of the RWR](https://github.com/peniku/a-29b-BR/blob/v3.1.1/docs/RWR_GUIDE.md).
+
 ## Cockpit lights
 - The parking brake light and the autopilot panel lights stay off without electrical power.
 
@@ -33,6 +42,7 @@ Fixed by Bandeirola (`guiguifraga`).
 
 ## Known issues
 - The FLIR laser fix was not tested yet with two players in the same aircraft.
+- The RWR changes were tested against ground threats only, not yet against aircraft radars or in multiplayer.
 - The known issues of [`v3.0.0`](https://github.com/peniku/a-29b-BR/releases/tag/v3.0.0) still apply.
 
 ## Installation
