@@ -15,7 +15,7 @@ import struct
 import sys
 
 ORIGINAL = "fb473c7e06d59e2465590cba59c253ee4ca53e097c0b81324a49c4dd38226ef7"
-PATCHED = "c056e677389e17e29e2066c141796da219ac3ca836252b9a3448ef8f50fcc202"
+PATCHED = "bca68b424b25230d30cf67121195903a529d87619968801d8eee1dee911b4244"
 
 TEXT = 0x1000               # start of the .text section
 TEXT_TO_FILE = 0xC00        # RVA - offset in the file, inside .text
@@ -186,6 +186,46 @@ def build(dll):
     code += jmp(0x781D + len(code), cage_speed)
     replace(0x781D, "48 8B 5C 24 40 0F 28 74 24 20 48 83 C4 30 5F 48 FF A2 A8 00 00 00",
             code.ljust(22, b"\xCC"))
+
+    # FLIR POWER command: the laser is switched together with the camera.
+    # Before, only a hot start powered the laser, so after a cold start the
+    # camera worked and the laser never fired. 0x48B0 powers the camera and the
+    # laser, 0x48E0 switches both off. The second part uses the bytes left by
+    # the change of cage() above.
+    power_off = 0x7828
+    code = asm(
+        ("48 8D 8B 00 03 00 00", "lea rcx, [rbx+300h]    ; power of the camera"),
+        ("48 8B 01", "mov rax, [rcx]"),
+        ("FF 50 10", "call [rax+10h]         ; getElecPower"),
+        ("48 8B CB", "mov rcx, rbx           ; device"),
+        ("84 C0", "test al, al"))
+    code += rel32(b"\x0F\x85", 0x789C + len(code), power_off)  # jne power_off
+    code += call(0x789C + len(code), 0x48B0)                # both on
+    replace(0x789C, "48 8D 8B 00 03 00 00 48 8B 01 48 8B 5C 24 40"
+                    " 0F 28 74 24 20 48 83 C4 30 5F 48 FF 60 08", code)
+    code = call(power_off, 0x48E0)                          # both off
+    code += jmp(power_off + len(code), 0x78B9)              # next command
+    replace(power_off, "CC " * 11, code.ljust(11, b"\xCC"))
+
+    # LASER command: the laser only starts when the FLIR is ready (status 5),
+    # not while the camera cools down. Switching it off always works.
+    code = asm(
+        ("48 81 C3 D0 00 00 00", "add rbx, 0D0h          ; FLIR"),
+        ("48 8B CB", "mov rcx, rbx"))
+    code += call_import(0x7A4B + len(code), 0x2D890)        # get_designator_fire
+    code += asm(
+        ("48 8B CB", "mov rcx, rbx"),
+        ("84 C0", "test al, al"),
+        ("74 08", "je start"))
+    code += call_import(0x7A4B + len(code), 0x2D838)        # set_designator_off
+    code += asm(
+        ("EB 0F", "jmp end"),
+        ("83 BB A8 0A 00 00 05", "start: cmp dword [rbx+0AA8h], 5  ; status"),
+        ("75 06", "jne end"))
+    code += call_import(0x7A4B + len(code), 0x2D830)        # set_designator_on
+    replace(0x7A4B, "48 81 C3 D0 00 00 00 48 8B CB FF 15 35 5E 02 00 48 8B CB"
+                    " 84 C0 74 16 48 8B 5C 24 40 0F 28 74 24 20 48 83 C4 30 5F"
+                    " 48 FF 25 C0 5D 02 00 FF 15 B2 5D 02 00", code)   # end follows
 
     # TRACK command: value 2 always switches between AREA and POINT.
     # Value 1 works as before.
