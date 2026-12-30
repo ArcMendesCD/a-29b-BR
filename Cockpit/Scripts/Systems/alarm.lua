@@ -198,7 +198,7 @@ function update_alerts()
   set_hud_warning(warning_flash * (1-hud_warning_supress))
 
   flash_elapsed = flash_elapsed + update_time_step
-  if warning_flash == 1 or PANEL_ALARM_TEST:get() == 1 then
+  if warning_flash == 1 or alarm_rwr_launch() or PANEL_ALARM_TEST:get() == 1 then
     if flash_elapsed > 2* flash_period or PANEL_ALARM_TEST:get() == 1 then
       if get_elec_emergency_ok() then warning_light:set(1) end
     elseif flash_elapsed > flash_period then 
