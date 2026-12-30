@@ -64,7 +64,7 @@
 
 ## Summary of Improvements
 
-> **Latest Release:** [`v3.1.0`](https://github.com/peniku/a-29b-BR/releases/tag/v3.1.0) — Download `A-29B-v3.1.0.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
+> **Latest Release:** [`v3.1.1`](https://github.com/peniku/a-29b-BR/releases/tag/v3.1.1) — Download `A-29B-v3.1.1.zip` from [GitHub Releases](https://github.com/peniku/a-29b-BR/releases).
 >
 > **Quick guide:** [active display, FLIR and GBU-12 in CCRP](docs/GBU-12_FLIR_CCRP_GUIDE.md).
 
@@ -217,6 +217,10 @@
 | **Ventral fuel tank** (224 kg), and wing tanks with 243 kg each | `v3.0.0` |
 | **EICAS fuel totalizer that counts down**, with a joker at half of the total fuel | `v3.1.0` |
 | **A sound for each engine phase:** starter, igniters, run-down, reverse and more | `v3.1.0` |
+| **Correct bomb time to impact and maximum range cue** on the HUD (by `guiguifraga`) | `v3.1.1` |
+| **FLIR laser that works after a cold start**, and waits for the FLIR to be ready | `v3.1.1` |
+| **Parking brake and autopilot lights that stay off without power** | `v3.1.1` |
+| **AIM-9M on a LAU-7 rail**, clear of the lowered flap ([#83](https://github.com/peniku/a-29b-BR/issues/83)), and no more GBU-16 | `v3.1.1` |
 
 ---
 
@@ -275,6 +279,22 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 [A-29 Super Tucano](https://forums.eagle.ru/topic/265017-a-29-super-tucano/)
 
 # Changelog
+
+## Version 3.1.1 - 30 Dec 2026
+
+Full notes in [`RELEASE_NOTES_v3.1.1.md`](./release_notes/RELEASE_NOTES_v3.1.1.md). Includes everything from `v3.1.0`.
+
+### Changed
+- AIM-9M on a LAU-7 rail. Old missions keep the old one until the payload is changed and saved.
+
+### Fixed
+- Bomb time to impact and maximum range cue on the HUD.
+- FLIR laser that did not work after a cold start.
+- Parking brake and autopilot lights on without power.
+- AIM-9M clipping through the lowered flap.
+
+### Removed
+- GBU-16, which clipped through the lowered flap.
 
 ## Version 3.1.0 - 29 Dec 2026
 
