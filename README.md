@@ -241,6 +241,8 @@ All aircraft systems implemented in C++ can be freely used in other non-paid pub
 
 [Livery Pack](https://mega.nz/file/UAxUmYAY#0PyL3pO6i5x2QTrBWEkE5LsqeKFW5IuSJG_Er42PAas)
 
+**Stream Deck profile (optional):** [`A-29B-StreamDeck.zip`](https://github.com/peniku/a-29b-BR/releases/latest/download/A-29B-StreamDeck.zip), a separate file in each release. For the Stream Deck XL, with pages for start, lights, flight and both displays, whose texts appear on the keys. Installation in [`README.txt`](./StreamDeck/README.txt).
+
 # Tutorial videos 
 
 (Pt-BR by [Lucas Orsi](https://www.youtube.com/user/lucaoorsi)) - English subtitles now available.
