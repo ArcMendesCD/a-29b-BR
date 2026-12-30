@@ -1,0 +1,32 @@
+name: Link Discord forums and issues
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  issues:
+    types: [opened, closed, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: discord-issues
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'peniku/a-29b-BR'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - run: python3 .github/scripts/discord_issues.py
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
