@@ -42,7 +42,6 @@ Fixed by Bandeirola (`guiguifraga`).
 
 ## Known issues
 - The FLIR laser fix was not tested yet with two players in the same aircraft.
-- The RWR changes were tested against ground threats only, not yet against aircraft radars or in multiplayer.
 - The known issues of [`v3.0.0`](https://github.com/peniku/a-29b-BR/releases/tag/v3.0.0) still apply.
 
 ## Installation
