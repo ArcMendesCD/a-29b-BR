@@ -25,6 +25,8 @@ Fixed by Bandeirola (`guiguifraga`).
 - The laser no longer fires with the FLIR turned off.
 
 ## Radar warning receiver (RWR)
+Fix applied: the lock tone no longer goes on forever. Some adjustments were also made to the RWR.
+
 > **To silence the RWR, click the `WARNING` light on the instrument panel. It is also a button, and it works even when the light is not flashing.**
 - **The lock and launch tones now stop by themselves** 1 second after the threat leaves the receiver. They used to go on until `WARNING` was pressed. Reported by Mogyoroboi.
 - A radar that is destroyed stays on the `EW` page for about 7 seconds, and the tone goes with it.
