@@ -12,6 +12,7 @@ local INDEX = {
     ["{A-29B TANK}"]                           = TANK,
     ["{A-29B TANK VENTRAL}"]                   = TANK,
     ["{6CEB49FC-DED8-4DED-B053-E1F033FF72D3}"] = MISSILE,               -- AIM-9, est.
+    ["{AIM-9M-ON-ADAPTER}"]                    = MISSILE,               -- AIM-9M on a LAU-7 rail, est.
     ["{A29B_MAA1B}"]                           = MISSILE,               -- est. from the MAA-1A
     ["{90321C8E-7ED1-47D4-A160-E074D5ABD902}"] = {4.2, 5.3, 0},         -- Mk-81
     ["{BCE4E030-38E9-423E-98ED-24BE3DA87C32}"] = {4.6, 6.0, 0},         -- Mk-82

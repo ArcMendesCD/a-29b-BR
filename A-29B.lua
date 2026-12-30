@@ -337,7 +337,7 @@ A_29B =  {
 					use_full_connector_position = false,
 				},
 				{
-					{ CLSID = "{6CEB49FC-DED8-4DED-B053-E1F033FF72D3}" }, -- AIM-9P
+					{ CLSID = "{AIM-9M-ON-ADAPTER}" }, 				  -- AIM-9M on a LAU-7 rail: without the rail its fins go through the lowered flap
 					{ CLSID = "{A29B_MAA1B}" }, 						  -- MAA-1B Piranha
 								
 					{ CLSID = "{ADD3FAE1-EBF6-4EF9-8EFC-B36B5DDF1E6B}" }, -- Mk-20 Rockeye
@@ -450,7 +450,7 @@ A_29B =  {
 					use_full_connector_position = false,
 				 },
 				{
-					{ CLSID = "{6CEB49FC-DED8-4DED-B053-E1F033FF72D3}" }, -- AIM-9P
+					{ CLSID = "{AIM-9M-ON-ADAPTER}" }, 				  -- AIM-9M on a LAU-7 rail: without the rail its fins go through the lowered flap
 					{ CLSID = "{A29B_MAA1B}" }, 						  -- MAA-1B Piranha
 	
 					{ CLSID = "{ADD3FAE1-EBF6-4EF9-8EFC-B36B5DDF1E6B}" }, -- Mk-20 Rockeye
