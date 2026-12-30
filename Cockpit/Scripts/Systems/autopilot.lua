@@ -1,5 +1,6 @@
 dofile(LockOn_Options.script_path.."command_defs.lua")
 dofile(LockOn_Options.script_path.."REAR/REAR_switches.lua")
+dofile(LockOn_Options.script_path.."Systems/electric_system_api.lua")
 dofile(LockOn_Options.script_path.."functions.lua")
 dofile(LockOn_Options.script_path.."Systems/avionics_api.lua")
 dofile(LockOn_Options.script_path.."Systems/crew_sync_api.lua")
@@ -66,7 +67,9 @@ end
 local LIGHT_DELAY = 0.5     -- s inside the limit before the green light
 local alt_target            -- m, altitude that the EFM holds (S.ap_target_alt in A29B_EFM.cpp)
 
+-- No light without electrical power
 local function set_light(name, state)
+    if not get_elec_emergency_ok() then state = 0 end
     LIGHTS[name].first:set(state == 1 and 1 or 0)
     LIGHTS[name].green:set(state == 2 and 1 or 0)
 end
