@@ -411,6 +411,16 @@ end
 local wpn_target
 
 
+-- bomb fall time (s), no drag
+local function calculate_bomb_fall_time(h0)
+    local g = 9.82 -- m/s2
+    local _, vy = sensor_data.getSelfVelocity()
+    local delta = vy * vy - 2 * g * h0
+    if delta < 0 then return -1 end
+    return (vy + math.sqrt(delta)) / g
+end
+
+-- h0 = target alt - aircraft alt
 local function calculate_ccip_max_range(h0)
     local fly_time, Vx0, Vy0, Vz0, g
     local pitch = sensor_data.getPitch()
@@ -420,7 +430,8 @@ local function calculate_ccip_max_range(h0)
     local vel_temp = math.sqrt(Vx0 * Vx0 + Vy0 * Vy0 + Vz0 * Vz0)
     Vy0 = vel_temp / math.sqrt(2)
 
-    local delta = Vy0 * Vy0 - 2 * g * (math.abs(h0))
+    local delta = Vy0 * Vy0 + 2 * g * h0
+    if delta < 0 then return -1e6, -1, h0 end -- out of reach
     fly_time = (-Vy0  - math.sqrt(delta))/g                -- time to impact
 
     local Vx = Vy0                                  -- horizontal weapon velocity
@@ -489,7 +500,7 @@ local function  update_ccrp()
         local valid, az, el, travel_dist = Calculate()
         local vx, vy, vz = sensor_data.getSelfVelocity()
         local gs = math.sqrt(vx*vx + vz*vz)
-        fly_time=travel_dist/gs
+        local fly_time = calculate_bomb_fall_time(dy)
 
         local target_dist = math.sqrt(dx * dx + dy * dy +  dz * dz)
         local target_horiz_dist = math.sqrt(dx * dx +  dz * dz)
@@ -639,7 +650,7 @@ local function  update_ccip_delayed()
         local valid, az, el, travel_dist = Calculate()
         local vx, vy, vz = sensor_data.getSelfVelocity()
         local gs = math.sqrt(vx*vx + vz*vz)
-        fly_time=travel_dist/gs
+        local fly_time = calculate_bomb_fall_time(dy)
 
         local ccrp_dif = target_dist - travel_dist
         local ccrp_time = 0
@@ -774,7 +785,7 @@ local function  update_ccip()
                 local ix, iz = get_impact_point(level, dist or 0)
                 return ix, iz, ok, a, e, dist
             end))
-            fly_time=travel_dist / gs
+            fly_time = calculate_bomb_fall_time((not flat and ccip_level or ccip_level_flat) - y)
         elseif is_wpn_laser_missile(wpn_sto_name[wpn_ag_sel]) then
             valid, az, el, travel_dist, fly_time = calculate_laser_missile(x, y, z)
         elseif is_wpn_laser_rocket(wpn_sto_name[wpn_ag_sel]) then
