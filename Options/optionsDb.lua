@@ -11,5 +11,5 @@ return {
 																DbOption.Item(_('ONLY FOR TRACKS')):Value(1),
 																DbOption.Item(_('ON')):Value(2),}),
 	aiHelper				= DbOption.new():setValue(false):checkbox(),
-    CPLocalList				= oms.getCPLocalList("Cockpit_A29B"),	
+    CPLocalList				= oms.getCPLocalList("Cockpit_A-29B"),	
 }

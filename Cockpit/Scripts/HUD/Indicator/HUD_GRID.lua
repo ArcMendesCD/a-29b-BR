@@ -14,8 +14,17 @@ default_controllers={{"opacity_using_parameter", 0}}
 
 stroke_font			= "font_stroke_HUD"
 stroke_material		= default_material
-stroke_thickness  = 1 --0.25
-stroke_fuzziness  = 0.6
+stroke_thickness  = 0.85 --0.25
+stroke_fuzziness  = 0.5
+
+-- Every visible stroke is remembered, to get its glow at the end of this page
+HUD_GLOW = true -- false: only the strokes, half of the elements
+local glow_sources = {}
+local plain_Add = Add
+function Add(element)
+	plain_Add(element)
+	glow_sources[#glow_sources + 1] = element
+end
 
 xScale = GetScale() * math.sqrt(GetAspect()) * 1000
 yScale = GetScale() * 1000
@@ -999,3 +1008,26 @@ object.controllers = {
 	{"text_using_parameter", 1, 0}, 
 	{"parameter_in_range",2,AVIONICS_MASTER_MODE_ID.DGFT_B-0.5, AVIONICS_MASTER_MODE_ID.GUN_M + 0.5},
 }
+
+
+-- Phosphor glow: a wide, soft and dim copy behind each stroke. It has the same parent, parameters and controllers,
+-- so it moves and hides with it.
+Add = plain_Add
+if HUD_GLOW and Copy ~= nil then
+	for _, element in ipairs(glow_sources) do
+		local is_text   = element.material == "font_stroke_HUD"
+		local is_stroke = element.material == HUD_TEX_IND2 and element.thickness ~= nil
+		if (is_text or is_stroke) and element.isvisible ~= false then
+			local glow = Copy(element)
+			glow.name = create_guid_string()
+			if is_text then
+				glow.material = "font_stroke_HUD_glow"
+			else
+				glow.material  = "hud_tex_glow"
+				glow.thickness = 0.8
+				glow.fuzziness = 3.2
+			end
+			plain_Add(glow)
+		end
+	end
+end

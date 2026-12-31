@@ -167,3 +167,13 @@ fonts["font_hints_kneeboard"]		= {fontdescription["font_general_loc"], 10, {100,
 -- path for stroke symbology
 symbologyPaths =    {	LockOn_Options.script_path.."HUD/Resources",}
 
+
+
+-- Phosphor glow behind the HUD strokes (drawn additively, see the end of HUD_GRID.lua)
+materials["HUD_IND_DEF"]         = { 96, 255, 122, 255}
+materials["HUD_IND_GLOW"]        = {  6,  66,  20, 255}
+textures["hud_tex_ind2"]         = {nil, materials["HUD_IND_DEF"]}
+textures["hud_mesh_def"]         = {nil, materials["HUD_IND_DEF"]}
+textures["hud_line_dashed_def"]  = {IND_TEX_PATH .. "a29b_Indication_line_Dashed.dds", materials["HUD_IND_DEF"]}
+textures["hud_tex_glow"]         = {nil, materials["HUD_IND_GLOW"]}
+fonts["hud_font_def"]            = {fontdescription["a29b_font_hud"], 10, materials["HUD_IND_DEF"]}

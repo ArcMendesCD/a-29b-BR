@@ -339,3 +339,12 @@ fontdescription["font_stroke_HUD"] = {
 		 [56]  = {symbol['<'], "symbol-less"},
 	}
 }
+
+
+-- Soft, wide copy of the HUD stroke font: the glow around the characters
+fontdescription["font_stroke_HUD_glow"] = {}
+for k, v in pairs(fontdescription["font_stroke_HUD"]) do
+	fontdescription["font_stroke_HUD_glow"][k] = v
+end
+fontdescription["font_stroke_HUD_glow"].thickness = 0.5
+fontdescription["font_stroke_HUD_glow"].fuzziness = 2.6

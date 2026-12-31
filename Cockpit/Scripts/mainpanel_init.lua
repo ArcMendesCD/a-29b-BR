@@ -335,7 +335,15 @@ Z_test =
 	far  = 4.0,
 }
 
--- livery = "FAB"
+-- Cockpit weathering: folder of Liveries/Cockpit_A-29B picked in OPTIONS > SPECIAL > A-29B > CUSTOMIZED COCKPIT.
+-- "default" (level 2) stays if the option or the function is not there.
+livery = "default"
+do
+	local ok, v = pcall(function() return get_plugin_option_value("A-29B", "CPLocalList", "local") end)
+	if ok and type(v) == "string" and v ~= "" then
+		livery = v
+	end
+end
 
 --[[ available functions
 

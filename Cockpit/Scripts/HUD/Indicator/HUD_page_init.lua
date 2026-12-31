@@ -49,10 +49,16 @@ mat_tbl = {
 }
 
 brightness_sensitive_materials = mat_tbl
-opacity_sensitive_materials    = mat_tbl
+-- the glow follows brightness and opacity, but keeps its own colour
+local glow_tbl = {"hud_tex_glow"}
+for i, m in ipairs(mat_tbl) do
+    glow_tbl[#glow_tbl + 1] = m
+end
+brightness_sensitive_materials = glow_tbl
+opacity_sensitive_materials    = glow_tbl
 color_sensitive_materials      = mat_tbl
 
 is_colored   = true
-day_color    = {0, 1.0, 0}
-night_color  = {0, 0.5, 0}
+day_color    = {0.38, 1.0, 0.48}
+night_color  = {0.16, 0.5, 0.21}
 

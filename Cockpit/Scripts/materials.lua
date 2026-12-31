@@ -53,3 +53,9 @@ dofile(LockOn_Options.script_path .. "UFCP/materials.lua")
 
 -- symbologyPaths =    {	LockOn_Options.script_path.."HUD/Resources",
 --                     }
+
+
+-- HUD text: same phosphor as the strokes, plus the font of its glow
+materials["HUD"]                 = { 96, 255, 122, 385}
+fonts["font_stroke_HUD"]         = {fontdescription["font_stroke_HUD"], 10, materials["HUD"]}
+fonts["font_stroke_HUD_glow"]    = {fontdescription["font_stroke_HUD_glow"], 10, materials["HUD_IND_GLOW"]}
