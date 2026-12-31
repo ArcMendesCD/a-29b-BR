@@ -1,0 +1,62 @@
+-- Cockpit weathering: Level 3 - Veteran
+livery = {
+	{"a29b_mirror", 0, "mirrors", true}; -- mirrors texture replacement with the runtime rendered one
+	{"A29_front_glass", 0, "a29b_hud_glass", false};
+	{"A29_front_glass", ROUGHNESS_METALLIC, "a29b_hud_glass_RoughMet", false};
+	{"A29B_frame_int", 0, "a29b_frame_int", false};
+	{"A29B_frame_int", ROUGHNESS_METALLIC, "a29b_frame_int_RoughMet", false};
+	{"A29B_canopy_v12", 0, "a29b_canopy_v12", false};
+	{"A29B_canopy_v12", 1, "a29b_canopy_v12_nml", false};
+	{"A29B_canopy_v12", ROUGHNESS_METALLIC, "a29b_canopy_v12_RoughMet", false};
+	{"A29_CMFD_glass", 0, "a29b_cmfd_glass", false};
+	{"A29_CMFD_glass", ROUGHNESS_METALLIC, "a29b_cmfd_glass_RoughMet", false};
+	{"Consoles", 0, "a29b_console_instrum_v4", false};
+	{"Consoles", 1, "a29b_console_instrum_v4_nml", false};
+	{"Consoles", ROUGHNESS_METALLIC, "a29b_console_instrum_v4_RoughMet", false};
+	{"Front Panel", 0, "a29b_front_instrum_v4", false};
+	{"Front Panel", 1, "a29b_front_instrum_v4_nml", false};
+	{"Front Panel", ROUGHNESS_METALLIC, "a29b_front_instrum_v4_RoughMet", false};
+	{"A29B_throttle_v13", 0, "a29b_throttle_v14", false};
+	{"A29B_throttle_v13", 1, "a29b_throttle_v14_nml", false};
+	{"A29B_throttle_v13", ROUGHNESS_METALLIC, "a29b_throttle_v14_RoughMet", false};
+	{"A29B_plates", 0, "a29b_plates_v13", false};
+	{"A29B_plates", 1, "a29b_plates_v13_nml", false};
+	{"A29B_plates", ROUGHNESS_METALLIC, "a29b_plates_v13_RoughMet", false};
+	{"A29_instruments", 0, "a29_instruments", false};
+	{"A29_instruments", 1, "a29_instruments_nml", false};
+	{"A29_instruments", ROUGHNESS_METALLIC, "a29_instruments_RoughMet", false};
+	{"A29_CMFD", 0, "a29b_cmfd_v1", false};
+	{"A29_CMFD", 1, "a29b_cmfd_v1_nml", false};
+	{"A29_CMFD", ROUGHNESS_METALLIC, "a29b_cmfd_v1_RoughMet", false};
+	{"A29_UFCP", 0, "a29_ufcp", false};
+	{"A29_UFCP", 1, "a29_ufcp_nml", false};
+	{"A29_UFCP", ROUGHNESS_METALLIC, "a29_ufcp_RoughMet", false};
+	{"A29_frontal_panel", 0, "a29_frontal_panel", false};
+	{"A29_frontal_panel", 1, "a29_frontal_panel_nml", false};
+	{"A29_frontal_panel", ROUGHNESS_METALLIC, "a29_frontal_panel_RoughMet", false};
+	{"a29b_in.bmp", 0, "a29b_int_v2", false};
+	{"a29b_in.bmp", 1, "a29b_int_v2_nml", false};
+	{"a29b_in.bmp", ROUGHNESS_METALLIC, "a29b_int_v2_RoughMet", false};
+	{"A29B_instr_v1", 0, "a29b_instr_v1", false};
+	{"A29B_instr_v1", 1, "a29b_instr_v1_nml", false};
+	{"A29B_instr_v1", ROUGHNESS_METALLIC, "a29b_instr_v1_RoughMet", false};
+	{"A29B_seat_v1", 0, "a29b_seat_v1", false};
+	{"A29B_seat_v1", 1, "a29b_seat_v1_nml", false};
+	{"A29B_seat_v1", ROUGHNESS_METALLIC, "a29b_seat_v1_RoughMet", false};
+	{"A29B_console_v1", 0, "a29b_console_v1", false};
+	{"A29B_console_v1", 1, "a29b_console_v1_nml", false};
+	{"A29B_console_v1", ROUGHNESS_METALLIC, "a29b_console_v1_RoughMet", false};
+	{"A29B_console2_v1", 0, "a29b_console_v1", false};
+	{"A29B_console2_v1", 1, "a29b_console_v1_nml", false};
+	{"A29B_console2_v1", ROUGHNESS_METALLIC, "a29b_console_v1_RoughMet", false};
+	{"A29B_modules_v1", 0, "a29b_modules_v1", false};
+	{"A29B_modules_v1", 1, "a29b_modules_v1_nml", false};
+	{"A29B_modules_v1", ROUGHNESS_METALLIC, "a29b_modules_v1_RoughMet", false};
+	{"A29B_ufc_v1", 0, "a29b_modules_v1", false};
+	{"A29B_ufc_v1", 1, "a29b_modules_v1_nml", false};
+	{"A29B_ufc_v1", ROUGHNESS_METALLIC, "a29b_modules_v1_RoughMet", false};
+	{"A29B_cabin_v1", 0, "a29b_cabin_v1", false};
+	{"A29B_cabin_v1", 1, "a29b_cabin_v1_nml", false};
+	{"A29B_cabin_v1", ROUGHNESS_METALLIC, "a29b_cabin_v1_RoughMet", false};
+}
+name = "Level 3 - Veteran"
